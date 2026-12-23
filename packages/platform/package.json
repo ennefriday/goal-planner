@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./auth": "./src/auth.ts",
     "./reminders": "./src/reminders.ts",
     "./system-bars": "./src/system-bars.ts"
   },
@@ -11,6 +12,9 @@
   },
   "dependencies": {
     "@capacitor/core": "9.2.1",
-    "@capacitor/local-notifications": "9.0.1"
+    "@capacitor/local-notifications": "9.0.1",
+    "@capgo/capacitor-social-login": "9.0.3",
+    "@supabase/supabase-js": "2.121.0",
+    "capacitor-secure-storage-plugin": "0.15.0"
   }
 }

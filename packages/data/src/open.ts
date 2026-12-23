@@ -38,6 +38,16 @@ export async function openData(userId: string, device: Device = thisDevice): Pro
   return dataOf(await openStore(userId, device))
 }
 
+/**
+ * Asks the browser not to clear the data when the device runs low on space. Some browsers ask the user, so
+ * call it once there is something worth keeping.
+ */
+export async function keepOnDevice(): Promise<boolean> {
+  const storage = globalThis.navigator?.storage
+  if (!storage?.persist) return false
+  return (await storage.persisted()) || (await storage.persist())
+}
+
 export async function openStore(userId: string, device: Device): Promise<Store> {
   const db = createDatabase(userId)
   await db.open()
@@ -71,11 +81,16 @@ export function dataOf(store: Store) {
     trash: trash(store),
     activity: activity(store),
     badges: badges(store),
+    /** Is there enough on this device to show Today? False while a new device downloads for the first time. */
+    todayReady: async (): Promise<boolean> =>
+      (await store.db.state.get('sync'))?.todayReady ?? false,
     /** Runs a read now, and again whenever something it read has changed, in any tab. */
     watch: <T>(read: () => Promise<T>): Watched<T> => liveQuery(read),
     /** Starts syncing. Call it once per app start, after signing in. */
     startSync: (transport: Transport, options?: SyncOptions): Sync =>
       startSync(store, transport, options),
-    close: () => store.db.close(),
+    /** Calls back when another tab signed out, or something else closed the database. See `Store.onLost`. */
+    onLost: (callback: (how: 'deleted' | 'closed') => void): void => store.onLost(callback),
+    close: () => store.close(),
   }
 }

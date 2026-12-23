@@ -1,10 +1,10 @@
 import { addDays } from '@goalwren/domain'
 import { liveQuery } from 'dexie'
-import { type Database, type Entry, NEW_STATE } from '../db'
+import { type Database, type Entry, NEW_STATE, type SyncState } from '../db'
 import { type Incoming, saveIncoming } from '../incoming'
-import { confirm, type Failure, reject, retryFailed, takeBatch } from '../outbox'
+import { confirm, discardRefused, type Failure, reject, retryFailed, takeBatch } from '../outbox'
 import type { Store } from '../store'
-import type { TableName } from '../tables'
+import { nameOf, type TableName } from '../tables'
 import { type Transport, TransportError } from './transport'
 
 const SECOND = 1000
@@ -37,6 +37,7 @@ const TODAY_TABLES: TableName[] = [
 ]
 const TODAY_DATED: TableName[] = ['habit_logs', 'check_ins', 'routine_runs']
 const RECENT_DAYS = 35
+const TODAY_PARTS = TODAY_TABLES.length + TODAY_DATED.length
 
 export interface SyncProblem {
   table: TableName
@@ -44,6 +45,10 @@ export interface SyncProblem {
   /** The codes are in supabase/README.md. */
   code: string
   field: string | null
+  /** The item's name, or that of the item it belongs to. */
+  name: string | null
+  /** The server never got this row, so discarding the change removes it. */
+  isNew: boolean
 }
 
 export interface SyncStatus {
@@ -56,7 +61,10 @@ export interface SyncStatus {
   /** Changes the server refused. They stay on this device until `retry` works. */
   problems: SyncProblem[]
   lastSyncAt: string | null
-  /** Set while a new device downloads for the first time. */
+  /**
+   * Set while a new device downloads for the first time. How far it is with what Today needs, and once that is
+   * here, how far with everything.
+   */
   download: { todayReady: boolean; done: number; total: number } | null
 }
 
@@ -83,6 +91,8 @@ export interface Sync {
   now(): Promise<void>
   /** Sends the refused changes again. */
   retry(): Promise<void>
+  /** Gives up the refused changes of one row. See `discardRefused`. */
+  discard(table: TableName, rowId: string): Promise<void>
   /**
    * Clears this account from the device. With unsent changes it does nothing and says how many there are,
    * unless `discard` is set.
@@ -115,6 +125,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   /** Changes that a sync has been planned for. */
   const planned = new Set<string>()
   let total = 0
+  /** How many of the tables that Today needs are here. */
+  let tables = 0
   let status: SyncStatus = {
     phase: signals.isOnline() ? 'idle' : 'offline',
     failing: false,
@@ -195,8 +207,13 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 
   const readToday = async () => {
     const fromDay = addDays(await store.today(), -RECENT_DAYS)
-    const read = async (table: TableName, from?: string): Promise<Incoming[]> =>
-      (await transport.read(table, from)).map((row) => ({ table, row }))
+    tables = 0
+    const read = async (table: TableName, from?: string): Promise<Incoming[]> => {
+      const rows = await transport.read(table, from)
+      tables++
+      show({ download: { todayReady: false, done: tables, total: TODAY_PARTS } })
+      return rows.map((row) => ({ table, row }))
+    }
     const parts = await reach(
       Promise.all([
         ...TODAY_TABLES.map((table) => read(table)),
@@ -214,7 +231,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     }
     if (!complete) {
       total = await reach(transport.latestRev())
-      show({ download: { todayReady, done: rev, total } })
+      show({ download: downloadOf({ complete, todayReady, rev }) })
       // A new account has nothing yet. Its first pull makes the profile and life areas.
       if (!todayReady && total > 0) await readToday()
     }
@@ -236,21 +253,32 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     }
   }
 
+  const downloadOf = ({
+    complete,
+    todayReady,
+    rev,
+  }: Pick<SyncState, 'complete' | 'todayReady' | 'rev'>): SyncStatus['download'] => {
+    if (complete) return null
+    if (!todayReady) return { todayReady, done: tables, total: TODAY_PARTS }
+    return { todayReady, done: rev, total }
+  }
+
   /** What is waiting and how far we are. Read from the database, so it also follows what other tabs do. */
-  const readProgress = async () => ({
-    entries: await db.outbox.orderBy('seq').toArray(),
-    state: await state(),
-  })
-  const showProgress = ({ entries, state }: Awaited<ReturnType<typeof readProgress>>) => {
-    const problems = entries.flatMap(({ table, rowId, failed }) =>
-      failed ? [{ table, rowId, ...failed }] : [],
-    )
+  const readProgress = async () => {
+    const entries = await db.outbox.orderBy('seq').toArray()
+    const problems: SyncProblem[] = []
+    for (const { table, rowId, isNew, failed } of entries) {
+      if (failed)
+        problems.push({ table, rowId, isNew, name: await findName(db, table, rowId), ...failed })
+    }
+    return { entries, problems, state: await state() }
+  }
+  const showProgress = ({ entries, problems, state }: Awaited<ReturnType<typeof readProgress>>) => {
     const waiting = entries.length - problems.length
     const unplanned = sendable(entries).filter((id) => !planned.has(id))
     for (const id of unplanned) planned.add(id)
     const { lastSyncAt, complete, todayReady, rev } = state
-    const download = complete ? null : { todayReady, done: rev, total }
-    show({ waiting, problems, lastSyncAt, download })
+    show({ waiting, problems, lastSyncAt, download: downloadOf({ complete, todayReady, rev }) })
     if (unplanned.length > 0 && !running) soon()
   }
 
@@ -358,11 +386,16 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       await running
       await syncOnce()
     },
+    discard: async (table, rowId) => {
+      await discardRefused(db, table, rowId)
+      // The next pull brings the newest copy, if this device had none.
+      soon()
+    },
     signOut: async ({ discard = false } = {}) => {
       const unsent = await clearUnlessUnsent(db, discard)
       if (unsent > 0 && !discard) return { signedOut: false, unsent }
       stop()
-      await db.delete()
+      await store.delete()
       return { signedOut: true, unsent }
     },
     stop,
@@ -376,6 +409,24 @@ function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
     if (unsent === 0 || discard) await Promise.all(db.tables.map((table) => table.clear()))
     return unsent
   })
+}
+
+/** Rows without a name of their own are known by the item they belong to. */
+const OWNERS: [string, TableName][] = [
+  ['habitId', 'habits'],
+  ['routineId', 'routines'],
+  ['taskId', 'tasks'],
+  ['goalId', 'goals'],
+  ['entryId', 'journal_entries'],
+]
+
+async function findName(db: Database, table: TableName, id: string): Promise<string | null> {
+  const row = await db.table(table).get(id)
+  if (!row) return null
+  const name = nameOf(row)
+  if (name) return name
+  const owner = OWNERS.find(([column]) => row[column])
+  return owner ? nameOf((await db.table(owner[1]).get(row[owner[0]])) ?? {}) : null
 }
 
 const sendable = (entries: Entry[]) =>

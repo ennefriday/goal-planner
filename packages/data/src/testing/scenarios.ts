@@ -483,6 +483,59 @@ export function syncScenarios(getServer: () => TestServer) {
     expect(phone.sync.status().problems).toEqual([])
   })
 
+  describe('giving up a refused change', () => {
+    it('puts the row back to what the server has, and keeps the good edits', async () => {
+      const id = await sharedTask()
+      await phone.store.write((w) => w.save('tasks', id, { priority: 9 }))
+      await moment()
+      await phone.data.tasks.update(id, { notes: 'Good' })
+      await phone.settle()
+      const [problem] = phone.sync.status().problems
+      expect(problem).toMatchObject({ rowId: id, name: 'Buy shoes', isNew: false })
+      expect((await taskOn(phone, id))?.priority).toBe(9)
+
+      await phone.sync.discard('tasks', id)
+      expect(await taskOn(phone, id)).toMatchObject({ priority: null, notes: 'Good' })
+      await settleAll()
+      expect(phone.sync.status()).toMatchObject({ waiting: 0, problems: [] })
+      expect(await taskOn(laptop, id)).toMatchObject({ priority: null, notes: 'Good' })
+    })
+
+    it('removes a row the server never got, with everything that waits for it, and nothing else', async () => {
+      const known = await sharedTask('Known')
+      const habit = await phone.data.habits.create({ name: 'Read', schedule: { type: 'daily' } })
+      const bad = await phone.store.write((w) => w.create('tasks', { title: 'Bad', priority: 9 }))
+      await phone.data.tasks.addChecklistItem(bad, { title: 'Goes too' })
+      // An item the server has, moved under the one it never got.
+      await phone.data.habits.update(habit, { parent: { type: 'tasks', id: bad } })
+      await phone.data.tasks.update(bad, { notes: 'Goes too' })
+      await phone.data.tasks.update(known, { notes: 'Stays' })
+      await phone.settle()
+      expect(phone.sync.status().problems).toMatchObject([{ rowId: bad, isNew: true }])
+
+      await phone.sync.discard('tasks', bad)
+      expect(await taskOn(phone, bad)).toBeUndefined()
+      expect(await phone.rows('checklist_items')).toEqual([])
+      await settleAll()
+      expect(phone.sync.status()).toMatchObject({ waiting: 0, problems: [] })
+      expect((await taskOn(laptop, known))?.notes).toBe('Stays')
+      expect((await laptop.data.habits.get(habit))?.habit).toMatchObject({ taskId: null })
+    })
+
+    it('leaves another refused change alone', async () => {
+      const [one, two] = await phone.store.write(async (w) => [
+        await w.create('tasks', { title: 'One', priority: 9 }),
+        await w.create('tasks', { title: 'Two', priority: 9 }),
+      ])
+      await phone.settle()
+      expect(phone.sync.status().problems).toHaveLength(2)
+      await phone.sync.discard('tasks', one ?? '')
+      await phone.settle()
+      expect(phone.sync.status().problems).toMatchObject([{ rowId: two }])
+      expect((await taskOn(phone, two ?? ''))?.title).toBe('Two')
+    })
+  })
+
   it('a new device gets everything, Today first, and says how far it is', async () => {
     const id = await phone.data.habits.create({ name: 'Read', schedule: { type: 'daily' } })
     await phone.data.habits.tick(id)

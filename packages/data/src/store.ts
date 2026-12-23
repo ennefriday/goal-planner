@@ -36,6 +36,34 @@ export class Store {
     this.logs = new LogBook(db)
   }
 
+  /** Set once this tab closes the database itself. */
+  private leaving = false
+
+  close(): void {
+    this.leaving = true
+    this.db.close()
+  }
+
+  /** Removes the whole account from this device. */
+  async delete(): Promise<void> {
+    this.leaving = true
+    await this.db.delete()
+  }
+
+  /**
+   * Calls back when the database is taken away from under this tab: `deleted` by a sign-out in another tab, or
+   * `closed` for a newer version of the app or by the browser. Nothing can be read or saved after that.
+   */
+  onLost(callback: (how: 'deleted' | 'closed') => void): void {
+    let how: 'deleted' | 'closed' = 'closed'
+    this.db.on('versionchange', (event) => {
+      if (event.newVersion === null) how = 'deleted'
+    })
+    this.db.on('close', () => {
+      if (!this.leaving) callback(how)
+    })
+  }
+
   /** The user's own "today": the device's date, or the day before until "My day ends at". */
   async today(): Promise<Day> {
     const profile = await this.db.profiles.get(this.userId)
