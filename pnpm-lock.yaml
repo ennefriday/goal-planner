@@ -38,6 +38,12 @@ importers:
       '@fontsource-variable/urbanist':
         specifier: 5.3.1
         version: 5.3.1
+      '@goalwren/data':
+        specifier: workspace:*
+        version: link:../../packages/data
+      '@goalwren/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@goalwren/platform':
         specifier: workspace:*
         version: link:../../packages/platform

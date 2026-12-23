@@ -57,6 +57,7 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 49 | Reopening an ended habit counts the gap as paused. | Coming back should not start with a broken streak | Our call |
 | 50 | Badges are given only once a device has all the data. | A half-loaded device could give wrong ones | Our call |
 | 51 | Done tiles stay in place on Today. | A list that jumps while you tap causes wrong taps | Our call |
+| 52 | Emails contain a code to type, not a link. | A link can open in the wrong browser or be used up by an email scanner. A code works the same on Android, Windows and iPhone | Our call |
 
 ## To recheck before release
 

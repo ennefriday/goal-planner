@@ -1,5 +1,6 @@
 import { buttonClass, EmptyState, ErrorState, Toaster } from '@goalwren/ui/components'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
+import { SignedIn } from '../session/signed-in'
 import { Nav } from '../shell/nav'
 import { Screen } from '../shell/screen'
 
@@ -13,7 +14,9 @@ function Root() {
   return (
     <>
       <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] desk:pb-0 desk:pl-60">
-        <Outlet />
+        <SignedIn>
+          <Outlet />
+        </SignedIn>
       </main>
       <Nav />
       <Toaster />
