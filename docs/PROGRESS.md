@@ -36,7 +36,7 @@ Phase 0: foundation.
 | Needed | For |
 |---|---|
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
-| Supabase: choose which branch updates the database | Phase 1 |
+| Supabase: the project already holds an older, different set of tables. Decide what happens to them, and which branch updates the database | Phase 1 |
 | Google Cloud project for sign-in | Phase 0 test |
 | Two safe places to keep the Android signing key | Phase 0 |
 | New Gmail account for Goalwren, with 2-step verification and an app password | Phase 1 |
@@ -52,6 +52,11 @@ Steps for each will be given when its phase starts. Never paste keys or password
 - A journal tag that was removed, then added again after 30 days, is lost. Needs a fix in the database.
 - Journal search, and registering a phone for push.
 - Try it on a real Supabase project, and in several browser tabs.
+
+## Good to know
+
+- Two devices agree on the time to within half the time a server answer takes. Edits closer together than that
+  can settle either way, but always the same on every device.
 
 ## Known bugs
 

@@ -141,8 +141,13 @@ export class TestDevice {
   }
 }
 
-/** Time must pass between two edits for one of them to be the later one. */
-export const moment = () => new Promise((done) => setTimeout(done, 3))
+/**
+ * Time must pass between two edits for one of them to be the later one. A device knows the server's clock only
+ * to within half the time an answer takes, so the gap has to be longer than that, also on a slow machine.
+ */
+export const moment = () => pause(100)
+
+export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /** Every device shows exactly what the server has, and has nothing left to send. */
 export async function expectSame(
