@@ -1,0 +1,157 @@
+# Domain rules
+
+How links, progress, streaks, dates and deletion work. This logic lives in `packages/domain`
+as plain, tested functions.
+
+## Links
+
+An item stores only its **nearest** parent. Its goal is found by walking up.
+
+| Item | Can sit under |
+|---|---|
+| Plan | a goal, or nothing |
+| Milestone | a plan, a goal, or nothing |
+| Task | a milestone, a plan, a goal, or nothing |
+| Habit | a task, a milestone, a plan, a goal, or nothing |
+| Routine | a goal, or nothing |
+| Journal entry | a goal, or nothing |
+
+- Moving a plan to another goal carries everything under it.
+- When a habit or task has no link, the form offers a goal. It can always be skipped.
+
+## Statuses
+
+| Item | Statuses |
+|---|---|
+| Goal | Not started, In progress, On hold, Completed, Cancelled |
+| Plan | Draft, Active, On hold, Completed, Cancelled |
+| Milestone | Not started, In progress, Completed, Cancelled |
+| Task | To do, Done, Cancelled |
+| Habit | Active, Paused, Ended |
+
+- "Overdue" is worked out from the due date. It is never a status.
+- A goal moves from Not started to In progress when its first task, milestone or habit is done.
+- Reaching 100% suggests completing the goal. It never completes by itself.
+- Pausing a goal asks once whether to pause its habits too.
+- Archive is separate from status. Archived items leave the main lists and can be restored.
+- Duplicating a goal copies its plans, milestones, tasks and habits, reset to not done, with no history.
+
+## Goal progress
+
+Each goal uses one of three ways, and can switch at any time.
+
+**1. Tasks and milestones (default).**
+Each milestone counts equally. All tasks outside a milestone count together as one more.
+Progress is the average.
+
+- A milestone's progress is its done tasks divided by its tasks.
+- A milestone with no tasks is 0% or 100%, or a value the user sets by hand.
+- Cancelled, trashed and archived items are left out. Checklist items don't count.
+- With nothing to measure, show "No steps yet", not 0%.
+
+Example: Mathematics 6 of 10 tasks, Physics 0 of 8, and 1 of 2 loose tasks done.
+(60 + 0 + 50) ÷ 3 = 37%.
+
+**2. A number.** Start, target and unit, such as 0 to 500,000 saved. Each update is kept, so the
+timeline is real. Progress is (current − start) ÷ (target − start), held between 0% and 100%.
+It also works for going down.
+
+**3. By hand.** The user sets a percentage.
+
+Plans use the first rule on their own contents. Habits never change goal progress. The goal page
+shows their consistency beside it.
+
+**History:** each day a goal's progress changes, that day's value is saved. Later edits don't
+change saved days. Adding tasks can lower today's progress, and the timeline shows it honestly.
+
+## Habits
+
+**Kinds:** *Tick* is done or not done. *Amount* has a target and unit, such as 8 glasses, and is done
+when the target is reached.
+
+**Schedules:** every day; chosen weekdays (Weekdays and Weekends are shortcuts); X times a week;
+X times a month; every N days.
+
+**Time:** either set times, which get timed reminders, or no time, which uses the user's one general
+habit reminder.
+
+**Schedule changes** start from today. Older days keep the schedule they had, so past streaks and
+rates stay true.
+
+**Late ticks:** today and the two days before can be edited. Older days are locked.
+
+**Pausing:** paused days are not scheduled, so they don't break a streak. A pause starts today or
+later. It can't be backdated to rescue a missed day.
+
+## Streaks
+
+| Schedule | Streak counts | Breaks when |
+|---|---|---|
+| Every day, weekdays, every N days | scheduled days done in a row | a scheduled day ends undone |
+| X times a week | weeks in a row that reached X | a week ends below X |
+| X times a month | months in a row that reached X | a month ends below X |
+
+- Unscheduled days neither add nor break. Doing a habit on one is kept in history only.
+- The current day, week or month is "still open" until it ends. It adds once done, and never shows
+  as broken early.
+- A first week or month that starts part-way adds if the target is met, and can't break the streak.
+- There are no grace days.
+- Streaks are always calculated from logs and schedules. They are never stored as the truth.
+
+**Consistency** is scheduled days done ÷ scheduled days that have ended, over 7, 30 or 90 days.
+For weekly and monthly targets it is times done (up to X) ÷ X.
+
+## Routines
+
+- An ordered list of steps. Each step is one of the user's habits or a simple step with a name.
+- Running a routine shows one step at a time: Done, Skip, Back. It can be left and resumed that day.
+- Finishing a habit step logs that habit. A habit ticked elsewhere shows as already done.
+- A routine is complete when every step is done or skipped. A skipped habit is not logged as done.
+- The routine's reminder replaces the separate reminders of the habits inside it.
+
+## Daily check-in
+
+One per local day, in two optional halves:
+
+- **Morning:** choose up to three tasks that matter today.
+- **Evening:** mood (five steps), one win, one thing to improve tomorrow. Only mood is needed.
+
+The next morning shows yesterday's "improve" line. A check-in can continue into a journal entry.
+
+## Journal
+
+- Any number of entries a day: Daily or Reflection. Optional title, tags, mood and goal link.
+- Goals and plans have their own notes field. Those notes are not in the journal and not locked.
+- The optional journal lock uses a PIN, or fingerprint where the device has one. While locked,
+  entries, search results and previews are hidden. Forgetting the PIN means signing in again.
+- The lock protects the screen. It is not full encryption, and Settings says so.
+
+## Badges
+
+Earned once and kept, even if the habit is later deleted: first habit done, first goal set,
+first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26 and 52 week streaks;
+7 and 30 check-ins; first full week with every scheduled habit done.
+
+## Dates and time zones
+
+- A day is a local calendar date such as `2026-12-23`, taken from the device at the moment of the tap.
+- Each log also keeps the exact time and the time zone name.
+- "My day ends at" can be set from midnight to 5:00. The default is midnight.
+- Weeks start on Monday by default. The choice is saved with each schedule, so old weeks keep theirs.
+- While travelling, the device's current zone decides "today". Two ticks on one local date are one tick.
+- Due dates are plain dates. A due time is optional and follows the device's zone.
+- Reminder times are wall-clock times: 6:00 means 6:00 wherever the user is.
+
+## Deletion
+
+| Action | Straight away | After 30 days |
+|---|---|---|
+| Delete a goal | The goal, its plans and milestones go to trash. Tasks and habits stay usable. | Goal, plans and milestones are gone. Tasks and habits become standalone, with full history. |
+| Delete a plan | The plan and its milestones go to trash. Tasks and habits stay usable. | Tasks and habits move up to the goal, or become standalone. |
+| Delete a milestone | It goes to trash. Its tasks and habits stay usable. | They move up to the plan or goal, or become standalone. |
+| Delete a task, habit, routine or entry | It goes to trash. | It is gone. A habit's logs go with it. |
+
+- The delete message states exactly what happens. One extra choice also trashes the tasks and habits.
+- Restoring within 30 days reconnects everything.
+- Most people should archive a habit instead of deleting it, so that is offered first.
+- Deleting the account removes everything. `docs/SECURITY.md` will cover the steps.

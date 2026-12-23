@@ -1,0 +1,41 @@
+# Decisions
+
+Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed by the user at any time.
+
+## 2026-12-23: before coding
+
+| # | Decision | Why | Who |
+|---|---|---|---|
+| 1 | One React app: Capacitor for Android, Tauri for Windows. Next.js is removed. | One codebase for every device | Asked |
+| 2 | Login with Google and with email. A Gmail account made for Achieva sends login emails. | Supabase's built-in email is for testing only. Web3Forms can't send login emails. | Asked |
+| 3 | Resend replaces Gmail when there is a domain. | Better delivery and a proper address | Asked |
+| 4 | iPhone users get a web version for the home screen, with push. Android and Windows stay real installed apps. | An APK can't run on iPhone | Asked |
+| 5 | Account first, then onboarding. | The user's choice | Asked |
+| 6 | Timed habits remind once, then follow up to 2 times until done or snoozed. Adjustable per habit. | Firm without driving people to turn it off | Asked |
+| 7 | Each goal is measured by tasks and milestones, by a number, or by hand. | Not every goal splits into tasks | Asked |
+| 8 | The journal has a lock, not full encryption. | A forgotten password must not destroy a journal | Asked |
+| 9 | No grace days. This replaces rule 24 of the first brief. | The user's choice | Asked |
+| 10 | Streak marks and badges. No points or levels. | Reward consistency, not box-ticking | Asked |
+| 11 | Package name `app.achieva.mobile`. It can't change once people install the app. | The user's choice | Asked |
+| 12 | Habits and Today are built first, after login and sync. | Daily use tests everything early | Asked |
+| 13 | The repo is public for now. The user will make it private at the end. | The user's choice. No secrets or private details may be committed. | Asked |
+| 14 | An item stores only its nearest parent. | Moving a plan moves everything under it | Our call |
+| 15 | Each milestone counts equally towards a goal. Loose tasks count together as one. | One milestone with many small tasks shouldn't outweigh the rest | Our call |
+| 16 | No repeating tasks. | A repeating task is a habit. One idea, not two | Our call |
+| 17 | Ticks can be added for today and the two days before. | Allows honest corrections, keeps streaks meaningful | Our call |
+| 18 | Tasks and habits stay usable while their goal is in trash. | Deleting a goal shouldn't break today | Our call |
+| 19 | Latest edit wins for each field, not the whole item. | Two different edits both survive | Our call |
+| 20 | No single productivity score. | It would need explaining and wouldn't help anyone act | Our call |
+| 21 | Weekly summary emails wait for a domain. Until then, in the app and by push. | Gmail is only for login emails | Our call |
+| 22 | Root holds AGENTS, PRODUCT, DESIGN and README. The rest are in `docs/`. | Tools look for those four at the root | Our call |
+| 23 | The Android signing key is made in Phase 0, not at release. | Google sign-in and app updates depend on it from the first test APK | Our call |
+| 24 | The app writes to the server only through `apply_changes`. | Every change is numbered, so no device misses one | Our call |
+
+## To recheck before release
+
+- **Android installs from outside the Play Store.** Google began requiring verified developers in four
+  countries on 30 September 2026, with wider rollout planned for 2027. Direct APK installs were reported as
+  not blocked yet. Register for verification before sharing widely.
+- **Play Store.** New personal developer accounts must run a closed test with at least 12 testers for
+  14 days in a row before release.
+- **The name.** Other organisations use "Achieva". Check trademarks and the domain before public launch.
