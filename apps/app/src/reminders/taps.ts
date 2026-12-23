@@ -56,8 +56,9 @@ const isSame = (a: ReminderSlot, b: ReminderSlot) =>
 export const currentSnoozes = (): Snooze[] =>
   useTaps.getState().snoozes.map((snooze) => ({ ...snooze, until: new Date(snooze.until) }))
 
-/** Hands over each waiting tap once `handle` is done with it. If that fails, the tap waits for the next try. */
 let last: Promise<void> = Promise.resolve()
+
+/** Gives each waiting tap to `handle`, one at a time. If that fails, the tap waits for the next try. */
 export function handleTaps(handle: (tap: Tap) => Promise<void>): Promise<void> {
   const next = last.then(async () => {
     for (const tap of useTaps.getState().waiting) {
@@ -65,7 +66,7 @@ export function handleTaps(handle: (tap: Tap) => Promise<void>): Promise<void> {
       save({ waiting: useTaps.getState().waiting.filter((each) => each !== tap) })
     }
   })
-  // One at a time, and a failure must not stop the next try.
+  // A failure must not stop the next try.
   last = next.catch(() => {})
   return next
 }
