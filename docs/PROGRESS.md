@@ -17,6 +17,7 @@ Phase 0: foundation.
 | Android project and test APK | Built by GitHub, waiting for a try on a real phone |
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | Built, needs a real phone |
 | Base components: buttons, tiles, rows, fields, sheets, toasts and more | Done. See them at `/dev/components` while developing |
+| Database, access rules and sync functions (from Phase 1) | Done on plain Postgres. Not yet on a real Supabase project |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |

@@ -167,5 +167,6 @@ first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26
 
 - The delete message states exactly what happens. One extra choice also trashes the tasks and habits.
 - Restoring within 30 days reconnects everything.
+- When a goal is gone for good, its tasks and habits keep its life area, so their colour doesn't change.
 - Most people should archive a habit instead of deleting it, so that is offered first.
 - Deleting the account removes everything. `docs/SECURITY.md` will cover the steps.
