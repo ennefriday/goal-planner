@@ -293,6 +293,33 @@ describe('schedule changes', () => {
     expect(streak(habit(versions, doneDays), '2026-12-22')).toEqual([20, 20])
   })
 
+  it('does not save a week that was already lost by changing the kind of schedule', () => {
+    // Two good weeks, then nothing. The change to daily comes on the last day, a Sunday.
+    const done = [
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
+    ]
+    const weeks = from('2026-12-07', weekly(3))
+    // One tick for the new daily schedule must not stand in for the three that were missed.
+    const late = habit(
+      [weeks, from('2026-12-27', daily), from('2026-12-28', weekly(3))],
+      [...done, '2026-12-27'],
+    )
+    expect(streak(late, '2026-12-28')).toEqual([0, 2])
+    // On Friday three days were left, so the week could still have been met.
+    const early = habit([weeks, from('2026-12-25', daily)], done)
+    expect(streakOf(early, '2026-12-25').bests.week).toBe(2)
+    const back = habit(
+      [weeks, from('2026-12-25', daily), from('2026-12-26', weekly(3))],
+      [...done, '2026-12-25'],
+    )
+    expect(streak(back, '2026-12-26')).toEqual([2, 2])
+  })
+
   it('picks the old count up again after switching back, if nothing was missed', () => {
     const versions = [
       from('2026-12-01', daily),

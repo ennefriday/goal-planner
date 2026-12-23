@@ -107,8 +107,9 @@ export interface Occasion {
   done: number
   /** Days so far on which the habit could be done. */
   daysOpen: number
+  /** Days it lost to a pause, or to a change to another kind of schedule. */
   daysPaused: number
-  /** False for a week or month that began part-way or was cut short. */
+  /** False for a week or month that began part-way, or in which the habit ended. */
   canBreak: boolean
 }
 
@@ -129,9 +130,15 @@ export function occasionsOf(habit: HabitHistory, today: Day): Occasion[] {
   const closeBefore = (day: Day, next?: StreakUnit) => {
     if (!current) return
     if (current.end >= day) {
+      if (next === undefined) {
+        // The habit ended.
+        current.canBreak = false
+      } else if (current.unit !== next) {
+        // Another kind of schedule took over. Like paused days, the days lost excuse what they could
+        // have held, and no more. So this can't save a week that was already lost.
+        current.daysPaused += daysBetween(day, current.end) + 1
+      }
       current.end = addDays(day, -1)
-      // A new first weekday can also cut a week short, but that is no way to save it.
-      if (current.unit !== next) current.canBreak = false
     }
     if (current.daysOpen > 0) occasions.push(current)
     current = undefined

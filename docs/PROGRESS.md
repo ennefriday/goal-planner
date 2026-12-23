@@ -13,6 +13,7 @@ Phase 0: foundation.
 | App shell: tabs, sidebar, theme setting | Done |
 | Date rules (local day, late-night day end), tested in three time zones | Done |
 | Automatic checks on GitHub | Done |
+| Schedule, streak, consistency and goal progress logic (from Phases 2 and 3) | Done |
 | Android project and test APK | Built by GitHub, waiting for a try on a real phone |
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | Built, needs a real phone |
 | Base components: button, sheet, tile, form fields | Next |
