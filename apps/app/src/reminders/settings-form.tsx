@@ -1,5 +1,6 @@
 import { InputError } from '@goalwren/data'
 import { useData, useLive } from '@goalwren/data/react'
+import type { ReminderSettings } from '@goalwren/domain'
 import {
   ErrorState,
   Loading,
@@ -9,7 +10,7 @@ import {
   TextField,
   toast,
 } from '@goalwren/ui/components'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 
 const FOLLOW_UPS = [
   { value: '0', label: 'No' },
@@ -23,13 +24,24 @@ type FormProps = { permission: ReactNode; children: ReactNode }
 /** The settings that follow the user to every phone. What is about this phone goes inside, and hides when off. */
 export function ReminderSettingsForm({ permission, children }: FormProps) {
   const { notificationSettings } = useData()
-  const { value: settings, error } = useLive((data) => data.notificationSettings.reminders(), [])
+  const { value: saved, error } = useLive((data) => data.notificationSettings.reminders(), [])
+  // A choice shows at once, and counts until what is saved changes.
+  const [choice, setChoice] = useState<{ over?: ReminderSettings } & Partial<ReminderSettings>>({})
+  const settings = saved && (choice.over === saved ? { ...saved, ...choice } : saved)
 
-  const save = (...change: Parameters<typeof notificationSettings.update>) =>
-    notificationSettings.update(...change).catch((problem) => {
+  function save(change: Partial<ReminderSettings>) {
+    setChoice({ ...change, over: saved })
+    const { enabled, generalTime: time, followUps } = change
+    const saving =
+      enabled === undefined
+        ? notificationSettings.update('habits', { time, followUps })
+        : notificationSettings.update('all', { enabled })
+    saving.catch((problem) => {
       console.error('Reminders', problem)
+      setChoice({})
       toast(problem instanceof InputError ? problem.message : 'Couldn’t save. Try again.')
     })
+  }
 
   if (error) {
     return (
@@ -48,30 +60,32 @@ export function ReminderSettingsForm({ permission, children }: FormProps) {
     )
   }
   return (
-    <>
-      <Switch
-        label="Habit reminders"
-        checked={settings.enabled}
-        onChange={(enabled) => save('all', { enabled })}
-      />
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Switch
+          label="Habit reminders"
+          checked={settings.enabled}
+          onChange={(enabled) => save({ enabled })}
+        />
+        {settings.enabled && permission}
+      </div>
       {settings.enabled && (
         <>
-          {permission}
           <TextField
-            label="Time for habits without their own"
+            label="Habits without a set time"
             type="time"
             required
             value={settings.generalTime}
             // Clearing the time gives an empty text. There is always one, so the old one stays.
-            onChange={({ target }) => target.value && save('habits', { time: target.value })}
-            help="One reminder a day for all of them, if any are still open."
+            onChange={({ target }) => target.value && save({ generalTime: target.value })}
+            help="One reminder a day, if any are still open."
           />
           <div className="flex flex-col gap-2">
             <SegmentedControl
               label="Remind again if not done"
               options={FOLLOW_UPS}
               value={FOLLOW_UPS[settings.followUps]?.value ?? '2'}
-              onChange={(value) => save('habits', { followUps: Number(value) })}
+              onChange={(value) => save({ followUps: Number(value) })}
             />
             <p aria-live="polite" className="text-label text-muted empty:hidden">
               {WHEN[settings.followUps]}
@@ -80,6 +94,6 @@ export function ReminderSettingsForm({ permission, children }: FormProps) {
           {children}
         </>
       )}
-    </>
+    </div>
   )
 }

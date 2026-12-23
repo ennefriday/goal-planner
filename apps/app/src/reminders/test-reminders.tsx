@@ -60,7 +60,12 @@ export function TestReminders({ onFailed }: { onFailed: () => void }) {
   )
   return (
     <div className="flex flex-col gap-3">
-      <SegmentedControl label="Test in" options={MINUTES} value={minutes} onChange={setMinutes} />
+      <SegmentedControl
+        label="Test reminder in"
+        options={MINUTES}
+        value={minutes}
+        onChange={setMinutes}
+      />
       <Button variant="quiet" wide loading={busy} onClick={send}>
         Send a test reminder
       </Button>

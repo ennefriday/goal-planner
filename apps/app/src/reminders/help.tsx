@@ -21,7 +21,7 @@ const STEPS = [
   },
   {
     phone: 'Tecno, Infinix, itel',
-    step: 'In the Phone Master app, open Toolbox, Auto-start Management, and allow Goalwren.',
+    step: 'In the Phone Master app, open Toolbox, Auto‑start Management, and allow Goalwren.',
   },
 ]
 
