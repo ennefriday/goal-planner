@@ -108,6 +108,7 @@ if today is already ticked. It can't be backdated to rescue a missed day.
 - **Target changed part-way through a week or month:** it adds if either target was met. Otherwise it breaks.
 - **Kind of schedule changed:** days, weeks and months are counted separately, so 30 days never become
   30 weeks. The new count starts at zero. The old one carries on if the user switches back without a miss.
+  Days lost from an unfinished week or month count like paused days, so switching can't save a lost week.
 - Streaks are always calculated from logs and schedules. They are never stored as the truth.
 
 **Consistency** is scheduled days done ÷ scheduled days that have ended, over 7, 30 or 90 days.

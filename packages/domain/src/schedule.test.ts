@@ -248,8 +248,9 @@ describe('occasionsOf', () => {
         target: 3,
         done: 1,
         daysOpen: 2,
-        daysPaused: 0,
-        canBreak: false,
+        // Wednesday to Sunday went to the new schedule.
+        daysPaused: 5,
+        canBreak: true,
       },
       {
         unit: 'day',
