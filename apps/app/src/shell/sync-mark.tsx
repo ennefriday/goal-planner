@@ -12,8 +12,9 @@ export function SyncMark({ mark }: { mark: Mark }) {
   const { Icon, text } = mark ? MARKS[mark] : {}
   return (
     <p
-      // Each sync being read aloud would be noise. Being offline is worth saying.
-      aria-live={mark === 'syncing' ? 'off' : 'polite'}
+      // Each sync being read aloud would be noise. Being offline is worth saying. (Not `aria-live`: an open
+      // sheet would then leave this screen readable behind it.)
+      role={mark === 'syncing' ? undefined : 'status'}
       className="absolute bottom-2.5 left-0 flex h-4 items-center gap-1.5 font-semibold text-label text-muted leading-none"
     >
       {Icon && (
