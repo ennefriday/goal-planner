@@ -30,7 +30,7 @@ export function ReminderSettingsForm({ permission, children }: FormProps) {
   const settings = saved && (choice.over === saved ? { ...saved, ...choice } : saved)
 
   function save(change: Partial<ReminderSettings>) {
-    setChoice({ ...change, over: saved })
+    setChoice((last) => ({ ...(last.over === saved && last), ...change, over: saved }))
     const { enabled, generalTime: time, followUps } = change
     const saving =
       enabled === undefined
