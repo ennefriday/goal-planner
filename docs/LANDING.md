@@ -1,7 +1,7 @@
 # Landing page
 
 Status: design made, waiting for approval. It is built for real in Phase 9, with Astro.
-Working prototype: `docs/design/landing-prototype.html`. The product name in it is a placeholder.
+Working prototype: `docs/design/landing-prototype.html`.
 
 ## The idea
 
@@ -53,7 +53,7 @@ The streak and progress sections use the real rules from `DOMAIN-RULES.md`.
 
 ## Search and sharing
 
-- Title: "[Name]: a goal and habit app that fills in your day".
+- Title: "Goalwren: a goal and habit app that fills in your day".
 - Description: "A goal and habit app where every part of your life has a colour, and each thing you do fills in today."
 - All words are in the HTML when the page loads, so search engines can read them.
 - Share image: the filled year wall with the headline.

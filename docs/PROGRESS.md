@@ -16,18 +16,17 @@ Planning is approved. No app code has been written yet.
 
 ## Next
 
-1. User settles the name, then update the docs and the package name.
-2. Start Phase 0.
+1. Phase 0.
 
 ## Waiting on the user
 
 | Needed | For |
 |---|---|
-| Final product name | Package name, before the first APK |
+| Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
 | Supabase project | Phase 1 |
 | Google Cloud project for sign-in | Phase 0 test |
 | Two safe places to keep the Android signing key | Phase 0 |
-| New Gmail account for Achieva, with 2-step verification and an app password | Phase 1 |
+| New Gmail account for Goalwren, with 2-step verification and an app password | Phase 1 |
 | Cloudflare account | Phase 7 |
 | Firebase project | Phase 7 |
 | Model and Android version of the test phone | Phase 0 |

@@ -6,7 +6,7 @@ both themes, tests pass, and you have used it.
 ## Phase 0: Foundation
 
 Remove Next.js. Set up the workspace, design tokens, base components, checks and GitHub Actions.
-Create the Android signing key and back it up. Build an empty Achieva for Android and Windows. Test the
+Create the Android signing key and back it up. Build an empty Goalwren app for Android and Windows. Test the
 risky parts listed in `ARCHITECTURE.md`.
 
 **Done when:** an APK built by GitHub opens on your phone, a test reminder arrives with the app closed,
@@ -23,7 +23,7 @@ All access tests pass.
 
 Habits, schedules, streaks, history, one-tap Today, reminders with follow-ups on Android, basic Settings.
 
-**Done when:** you have used only Achieva for your habits for 7 days, and reminders came on time.
+**Done when:** you have used only Goalwren for your habits for 7 days, and reminders came on time.
 
 ## Phase 3: Goals, plans, milestones and tasks
 
@@ -42,7 +42,7 @@ Morning and evening check-in, journal with search, tags and lock, routine builde
 
 Guided onboarding built on the finished features, streak marks, badges, full settings, data export.
 
-**Done when:** someone who has never seen Achieva finishes onboarding without help. Closing it halfway
+**Done when:** someone who has never seen Goalwren finishes onboarding without help. Closing it halfway
 and reopening returns to the same step.
 
 ## Phase 6: Calendar and progress

@@ -19,12 +19,12 @@ page; Supabase; Cloudflare. Details are in `docs/ARCHITECTURE.md`.
 - **Next:** a few invited people on Android, iPhone and Windows.
 - **Later:** the public, through the Play Store.
 
-They may have one goal or ten, and be very organised or not at all. They open Achieva several times
+They may have one goal or ten, and be very organised or not at all. They open Goalwren several times
 a day for a few seconds, and sit down with it for longer about once a week.
 
 ## Product Purpose
 
-Achieva turns an ambition into daily action and helps people build discipline and consistency.
+Goalwren turns an ambition into daily action and helps people build discipline and consistency.
 
 > Big achievements are built through intentional planning and consistent daily actions.
 
@@ -34,7 +34,7 @@ working towards, what to do today, and how consistent they have been.
 ## Positioning
 
 Most habit apps don't know why you do a habit. Most goal apps don't know what you did today.
-Achieva connects the two, and lets each person choose how much structure sits between them.
+Goalwren connects the two, and lets each person choose how much structure sits between them.
 
 ## Operating Context
 
@@ -62,7 +62,7 @@ Every layer is optional. Goal to habit is valid. So is a task with no goal.
 **Constraints**
 
 - Daily actions work with no internet. Signing up and first sign-in need a connection.
-- Reminders on iPhone need Achieva on the home screen and an internet connection.
+- Reminders on iPhone need Goalwren on the home screen and an internet connection.
 - Must stay smooth on a low-cost Android phone.
 - English only at first. Text is kept separate from code so languages can be added.
 
@@ -77,7 +77,7 @@ Every layer is optional. Goal to habit is valid. So is a task with no goal.
 
 ## Brand Commitments
 
-- Name: Achieva.
+- Name: Goalwren.
 - Feel, in the user's words: premium, calm, modern, warm, encouraging, highly functional.
 - Vibrant but well-judged colour using 60-30-10. Two themes, in the app and on the landing page.
 - Short text. The interface should explain itself. No generic dashboard look.

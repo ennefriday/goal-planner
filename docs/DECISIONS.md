@@ -16,7 +16,7 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 8 | The journal has a lock, not full encryption. | A forgotten password must not destroy a journal | Asked |
 | 9 | No grace days. This replaces rule 24 of the first brief. | The user's choice | Asked |
 | 10 | Streak marks and badges. No points or levels. | Reward consistency, not box-ticking | Asked |
-| 11 | Package name `app.achieva.mobile`. It can't change once people install the app. | The user's choice | Asked |
+| 11 | Package name `app.goalwren.mobile`. It can't change once people install the app. | Same pattern the user chose, with the final name (see 31) | Asked |
 | 12 | Habits and Today are built first, after login and sync. | Daily use tests everything early | Asked |
 | 13 | The repo is public for now. The user will make it private at the end. | The user's choice. No secrets or private details may be committed. | Asked |
 | 14 | An item stores only its nearest parent. | Moving a plan moves everything under it | Our call |
@@ -33,9 +33,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 25 | The look is Mosaic: one colour per life area, and tiles fill in when done. | The user's choice from eight looks | Asked |
 | 26 | Ten area colours, tested for contrast and red-green colour blindness. Icons and names always go with them. | The default categories need ten colours that stay easy to tell apart | Our call |
 | 27 | Red is never used for errors. | Coral already means Health | Our call |
-| 28 | The name Achieva is under review. The package name (11) waits until the name is settled. | Similar goal apps exist, and the package name is permanent | Asked |
+| 28 | The first name, Achieva, was dropped. | Similar goal apps and several organisations use it | Asked |
 | 29 | The landing page is one story: the visitor's own "One day I'll…" carried through a day, a missed day and a year. | The user asked for unique and story-driven. It also shows the real product rules | Our call |
 | 30 | The taste skills are the author's light build, without its automatic script. | 2 MB instead of 122 MB in the repo, and nothing runs by itself | Our call |
+| 31 | The product is called Goalwren. | The user's choice. Two web searches found nobody using it | Asked |
 
 ## To recheck before release
 
@@ -44,4 +45,5 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
   not blocked yet. Register for verification before sharing widely.
 - **Play Store.** New personal developer accounts must run a closed test with at least 12 testers for
   14 days in a row before release.
-- **The name.** Other organisations use "Achieva". Check trademarks and the domain before public launch.
+- **The name.** Web searches found no other Goalwren. Trademark records and domains still need checking,
+  best done before the first APK is shared.
