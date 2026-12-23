@@ -1,0 +1,18 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Goalwren Dev",
+  "mainBinaryName": "goalwren-dev",
+  "identifier": "app.goalwren.desktop.dev",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Goalwren Dev",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 380,
+        "minHeight": 560
+      }
+    ]
+  }
+}
