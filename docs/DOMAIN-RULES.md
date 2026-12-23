@@ -33,7 +33,8 @@ An item stores only its **nearest** parent. Its goal is found by walking up.
 - A goal moves from Not started to In progress when its first task, milestone or habit is done.
 - Reaching 100% suggests completing the goal. It never completes by itself.
 - Pausing a goal asks once whether to pause its habits too.
-- Archive is separate from status. Archived items leave the main lists and can be restored.
+- Goals and habits can also be archived, separately from status. They leave the main lists and can be
+  restored. Plans, milestones and tasks are cancelled instead.
 - Duplicating a goal copies its plans, milestones, tasks and habits, reset to not done, with no history.
 
 ## Goal progress
@@ -46,7 +47,10 @@ Progress is the average.
 
 - A milestone's progress is its done tasks divided by its tasks.
 - A milestone with no tasks is 0% or 100%, or a value the user sets by hand.
-- Cancelled, trashed and archived items are left out. Checklist items don't count.
+- A milestone marked completed is 100%, whatever its tasks say.
+- Cancelled and trashed items are left out. Checklist items don't count.
+- Tasks of a trashed milestone or plan count as loose tasks straight away, so nothing jumps after 30 days.
+- 100% shows only when nothing is left: 299 of 300 is 99%.
 - With nothing to measure, show "No steps yet", not 0%.
 
 Example: Mathematics 6 of 10 tasks, Physics 0 of 8, and 1 of 2 loose tasks done.
@@ -75,13 +79,15 @@ X times a month; every N days.
 **Time:** either set times, which get timed reminders, or no time, which uses the user's one general
 habit reminder.
 
-**Schedule changes** start from today. Older days keep the schedule they had, so past streaks and
-rates stay true.
+**Schedule changes** start today, or tomorrow if today is already ticked. Older days keep the schedule they
+had, so past streaks and rates stay true. Changing only the target of an "every N days" habit keeps its cycle.
 
 **Late ticks:** today and the two days before can be edited. Older days are locked.
 
-**Pausing:** paused days are not scheduled, so they don't break a streak. A pause starts today or
-later. It can't be backdated to rescue a missed day.
+**Pausing:** paused days are not scheduled, so they don't break a streak. A pause starts today, or tomorrow
+if today is already ticked. It can't be backdated to rescue a missed day.
+
+**Ending:** an ended habit keeps the streak it had on its last day.
 
 ## Streaks
 
@@ -96,10 +102,18 @@ later. It can't be backdated to rescue a missed day.
   as broken early.
 - A first week or month that starts part-way adds if the target is met, and can't break the streak.
 - There are no grace days.
+- **Paused for part of a week or month:** paused days get the benefit of the doubt, and nothing more. If the target
+  was met, it adds. If it could still have been met on the paused days, it is skipped. Otherwise it breaks.
+  A fully paused week or month is always skipped.
+- **Target changed part-way through a week or month:** it adds if either target was met. Otherwise it breaks.
+- **Kind of schedule changed:** days, weeks and months are counted separately, so 30 days never become
+  30 weeks. The new count starts at zero. The old one carries on if the user switches back without a miss.
+  Days lost from an unfinished week or month count like paused days, so switching can't save a lost week.
 - Streaks are always calculated from logs and schedules. They are never stored as the truth.
 
 **Consistency** is scheduled days done ÷ scheduled days that have ended, over 7, 30 or 90 days.
-For weekly and monthly targets it is times done (up to X) ÷ X.
+For weekly and monthly targets it is times done (up to X) ÷ X, using whole weeks or months that have ended.
+The window ends yesterday. Monthly habits have no 7-day figure.
 
 ## Routines
 
