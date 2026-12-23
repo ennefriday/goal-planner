@@ -169,6 +169,10 @@ importers:
       capacitor-secure-storage-plugin:
         specifier: 0.15.0
         version: 0.15.0(@capacitor/core@9.2.1)
+    devDependencies:
+      happy-dom:
+        specifier: 21.0.4
+        version: 21.0.4
 
   packages/ui:
     dependencies:
