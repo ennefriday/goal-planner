@@ -10,11 +10,11 @@ Planning. No app code has been written.
 
 - First round of questions answered (see `DECISIONS.md`).
 - Written, waiting for approval: AGENTS, PRODUCT, DOMAIN-RULES, ARCHITECTURE, DATABASE, SYNC, ROADMAP.
-- Three looks for the Today screen made, waiting for a choice.
+- Look chosen: Mosaic. `DESIGN.md` written, waiting for approval with the other docs.
 
 ## Next
 
-1. User picks a look. Write `DESIGN.md` from it.
+1. User settles the name, then update the docs and the package name.
 2. User approves the docs.
 3. Start Phase 0.
 
@@ -22,7 +22,7 @@ Planning. No app code has been written.
 
 | Needed | For |
 |---|---|
-| Choice of look | DESIGN.md |
+| Final product name | Package name, before the first APK |
 | Approval of the docs | Any code |
 | Supabase project | Phase 1 |
 | Google Cloud project for sign-in | Phase 0 test |
