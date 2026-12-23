@@ -1,6 +1,6 @@
 import { addDays } from '@goalwren/domain'
 import { liveQuery } from 'dexie'
-import { type Database, NEW_STATE } from '../db'
+import { type Database, type Entry, NEW_STATE } from '../db'
 import { type Incoming, saveIncoming } from '../incoming'
 import { confirm, type Failure, reject, retryFailed, takeBatch } from '../outbox'
 import type { Store } from '../store'
@@ -60,7 +60,7 @@ export interface SyncStatus {
   download: { todayReady: boolean; done: number; total: number } | null
 }
 
-export interface Signals {
+interface Signals {
   isOnline(): boolean
   /** Calls back when the connection comes or goes, or the app comes to the front. Returns a function that stops. */
   onChange(callback: () => void): () => void
@@ -107,8 +107,13 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   let failures = 0
   let cancelTimer = () => {}
   let waitingFor = Number.POSITIVE_INFINITY
-  /** Something changed while a sync was running, perhaps too late for it. */
+  /** Something happened while a sync was running that it may have missed. */
   let again = false
+  /** The changes the running sync has looked at, and the last change number heard of. */
+  let looked = new Set<string>()
+  let heard = 0
+  /** Changes that a sync has been planned for. */
+  const planned = new Set<string>()
   let total = 0
   let status: SyncStatus = {
     phase: signals.isOnline() ? 'idle' : 'offline',
@@ -150,7 +155,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   const push = async () => {
     let limit = MAX_CHANGES
     for (;;) {
-      if ((await db.outbox.filter((entry) => !entry.failed).count()) === 0) return
+      looked = new Set(sendable(await db.outbox.toArray()))
+      if (looked.size === 0) return
       let { rev, offset, measuredAt } = await state()
       if (offset === null || Math.abs(device.now() - measuredAt) > REGULARLY) {
         // The clock may have changed since. Check it first, so no edit goes out with a wrong time.
@@ -203,7 +209,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   const pull = async () => {
     const { lastSyncAt, complete, todayReady, rev } = await state()
     if (lastSyncAt && device.now() - Date.parse(lastSyncAt) > AWAY_TOO_LONG) {
-      await db.state.update('sync', { rev: 0 })
+      // Forgets the date too. If this is cut off, the next sync goes on instead of starting over again.
+      await db.state.update('sync', { rev: 0, lastSyncAt: null })
     }
     if (!complete) {
       total = await reach(transport.latestRev())
@@ -234,19 +241,17 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     entries: await db.outbox.orderBy('seq').toArray(),
     state: await state(),
   })
-  let newest = 0
   const showProgress = ({ entries, state }: Awaited<ReturnType<typeof readProgress>>) => {
     const problems = entries.flatMap(({ table, rowId, failed }) =>
       failed ? [{ table, rowId, ...failed }] : [],
     )
     const waiting = entries.length - problems.length
-    const last = entries.at(-1)?.seq ?? 0
-    const isNew = last > newest || waiting > status.waiting
-    newest = Math.max(newest, last)
+    const unplanned = sendable(entries).filter((id) => !planned.has(id))
+    for (const id of unplanned) planned.add(id)
     const { lastSyncAt, complete, todayReady, rev } = state
     const download = complete ? null : { todayReady, done: rev, total }
     show({ waiting, problems, lastSyncAt, download })
-    if (isNew) soon()
+    if (unplanned.length > 0 && !running) soon()
   }
 
   const run = async () => {
@@ -256,7 +261,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       await push()
       await pull()
       failures = 0
-      showProgress(await readProgress())
+      const progress = await readProgress()
+      showProgress(progress)
+      const missed = sendable(progress.entries).some((id) => !looked.has(id))
+      again ||= missed || heard > progress.state.rev
       show({ phase: 'idle', failing: false })
       schedule(again ? AFTER_CHANGE : REGULARLY)
     } catch (error) {
@@ -302,8 +310,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 
   /** After a change here or elsewhere. While syncs fail, only their own waiting time counts. */
   const soon = () => {
-    if (running) again = true
-    else if (failures === 0 && waitingFor > AFTER_CHANGE) schedule(AFTER_CHANGE)
+    if (failures === 0 && waitingFor > AFTER_CHANGE) schedule(AFTER_CHANGE)
   }
 
   const watching = liveQuery(readProgress).subscribe({
@@ -320,7 +327,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   })
   const stopListening = transport.onRemoteChange(async (rev) => {
     if (stopped) return
-    if (rev === undefined || rev > (await state()).rev) soon()
+    if (running) {
+      heard = Math.max(heard, rev ?? 0)
+      again ||= rev === undefined
+    } else if (rev === undefined || rev > (await state()).rev) soon()
   })
   schedule(0)
 
@@ -367,6 +377,9 @@ function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
     return unsent
   })
 }
+
+const sendable = (entries: Entry[]) =>
+  entries.filter((entry) => !entry.failed).map((entry) => entry.change.id)
 
 const afterTimeout = (ms: number, run: () => void) => {
   const timer = setTimeout(run, ms)

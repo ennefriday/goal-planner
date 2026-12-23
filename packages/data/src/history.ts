@@ -57,7 +57,7 @@ export interface HabitRows {
   history: HabitHistory
 }
 
-export function toHabitRows(
+function toHabitRows(
   habit: Habit,
   schedules: Row<'habit_schedules'>[],
   times: Row<'habit_times'>[],

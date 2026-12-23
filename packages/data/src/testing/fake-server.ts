@@ -191,7 +191,7 @@ export class FakeServer {
     for (const [, column, by, values] of details) {
       const needed = values.includes(String(next[by]))
       if (needed && next[column] == null) throw new Refusal('missing_field', column)
-      if (needed && by in fields && fields[column] == null) {
+      if (values.includes(String(fields[by])) && fields[column] == null) {
         throw new Refusal('missing_field', column)
       }
       if (!needed) next[column] = null

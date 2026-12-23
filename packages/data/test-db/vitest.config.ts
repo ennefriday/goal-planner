@@ -3,8 +3,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   test: {
-    root: fileURLToPath(new URL('.', import.meta.url)),
-    include: ['*.db.ts'],
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    include: ['test-db/*.db.ts'],
     testTimeout: 120_000,
   },
 })
