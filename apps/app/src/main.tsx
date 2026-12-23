@@ -1,7 +1,7 @@
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { startReminderTests } from './reminders/test-log'
+import { startReminders } from './reminders/start'
 import { routeTree } from './routeTree.gen'
 import './styles.css'
 import { startTheme } from './theme'
@@ -18,7 +18,7 @@ declare module '@tanstack/react-router' {
 }
 
 startTheme()
-startReminderTests()
+startReminders()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root')

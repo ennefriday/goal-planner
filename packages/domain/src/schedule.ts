@@ -49,6 +49,9 @@ export interface HabitHistory extends HabitPlan {
   logs: readonly HabitLog[]
 }
 
+/** Today and this many days before can still be changed. */
+export const LATE_DAYS = 2
+
 export type StreakUnit = 'day' | 'week' | 'month'
 
 export function versionOn(

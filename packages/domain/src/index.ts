@@ -1,5 +1,6 @@
 export * from './consistency'
 export * from './day'
 export * from './progress'
+export * from './reminders'
 export * from './schedule'
 export * from './streak'

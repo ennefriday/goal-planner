@@ -1,0 +1,106 @@
+/** Keeps the phone's reminders in step with the habits. One pass at a time, and quick changes share a pass. */
+import {
+  isReminderNeeded,
+  planReminders,
+  type ReminderFacts,
+  type ReminderMoment,
+} from '@goalwren/domain'
+import {
+  applyReminders,
+  askForReminders,
+  clearReminders,
+  openExactAlarmSettings,
+  type ReminderAccess,
+  reminderAccess,
+} from '@goalwren/platform/reminders'
+import { readNote, saveNote } from './phone-store'
+import { currentSnoozes, forgetTaps } from './taps'
+import { forgetTests } from './test-log'
+import { toReminder } from './words'
+
+const WAIT = 300
+const ASKED = 'goalwren.reminders-asked'
+
+/** Between opening the user's data and leaving it. */
+let following = false
+let facts: ReminderFacts | undefined
+let timer: ReturnType<typeof setTimeout> | undefined
+let passes: Promise<void> = Promise.resolve()
+
+/** Plans again soon, from new facts or the ones it has. The screen never waits for it. */
+export function replan(latest = facts) {
+  if (!following) return
+  facts = latest
+  if (facts) timer ??= setTimeout(replanNow, WAIT)
+}
+
+/** Does a waiting pass at once, for when the app is about to be put away. */
+export function replanNow() {
+  if (!timer) return
+  clearTimeout(timer)
+  timer = undefined
+  passes = passes.then(pass).catch((error) => console.error('Reminders', error))
+}
+
+async function pass() {
+  if (!facts) return
+  const current = facts
+  const moment: ReminderMoment = {
+    now: new Date(),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    snoozes: currentSnoozes(),
+  }
+  await applyReminders(planReminders(current, moment).map(toReminder), (slot) =>
+    isReminderNeeded(current, moment, slot),
+  )
+}
+
+export function startPlanning() {
+  following = true
+}
+
+/** Plans nothing more until the next start. The reminders already set stay. */
+export function stopPlanning() {
+  following = false
+  facts = undefined
+  clearTimeout(timer)
+  timer = undefined
+}
+
+/**
+ * For signing out: removes every reminder of this user from the phone, set or on the screen. Nothing is planned
+ * again until someone's data opens. Safe to call anywhere, also where reminders don't exist.
+ */
+export async function removeReminders() {
+  stopPlanning()
+  await passes
+  forgetTaps()
+  forgetTests()
+  await clearReminders().catch((error) => console.error('Reminders', error))
+}
+
+export async function allowReminders(): Promise<ReminderAccess> {
+  const access = await askForReminders()
+  replan()
+  return access
+}
+
+export async function allowExactTime(): Promise<ReminderAccess> {
+  const access = await openExactAlarmSettings()
+  replan()
+  return access
+}
+
+/**
+ * For the habit form: call it after a habit with a set time is saved. The phone asks to allow notifications the
+ * first time only. After that, Settings is the place.
+ */
+export async function offerReminders() {
+  try {
+    if (readNote(ASKED, false) || (await reminderAccess()).notifications !== 'ask') return
+    saveNote(ASKED, true)
+    await allowReminders()
+  } catch (error) {
+    console.error('Reminders', error)
+  }
+}
