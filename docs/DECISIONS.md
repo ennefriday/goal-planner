@@ -34,6 +34,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 26 | Ten area colours, tested for contrast and red-green colour blindness. Icons and names always go with them. | The default categories need ten colours that stay easy to tell apart | Our call |
 | 27 | Red is never used for errors. | Coral already means Health | Our call |
 | 28 | The name Achieva is under review. The package name (11) waits until the name is settled. | Similar goal apps exist, and the package name is permanent | Asked |
+| 29 | The landing page is one story: the visitor's own "One day I'll…" carried through a day, a missed day and a year. | The user asked for unique and story-driven. It also shows the real product rules | Our call |
+| 30 | The taste skills are the author's light build, without its automatic script. | 2 MB instead of 122 MB in the repo, and nothing runs by itself | Our call |
 
 ## To recheck before release
 
