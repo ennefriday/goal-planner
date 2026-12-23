@@ -13,3 +13,16 @@ export const AREAS = [
 ] as const
 
 export type Area = (typeof AREAS)[number]
+
+export const AREA_NAMES: Record<Area, string> = {
+  health: 'Health and fitness',
+  education: 'Education',
+  career: 'Career',
+  business: 'Business',
+  financial: 'Financial',
+  relationships: 'Relationships',
+  spiritual: 'Spiritual',
+  mental: 'Mental',
+  personal: 'Personal',
+  others: 'Others',
+}

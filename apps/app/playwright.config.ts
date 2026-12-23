@@ -1,19 +1,41 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const phone = devices['Pixel 7']
+const desktop = devices['Desktop Chrome']
+
+// The app is tested as built. The component gallery only exists in development, so it is tested on
+// the development server (one you already have open is used), which also runs every effect twice and so catches more mistakes.
+// Set the two ports when another copy of the project is already using these.
+const appPort = process.env.E2E_APP_PORT ?? '4173'
+const galleryPort = process.env.E2E_GALLERY_PORT ?? '5173'
+const APP = `http://localhost:${appPort}`
+const GALLERY = `http://localhost:${galleryPort}`
+const components = { testDir: 'e2e/components' }
+const app = { testIgnore: 'components/**' }
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173', trace: 'off' },
-  webServer: {
-    command: 'pnpm build && pnpm preview --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-  },
+  use: { trace: 'off' },
+  webServer: [
+    {
+      command: `pnpm build && pnpm preview --port ${appPort} --strictPort`,
+      url: APP,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `pnpm dev --port ${galleryPort} --strictPort`,
+      url: GALLERY,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
   projects: [
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone', ...app, use: { ...phone, baseURL: APP } },
+    { name: 'desktop', ...app, use: { ...desktop, baseURL: APP } },
+    { name: 'components-phone', ...components, use: { ...phone, baseURL: GALLERY } },
+    { name: 'components-desktop', ...components, use: { ...desktop, baseURL: GALLERY } },
   ],
 })

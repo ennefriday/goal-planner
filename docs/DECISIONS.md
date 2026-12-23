@@ -51,6 +51,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 43 | A new user's life areas and profile are made on first sync, not when the login is created. | An error at that moment would block sign-up itself | Our call |
 | 44 | The background Worker can read the database but not write to it. | A direct write would get no change number, so devices would miss it | Our call |
 | 45 | A standalone habit or task can have its own life area. | It needs a colour even without a goal | Our call |
+| 46 | Radix Dialog sits under the pop-up sheets. Everything else uses the browser's own buttons and inputs. | Keyboard and screen-reader behaviour of dialogs is hard to get right. The rest needs no library, which keeps the app small | Our call |
+| 47 | Extra design tokens: an outline colour for inputs, a dimmer behind sheets, lighter sheets in the dark theme. | The first design didn't cover them, and inputs need a visible edge | Our call |
+| 48 | Tapping a paused habit offers to resume it. | A button that does nothing would confuse people | Our call |
 
 ## To recheck before release
 

@@ -16,7 +16,7 @@ Phase 0: foundation.
 | Schedule, streak, consistency and goal progress logic (from Phases 2 and 3) | Done |
 | Android project and test APK | Built by GitHub, waiting for a try on a real phone |
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | Built, needs a real phone |
-| Base components: button, sheet, tile, form fields | Next |
+| Base components: buttons, tiles, rows, fields, sheets, toasts and more | Done. See them at `/dev/components` while developing |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |

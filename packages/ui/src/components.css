@@ -1,0 +1,136 @@
+/* What the components need beyond the tokens. Import it after Tailwind and tokens.css. */
+
+@source "./components";
+
+/* Hover and press: a thin layer of the text colour over the control. */
+@utility pressable {
+  position: relative;
+  touch-action: manipulation;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 0.08;
+    }
+  }
+
+  &:active::after {
+    opacity: 0.14;
+  }
+
+  &:is([aria-disabled="true"], :has(:disabled))::after {
+    opacity: 0;
+  }
+}
+
+/* The label around a hidden input shows the focus ring for it. */
+@utility focus-ring-within {
+  &:has(:focus-visible) {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+
+/* The top and bottom of a sheet stay in view, unless the screen is too short to spare the room. */
+@utility sheet-edge {
+  z-index: 2;
+  background: var(--bg);
+
+  @media (min-height: 30rem) {
+    position: sticky;
+  }
+}
+
+/* As many equal columns as fit: two on a phone, up to four on a desktop, one when text is large. */
+@utility tile-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, max(8.5rem, calc((100% - 10px) / 2))), 1fr)
+    );
+
+  @variant desk {
+    grid-template-columns: repeat(auto-fill, minmax(max(11.5rem, calc((100% - 30px) / 4)), 1fr));
+  }
+}
+
+@theme {
+  --animate-fade-in: fade-in var(--time-sheet) var(--ease-out);
+  --animate-fade-out: fade-out var(--time-tick) var(--ease-out) forwards;
+  --animate-sheet-in: sheet-in var(--time-sheet) var(--ease-out);
+  --animate-sheet-out: sheet-out var(--time-tick) var(--ease-out) forwards;
+  --animate-rise-in: rise-in var(--time-sheet) var(--ease-out);
+  --animate-wait: wait 900ms ease-in-out 200ms infinite alternate;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes sheet-out {
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  @keyframes wait {
+    to {
+      opacity: 0.45;
+    }
+  }
+}
+
+/* High contrast mode on Windows replaces our colours. Say what is on, and what is a button, its way. */
+@media (forced-colors: active) {
+  :is(button, a).pressable {
+    border: 1px solid ButtonText;
+  }
+
+  .choice:has(:checked),
+  .fill,
+  [aria-pressed="true"],
+  [role="switch"]:checked + span {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  [role="switch"] + span::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  [role="switch"]:checked + span::before {
+    background: HighlightText;
+  }
+}
