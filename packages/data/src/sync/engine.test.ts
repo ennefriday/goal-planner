@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openStore } from '../open'
+import { dataOf, openStore } from '../open'
 import type { Store } from '../store'
 import { fakeServer } from '../testing/harness'
-import { type SyncOptions, startSync } from './engine'
+import { type SyncOptions, type SyncStatus, startSync } from './engine'
 import { type Transport, TransportError, type TransportProblem } from './transport'
 
 const SECOND = 1000
@@ -219,6 +219,36 @@ describe('what it tells', () => {
   })
 })
 
+describe('the first download', () => {
+  it('counts what Today needs, and then everything', async () => {
+    const task = await addTask()
+    const first = start()
+    await first.now()
+    first.stop()
+    const { userId } = store
+    Object.assign(Dexie.dependencies, { indexedDB: new IDBFactory() })
+    store = await openStore(userId, { now: Date.now, timeZone: () => 'UTC' })
+    expect(await dataOf(store).todayReady()).toBe(false)
+
+    const seen: NonNullable<SyncStatus['download']>[] = []
+    const sync = start()
+    sync.subscribe(() => {
+      const { download } = sync.status()
+      if (download) seen.push(download)
+    })
+    await sync.now()
+    const before = seen.filter(({ todayReady }) => !todayReady)
+    expect(before.at(-1)).toMatchObject({ done: before.at(-1)?.total })
+    expect(before.map(({ done }) => done)).toEqual(
+      before.map(({ done }) => done).toSorted((a, b) => a - b),
+    )
+    expect(await dataOf(store).todayReady()).toBe(true)
+    expect(await store.db.tasks.get(task)).toBeDefined()
+    expect(sync.status().download).toBeNull()
+    sync.stop()
+  })
+})
+
 describe('clocks', () => {
   it('checks the clock before sending only when the last check is old', async () => {
     const sync = start()
@@ -286,5 +316,41 @@ describe('signing out', () => {
     await late
     expect(await Dexie.exists(store.db.name)).toBe(false)
     await expect(addTask()).rejects.toThrow()
+  })
+})
+
+describe('another tab', () => {
+  const lost = () => {
+    const how = vi.fn()
+    store.onLost(how)
+    return how
+  }
+
+  it('hears that the user signed out elsewhere', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const other = await openStore(store.userId, store.device)
+    const [here, there] = [lost(), vi.fn()]
+    other.onLost(there)
+    await other.delete()
+    expect(here.mock.calls).toEqual([['deleted']])
+    expect(there).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
+  it('hears that a newer version of the app wants to change the database', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const here = lost()
+    const newer = new Dexie(store.db.name)
+    newer.version(99).stores({ state: 'id' })
+    await newer.open()
+    expect(here.mock.calls).toEqual([['closed']])
+    newer.close()
+    warn.mockRestore()
+  })
+
+  it('hears nothing when it closes by itself', () => {
+    const here = lost()
+    store.close()
+    expect(here).not.toHaveBeenCalled()
   })
 })

@@ -145,7 +145,24 @@ describe('trash', () => {
     await data.trash.restore('goals', goal)
     expect(await progress(goal)).toBe(100)
     expect((await data.habits.get(habit))?.goal?.id).toBe(goal)
-    expect(await data.trash.list()).toMatchObject([{ name: 'Early' }])
+    expect(await data.trash.list()).toMatchObject([{ name: 'Early', daysLeft: 29 }])
+  })
+
+  it('counts the days until an item is gone for good', async () => {
+    const { data, clock } = world
+    await data.tasks.trash(await data.tasks.create({ title: 'Task' }))
+    const left = async (now: string) => {
+      clock.now = now
+      return (await data.trash.list())[0]?.daysLeft
+    }
+    const trashed = Date.parse(clock.now)
+    const after = (days: number) => new Date(trashed + days * 86_400_000).toISOString()
+    expect(await left(after(0))).toBe(30)
+    expect(await left(after(0.5))).toBe(30)
+    expect(await left(after(29.5))).toBe(1)
+    expect(await left(after(31))).toBe(0)
+    // A clock that was ahead at the time.
+    expect(await left(after(-2))).toBe(30)
   })
 
   it('takes tasks and habits along when asked, and brings them back', async () => {

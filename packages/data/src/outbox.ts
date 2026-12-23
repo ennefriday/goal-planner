@@ -188,10 +188,15 @@ export function confirm(db: Database, results: ChangeResult[]): Promise<number> 
       }
     }
     for (const { table, id } of rows.values()) await settle(db, table, id)
-    const state = await db.state.get('sync')
-    if (state) await db.state.put({ ...state, settled: state.settled + 1 })
+    await markSettled(db)
     return count
   })
+}
+
+/** Says that rows may have changed without a new `rev`. */
+async function markSettled(db: Database): Promise<void> {
+  const state = await db.state.get('sync')
+  if (state) await db.state.put({ ...state, settled: state.settled + 1 })
 }
 
 /** Removes a row that is gone for good, with everything still waiting for it. */
@@ -262,6 +267,30 @@ async function repair(db: Database, refused: Entry): Promise<number | undefined>
     await db.journal_entries.update(refused.rowId, { textChangeId: joined.id })
   }
   return next.seq
+}
+
+/**
+ * Gives up what the server refused about one row. The row goes back to the server's copy, with any other edits
+ * that still wait. A row the server never got is removed, and so is everything that waits for it.
+ */
+export function discardRefused(db: Database, table: TableName, rowId: string): Promise<void> {
+  return db.transaction('rw', db.tables, async () => {
+    const line = waitingLine()
+    const dropped = new Map<string, Entry>()
+    for (const entry of await db.outbox.orderBy('seq').toArray()) {
+      const refused = entry.failed && entry.table === table && entry.rowId === rowId
+      if (!refused && !line.mustWait(entry)) continue
+      line.hold(entry)
+      await db.outbox.delete(entry.seq)
+      const key = `${entry.table}:${entry.rowId}`
+      dropped.set(key, { ...entry, isNew: entry.isNew || !!dropped.get(key)?.isNew })
+    }
+    for (const entry of dropped.values()) {
+      if (entry.isNew) await forget(db, entry.table, entry.rowId)
+      else await settle(db, entry.table, entry.rowId)
+    }
+    await markSettled(db)
+  })
 }
 
 /** Puts everything that was set aside back in line. */

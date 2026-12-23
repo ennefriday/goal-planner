@@ -35,20 +35,25 @@ export interface SupabaseLike {
 /** The API gives at most this many rows at a time. */
 const PAGE = 1000
 
-export function supabaseTransport(client: SupabaseLike, userId: string): Transport {
+/** `connect` gives the client. It is only called when there is something to do, and again if it failed. */
+export function supabaseTransport(connect: () => Promise<SupabaseLike>, userId: string): Transport {
+  const client = () =>
+    connect().catch((error: unknown) => {
+      throw new TransportError('failed', String(error))
+    })
   return {
-    apply: (changes) => ask(client.rpc('apply_changes', { changes })),
-    pull: (since, max) => ask(client.rpc('pull_changes', { since, max_rows: max })),
+    apply: async (changes) => ask((await client()).rpc('apply_changes', { changes })),
+    pull: async (since, max) => ask((await client()).rpc('pull_changes', { since, max_rows: max })),
 
     async latestRev() {
-      const rows = await ask<{ rev: number }[]>(client.from('user_sync').select('rev'))
+      const rows = await ask<{ rev: number }[]>((await client()).from('user_sync').select('rev'))
       return rows[0]?.rev ?? 0
     },
 
     async read(table, fromDay) {
       const rows: WireRow[] = []
       for (;;) {
-        let query = client.from(table).select('*').is('purged_at', null)
+        let query = (await client()).from(table).select('*').is('purged_at', null)
         if (fromDay) query = query.gte('day', fromDay)
         const last = rows.at(-1)
         if (last) query = query.gt('id', last.id)
@@ -59,18 +64,30 @@ export function supabaseTransport(client: SupabaseLike, userId: string): Transpo
     },
 
     onRemoteChange(callback) {
-      const channel = client
-        .channel(`sync-${userId}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'user_sync', filter: `user_id=eq.${userId}` },
-          (change) => callback(change.new.rev),
-        )
-        // Connected, for the first time or again: something may have been missed meanwhile.
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') callback()
-        })
-      return () => void client.removeChannel(channel)
+      let stopped = false
+      let leave = () => {}
+      const listen = async () => {
+        const connected = await client()
+        if (stopped) return
+        const channel = connected
+          .channel(`sync-${userId}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'user_sync', filter: `user_id=eq.${userId}` },
+            (change) => callback(change.new.rev),
+          )
+          // Connected, for the first time or again: something may have been missed meanwhile.
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') callback()
+          })
+        leave = () => void connected.removeChannel(channel)
+      }
+      // Without this the regular check still brings everything, only later.
+      listen().catch((error) => console.warn('Sync', error))
+      return () => {
+        stopped = true
+        leave()
+      }
     },
   }
 }
