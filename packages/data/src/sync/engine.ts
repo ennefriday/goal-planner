@@ -284,6 +284,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 
   const run = async () => {
     again = false
+    const wasOnline = signals.isOnline()
     show({ phase: 'syncing' })
     try {
       await push()
@@ -293,7 +294,9 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       showProgress(progress)
       const missed = sendable(progress.entries).some((id) => !looked.has(id))
       again ||= missed || heard > progress.state.rev
-      show({ phase: 'idle', failing: false })
+      // A sync that works proves there is a connection, whatever the device says, unless it went meanwhile.
+      const lost = wasOnline && !signals.isOnline()
+      show({ phase: lost ? 'offline' : 'idle', failing: false })
       schedule(again ? AFTER_CHANGE : REGULARLY)
     } catch (error) {
       if (stopped || error instanceof Stopped) return

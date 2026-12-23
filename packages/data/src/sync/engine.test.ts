@@ -70,6 +70,20 @@ const fail = (problem: TransportProblem) => async () => {
 }
 
 describe('when it syncs', () => {
+  it('says offline when the connection goes during a sync that still finishes', async () => {
+    const sync = start()
+    const pull = transport.pull
+    transport.pull = async (since, max) => {
+      const answer = await pull(since, max)
+      online = false
+      changed()
+      return answer
+    }
+    await sync.now()
+    expect(sync.status()).toMatchObject({ phase: 'offline', failing: false })
+    sync.stop()
+  })
+
   it('at the start, a second after a change, and every five minutes', async () => {
     const sync = start()
     expect(waits).toEqual([0])

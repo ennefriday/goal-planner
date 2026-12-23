@@ -10,7 +10,12 @@ import { startTheme } from './theme'
 // The component gallery is for development only. The build drops this line and the files behind it.
 if (import.meta.env.DEV) (await import('./dev/routes')).addDevRoutes(routeTree)
 
-const router = createRouter({ routeTree, scrollRestoration: true })
+const router = createRouter({
+  routeTree,
+  scrollRestoration: true,
+  // Fetches the code behind every link on the screen, so the tabs still open when the connection goes.
+  defaultPreload: 'render',
+})
 
 declare module '@tanstack/react-router' {
   interface Register {

@@ -84,6 +84,20 @@ test('the marks for syncing and offline move nothing', async ({ page, server, co
   await expect(page.getByText('Offline', { exact: true })).toHaveCount(0)
 })
 
+test('screens that were not opened before still open without a connection', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/')
+  await expect(title(page, 'Today')).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await context.setOffline(true)
+  for (const tab of ['Goals', 'Habits', 'Journal', 'Progress']) {
+    await page.getByRole('link', { name: tab }).click()
+    await expect(title(page, tab)).toBeVisible()
+  }
+})
+
 test('a session that is over asks to sign in again, and loses nothing', async ({
   page,
   server,
