@@ -47,9 +47,7 @@ function useVisit() {
   useEffect(() => {
     const look = (arrived: boolean) => {
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-      setVisit((last) =>
-        arrived || last.zone !== zone ? { count: last.count + 1, zone } : last,
-      )
+      setVisit((last) => (arrived || last.zone !== zone ? { count: last.count + 1, zone } : last))
     }
     const onVisibility = () => {
       if (document.visibilityState === 'visible') look(true)

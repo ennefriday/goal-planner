@@ -1,10 +1,6 @@
 /** What became of each test reminder, kept on this phone. */
 import { reminderId } from '@goalwren/domain'
-import {
-  type ReminderAction,
-  SNOOZE_MINUTES,
-  scheduleReminder,
-} from '@goalwren/platform/reminders'
+import { type ReminderAction, SNOOZE_MINUTES, scheduleReminder } from '@goalwren/platform/reminders'
 import { create } from 'zustand'
 import { readNote, saveNote } from './phone-store'
 
