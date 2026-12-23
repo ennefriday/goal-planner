@@ -170,20 +170,20 @@ export async function addHabit(page: Page, habit: { id: string; name: string; ti
   )
 }
 
-/** The habit's logs as they are in the phone's database. */
-export const logsOf = (page: Page, habitId: string) =>
+/** A table as it is in the phone's database. */
+export const rowsOf = (page: Page, table: string) =>
   page.evaluate(
-    async ({ habitId, database }) => {
+    async ({ table, database }) => {
       const db = await new Promise<IDBDatabase>((done) => {
         const request = indexedDB.open(database)
         request.onsuccess = () => done(request.result)
       })
-      const logs = await new Promise<{ habitId: string; day: string; done: boolean }[]>((done) => {
-        const request = db.transaction('habit_logs').objectStore('habit_logs').getAll()
+      const rows = await new Promise<Record<string, unknown>[]>((done) => {
+        const request = db.transaction(table).objectStore(table).getAll()
         request.onsuccess = () => done(request.result)
       })
       db.close()
-      return logs.filter((log) => log.habitId === habitId).map(({ day, done }) => ({ day, done }))
+      return rows
     },
-    { habitId, database: LOCAL_DATABASE },
+    { table, database: LOCAL_DATABASE },
   )

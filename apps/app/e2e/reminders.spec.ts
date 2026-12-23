@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { addHabit, logsOf, onAndroid, type PhoneOptions, PRAY } from './phone'
+import { addHabit, onAndroid, type PhoneOptions, PRAY, rowsOf } from './phone'
 
 // Noon in Lagos, on a Wednesday.
 const NOON = new Date('2026-12-23T11:00:00Z')
@@ -13,6 +13,13 @@ const planned = (page: Page) =>
       .filter((each) => each.extra.slot && Date.parse(each.extra.at) > Date.now())
       .sort((a, b) => a.extra.at.localeCompare(b.extra.at)),
   )
+const logs = async (page: Page) =>
+  (await rowsOf(page, 'habit_logs')).map(({ habitId, day, done }) => ({ habitId, day, done }))
+/** Waits until a setting is on the phone, not only on the screen. */
+const saved = (page: Page, setting: Record<string, unknown>) =>
+  expect
+    .poll(() => rowsOf(page, 'notification_settings'))
+    .toContainEqual(expect.objectContaining(setting))
 /** Days and hours of what is planned next, in UTC. */
 const next = async (page: Page, count: number) =>
   (await planned(page)).slice(0, count).map((each) => each.extra.at.slice(5, 16))
@@ -54,11 +61,12 @@ test.describe('settings', () => {
 
   test('keeps the time, the follow-ups and the switch after a restart', async ({ page }) => {
     await openSettings(page)
-    const time = section(page).getByLabel('Time for habits without their own')
+    const time = section(page).getByLabel('Habits without a set time')
     await expect(time).toHaveValue('20:00')
     await time.fill('07:30')
     await section(page).getByRole('radio', { name: 'Once' }).check()
     await expect(section(page)).toContainText('15 minutes later.')
+    await saved(page, { type: 'habits', time: '07:30', followUps: 1 })
     await page.reload()
     await expect(time).toHaveValue('07:30')
     await expect(section(page).getByRole('radio', { name: 'Once' })).toBeChecked()
@@ -70,6 +78,7 @@ test.describe('settings', () => {
     const all = section(page).getByRole('switch', { name: 'Habit reminders' })
     await all.click()
     await expect(time).toHaveCount(0)
+    await saved(page, { type: 'all', enabled: false })
     await page.reload()
     await expect(all).not.toBeChecked()
   })
@@ -147,15 +156,15 @@ test.describe('habit reminders', () => {
     }
     await onAndroid(page, { openedBy: { actionId: 'done', notification } })
     await page.goto('/')
-    const ticked = [{ day: '2026-12-22', done: true }]
-    await expect.poll(() => logsOf(page, PRAY)).toEqual(ticked)
+    const ticked = [{ habitId: PRAY, day: '2026-12-22', done: true }]
+    await expect.poll(() => logs(page)).toEqual(ticked)
     // Today is still open, so today's reminders stay.
     await expect.poll(() => next(page, 1)).toEqual(['12-23T17:00'])
 
     await page.evaluate((tap) => window.phone.tap(tap), { actionId: 'done', notification })
     await page.reload()
     await expect.poll(() => next(page, 1)).toEqual(['12-23T17:00'])
-    expect(await logsOf(page, PRAY)).toEqual(ticked)
+    expect(await logs(page)).toEqual(ticked)
   })
 
   test('Done today cancels what is left of today', async ({ page }) => {
