@@ -1,0 +1,35 @@
+{
+  "name": "@goalwren/app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "types": "tsc -p .",
+    "e2e": "playwright test",
+    "android": "vite build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@fontsource-variable/urbanist": "5.3.1",
+    "@goalwren/platform": "workspace:*",
+    "@goalwren/ui": "workspace:*",
+    "@tanstack/react-router": "1.172.1",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@playwright/test": "1.63.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-plugin": "1.170.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5"
+  }
+}

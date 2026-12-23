@@ -1,0 +1,11 @@
+{
+  "appId": "app.goalwren.mobile",
+  "appName": "Goalwren",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

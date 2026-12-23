@@ -1,0 +1,12 @@
+{
+  "name": "@goalwren/ui",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./areas": "./src/areas.ts"
+  },
+  "scripts": {
+    "types": "tsc -p ."
+  }
+}

@@ -7,7 +7,7 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | # | Decision | Why | Who |
 |---|---|---|---|
 | 1 | One React app: Capacitor for Android, Tauri for Windows. Next.js is removed. | One codebase for every device | Asked |
-| 2 | Login with Google and with email. A Gmail account made for Achieva sends login emails. | Supabase's built-in email is for testing only. Web3Forms can't send login emails. | Asked |
+| 2 | Login with Google and with email. A Gmail account made for Goalwren sends login emails. | Supabase's built-in email is for testing only. Web3Forms can't send login emails. | Asked |
 | 3 | Resend replaces Gmail when there is a domain. | Better delivery and a proper address | Asked |
 | 4 | iPhone users get a web version for the home screen, with push. Android and Windows stay real installed apps. | An APK can't run on iPhone | Asked |
 | 5 | Account first, then onboarding. | The user's choice | Asked |

@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Goalwren
 
-## Getting Started
+A personal goal and habit app for Android, Windows and iPhone (web version).
 
-First, run the development server:
+**Status:** Phase 0. The app opens and has its look, navigation and themes. Features start in Phase 1.
+See `docs/PROGRESS.md`.
+
+## Run it
+
+You need [Node 24](https://nodejs.org) and pnpm (`corepack enable`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev        # opens on http://localhost:5173
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Check it
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm check      # formatting and code rules (pnpm fix repairs most)
+pnpm build
+pnpm types
+pnpm test       # logic and design tokens
+pnpm e2e        # full screens in a real browser
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The first time, run `pnpm --filter @goalwren/app exec playwright install chromium` for the last one.
 
-## Learn More
+## Android
 
-To learn more about Next.js, take a look at the following resources:
+GitHub builds a test APK on every push: open the latest run under **Actions**, then download
+`goalwren-dev-apk`. To build it yourself, install Android Studio and run:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm --filter @goalwren/app run android
+cd apps/app/android && ./gradlew assembleDebug
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things are
 
-## Deploy on Vercel
+| Folder | Holds |
+|---|---|
+| `apps/app` | The app: screens, routes, Android project |
+| `packages/domain` | Pure logic, such as dates |
+| `packages/platform` | One file for each device feature |
+| `packages/ui` | Design tokens and life areas |
+| `docs` | Product, design and technical documents |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`AGENTS.md` has the working rules.

@@ -1,0 +1,14 @@
+{
+  "name": "@goalwren/platform",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./system-bars": "./src/system-bars.ts"
+  },
+  "scripts": {
+    "types": "tsc -p ."
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.1"
+  }
+}
