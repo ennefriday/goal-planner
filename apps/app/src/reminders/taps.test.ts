@@ -1,0 +1,95 @@
+import type { ReminderAction } from '@goalwren/platform/reminders'
+import { beforeEach, expect, it, vi } from 'vitest'
+
+const notes = new Map<string, string>()
+vi.stubGlobal('localStorage', {
+  getItem: (key: string) => notes.get(key) ?? null,
+  setItem: (key: string, value: string) => notes.set(key, value),
+})
+const slot = { habitId: 'h1', day: '2026-12-23', time: '06:00' }
+const tap = (action: ReminderAction['action'], change: Partial<ReminderAction> = {}) => ({
+  action,
+  id: 7,
+  title: 'Pray',
+  body: '',
+  at: new Date('2026-12-23T05:00:00Z'),
+  slot,
+  ...change,
+})
+
+let taps: typeof import('./taps')
+/** The app is closed and opened again. */
+const restart = async () => {
+  vi.resetModules()
+  taps = await import('./taps')
+}
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-23T05:01:00Z') })
+  notes.clear()
+  await restart()
+})
+
+it('keeps a tap until someone can handle it, also over a restart', async () => {
+  taps.recordTap(tap('done'))
+  await restart()
+  const handle = vi.fn(async () => {})
+  await taps.handleTaps(handle)
+  expect(handle.mock.calls).toEqual([[{ action: 'done', slot }]])
+  await taps.handleTaps(handle)
+  expect(handle).toHaveBeenCalledOnce()
+})
+
+it('ignores the same tap when Android hands it over again, also days later', async () => {
+  const handle = vi.fn(async () => {})
+  taps.recordTap(tap('done'))
+  taps.recordTap(tap('done'))
+  await taps.handleTaps(handle)
+  await restart()
+  taps.recordTap(tap('done'))
+  await taps.handleTaps(handle)
+  expect(handle).toHaveBeenCalledOnce()
+  // A later reminder for the same habit is another tap.
+  taps.recordTap(tap('done', { id: 8 }))
+  await taps.handleTaps(handle)
+  expect(handle).toHaveBeenCalledTimes(2)
+})
+
+it('never handles one twice when asked twice at once', async () => {
+  taps.recordTap(tap('done'))
+  const handle = vi.fn(async () => {})
+  await Promise.all([taps.handleTaps(handle), taps.handleTaps(handle)])
+  expect(handle).toHaveBeenCalledOnce()
+})
+
+it('keeps the tap when handling it fails, and tries again', async () => {
+  taps.recordTap(tap('done'))
+  await expect(taps.handleTaps(() => Promise.reject(new Error('no')))).rejects.toThrow('no')
+  const handle = vi.fn(async () => {})
+  await taps.handleTaps(handle)
+  expect(handle).toHaveBeenCalledOnce()
+})
+
+it('snoozes for ten minutes from the tap, once per tap, and a new snooze replaces the old', async () => {
+  taps.recordTap(tap('snooze'))
+  vi.setSystemTime(new Date('2026-12-23T05:05:00Z'))
+  taps.recordTap(tap('snooze'))
+  expect(taps.currentSnoozes()).toEqual([{ ...slot, until: new Date('2026-12-23T05:11:00Z') }])
+  await restart()
+  taps.recordTap(tap('snooze', { id: 9, at: new Date('2026-12-23T05:11:00Z') }))
+  expect(taps.currentSnoozes()).toEqual([{ ...slot, until: new Date('2026-12-23T05:15:00Z') }])
+})
+
+it('forgets snoozes of days that can no longer be ticked', () => {
+  taps.recordTap(tap('snooze'))
+  vi.setSystemTime(new Date('2026-12-28T05:00:00Z'))
+  taps.recordTap(tap('snooze', { id: 9, slot: { ...slot, day: '2026-12-28' } }))
+  expect(taps.currentSnoozes()).toHaveLength(1)
+})
+
+it('leaves nothing behind after signing out', async () => {
+  taps.recordTap(tap('done'))
+  taps.recordTap(tap('snooze', { id: 8 }))
+  taps.forgetTaps()
+  await restart()
+  expect(taps.useTaps.getState()).toEqual({ waiting: [], seen: [], snoozes: [] })
+})

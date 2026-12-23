@@ -67,9 +67,10 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/PROGRESS.md` | Finished, next, waiting on the user, known bugs |
 | `docs/DECISIONS.md` | What we chose and why |
 | `docs/SCREENS.md` | Every screen and its states, phase by phase |
+| `docs/NOTIFICATIONS.md` | Reminder types, timing and limits |
 | `docs/LANDING.md` | Landing page story, words, download flow |
 
-Written when their part starts: ONBOARDING, NOTIFICATIONS, ANALYTICS, TESTING,
+Written when their part starts: ONBOARDING, ANALYTICS, TESTING,
 SECURITY, RELEASE, MIGRATION-EXPO (all in `docs/`), and README.
 
 ## Skills

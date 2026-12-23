@@ -3,6 +3,7 @@ import {
   addDays,
   type Day,
   type HabitHistory,
+  LATE_DAYS,
   type Pause,
   type Schedule,
   type ScheduleVersion,
@@ -129,8 +130,7 @@ export async function allHabitRows(
   )
 }
 
-/** Today and this many days before can still be changed. */
-export const LATE_DAYS = 2
+export { LATE_DAYS }
 
 /**
  * Every log of the account. A year is thousands of rows, too slow to read again on every tick. Older days can

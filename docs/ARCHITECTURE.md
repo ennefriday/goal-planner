@@ -79,10 +79,10 @@ Only the web version uses a service worker.
 - **Android** schedules reminders on the phone for a rolling 7 days, and refills when the app opens or syncs.
   Follow-ups (up to 2 by default) are cancelled as soon as the item is done.
 - Android limits exact alarms. The user is asked for permission with a clear reason. If they refuse,
-  reminders still come but may be a few minutes late.
+  reminders still come but may be up to an hour late.
 - Some low-cost phones stop background apps. Settings includes a "Reminders not arriving?" check.
 - **Web version:** the Worker checks every minute for due reminders and sends push.
-- Times, limits and quiet hours will be set out in `docs/NOTIFICATIONS.md`.
+- Timing, limits and known gaps are in `docs/NOTIFICATIONS.md`.
 
 ## Android signing key
 
