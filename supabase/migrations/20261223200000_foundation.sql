@@ -91,9 +91,9 @@ create table private.synced_fields (
     check (role in ('plain', 'parent', 'owner', 'link', 'item', 'server')),
   link_to text,
   fixed boolean not null default false, -- can't change once the row exists
-  -- Only has a value while another column holds a certain one: ended_on while status is 'ended'
+  -- Has a value exactly while another column holds one of these: ended_on while status is 'ended'
   only_with text,
-  only_when text,
+  only_when text[],
   primary key (table_name, column_name)
 );
 alter table private.synced_fields enable row level security;
@@ -108,7 +108,7 @@ create function private.register_synced_table(
   links jsonb default '{}',
   fixed text[] default '{}',
   server_only text[] default '{}',
-  depends jsonb default '{}', -- {"ended_on": ["status", "ended"]}
+  depends jsonb default '{}', -- {"ended_on": ["status", "ended"]}: the other column, then its values
   has_item boolean default false,
   can_delete boolean default true
 ) returns void
@@ -151,7 +151,9 @@ begin
       end,
       (parents || owners || links) ->> col.name,
       col.name = any (register_synced_table.fixed),
-      depends -> col.name ->> 0, depends -> col.name ->> 1)
+      depends -> col.name ->> 0,
+      (select array_agg(value) from jsonb_array_elements_text(depends -> col.name) with ordinality d
+       where ordinality > 1))
     on conflict (table_name, column_name) do update
       set kind = excluded.kind, role = excluded.role, link_to = excluded.link_to,
         fixed = excluded.fixed, only_with = excluded.only_with, only_when = excluded.only_when;

@@ -42,13 +42,22 @@ $$;
 
 create function pg_temp.everything() returns text language sql as $$
   select tests.push_code(
-    pg_temp.child('goals', 'g'),
+    tests.change('categories', 'g area', '{"name": "Music", "icon": "music", "color": "mental"}', '100 days'),
+    tests.change('categories', 'own area', '{"name": "Art", "icon": "brush", "color": "career"}', '100 days'),
+    pg_temp.child('goals', 'g', pg_temp.link('category_id', 'g area')),
     pg_temp.child('plans', 'p', pg_temp.link('goal_id', 'g')),
     pg_temp.child('milestones', 'm', pg_temp.link('plan_id', 'p')),
     pg_temp.child('milestones', 'm of goal', pg_temp.link('goal_id', 'g')),
     pg_temp.child('tasks', 't', pg_temp.link('milestone_id', 'm')),
     pg_temp.child('tasks', 't of plan', pg_temp.link('plan_id', 'p')),
     pg_temp.child('tasks', 't of goal', pg_temp.link('goal_id', 'g')),
+    pg_temp.child('tasks', 't of own area', pg_temp.link('goal_id', 'g') || pg_temp.link('category_id', 'own area')),
+    -- A plan that stays when its goal goes
+    pg_temp.child('plans', 'kept p', pg_temp.link('goal_id', 'g')),
+    pg_temp.child('milestones', 'kept m', pg_temp.link('plan_id', 'kept p')),
+    pg_temp.child('tasks', 'kept t', pg_temp.link('milestone_id', 'kept m')),
+    pg_temp.child('habits', 'kept h', pg_temp.link('task_id', 'kept t')),
+    pg_temp.child('tasks', 'no goal'),
     pg_temp.child('habits', 'h', pg_temp.link('task_id', 't')),
     pg_temp.child('habits', 'h of milestone', pg_temp.link('milestone_id', 'm')),
     tests.change('habit_logs', 'log', pg_temp.link('habit_id', 'h') || '{"day": "2026-09-01", "done": true}', '100 days'),
@@ -106,6 +115,17 @@ select is(pg_temp.parent('tasks', x), '', 'Goal: standalone task: ' || x) from u
 select is(pg_temp.parent('habits', 'h of milestone'), '', 'Goal: its habit is standalone');
 select is(pg_temp.parent('routines', 'r'), '', 'Goal: its routine is standalone');
 select is(pg_temp.parent('journal_entries', 'entry'), '', 'Goal: its journal entry is standalone');
+select is(pg_temp.parent('plans', 'kept p') || pg_temp.parent('tasks', 'kept t'), 'milestone', 'Goal: a plan not in the trash stays, with its contents');
+select is(tests.row(tbl, name) ->> 'category_id', tests.id('g area')::text, 'Goal: its life area passes to: ' || name)
+  from (values ('tasks', 't'), ('tasks', 't of plan'), ('tasks', 't of goal'), ('tasks', 'late'), ('tasks', 'kept t'),
+    ('habits', 'h'), ('habits', 'h of milestone'), ('habits', 'kept h')) v (tbl, name);
+select is(tests.row('tasks', 't of own area') ->> 'category_id', tests.id('own area')::text, 'Goal: an area the user set stays');
+select is(tests.row('tasks', 'no goal') ->> 'category_id', null, 'Goal: a task that was not under it gets nothing');
+select tests.push(tests.change('habits', 'h of milestone', pg_temp.link('category_id', 'own area'), '80 days'));
+select is(tests.row('habits', 'h of milestone') ->> 'category_id', tests.id('own area')::text,
+  'Goal: an area the user chose offline before the purge still wins');
+select tests.push(tests.change('tasks', 't of plan', '{"category_id": null}', '80 days'));
+select is(tests.row('tasks', 't of plan') ->> 'category_id', null, 'Goal: so does choosing none');
 select is((select done from habit_logs where id = tests.id('log')), true, 'Goal: habits keep their full history');
 select is(pg_temp.parent('goal_updates', 'update'), 'gone', 'Goal: its number updates are gone');
 select is(pg_temp.parent('goal_progress_days', 'progress'), 'gone', 'Goal: its progress days are gone');
@@ -113,7 +133,7 @@ select is(tests.row('activity', 'act') -> 'detail' ->> 'name', 'g', 'Goal: activ
 select set_eq($$ select r ->> 'table' || ' ' || (r -> 'row' ->> 'purged_at' is not null)
     from jsonb_array_elements(public.pull_changes((select rev from seen)) -> 'rows') r $$,
   $$ values ('goals true'), ('milestones true'), ('goal_updates true'), ('goal_progress_days true'), ('tasks false'),
-     ('habits false'), ('routines false'), ('journal_entries false') $$,
+     ('plans false'), ('habits false'), ('routines false'), ('journal_entries false') $$,
   'Other devices hear about every purge and every move');
 select is((select r -> 'row' from jsonb_array_elements(public.pull_changes((select rev from seen)) -> 'rows') r
     where r ->> 'table' = 'goals') - 'purged_at' - 'rev', jsonb_build_object('id', tests.id('g')),

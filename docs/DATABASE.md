@@ -53,7 +53,7 @@ to 6 (Saturday).
 | `habit_times` | habit_id, time, follow_ups |
 | `habit_pauses` | habit_id, starts_on, ends_on |
 | `habit_logs` | habit_id, day, amount, done, logged_at, time_zone |
-| `routines` | goal_id, name, icon, schedule fields, time, sort |
+| `routines` | goal_id, name, icon, starts_on, type, weekdays, times_per_period, every_n_days, anchor_on, week_start, time, sort |
 | `routine_steps` | routine_id, habit_id or title, sort |
 | `routine_runs` | routine_id, day, step_states, completed_at |
 
@@ -80,6 +80,8 @@ to 6 (Saturday).
   app has a bug.
 - `category_id` on a task or habit is the life area of a standalone item. When the item belongs to a goal,
   the goal's area is used and this one is ignored. The colour always comes from the area.
+- When a goal is removed for good, the tasks and habits that were anywhere under it and have no area of their own
+  get the goal's area, so their colour doesn't change. An area the user chose always stays.
 
 ## Fixed ids
 
@@ -97,6 +99,22 @@ create the same row, not two, and the latest edit wins. The database refuses a s
 | `badges_earned` | user and badge_key |
 | `journal_entry_tags` | entry and tag |
 | `profiles` | the user's id itself |
+
+## Complete schedules
+
+In `habit_schedules` and `routines`, each type has its own details, and only those. An incomplete schedule is
+refused.
+
+| Type | Needs |
+|---|---|
+| `daily` | nothing more |
+| `weekdays` | weekdays: at least one, no repeats |
+| `weekly`, `monthly` | times_per_period |
+| `every_n_days` | every_n_days and anchor_on |
+
+A change of type always sends its details with it, even if they are the same as before. The server empties the
+details of the old type. That way two devices can both change a schedule offline and the result is still
+complete. `ended_on` and the status `ended` of a habit work the same way.
 
 ## Journal text
 
