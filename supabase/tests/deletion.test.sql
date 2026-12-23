@@ -169,11 +169,20 @@ select is(pg_temp.parent('journal_entry_tags', 'et 2'), 'gone', 'Tag: gone from 
 select is(pg_temp.parent('journal_entries', 'entry 2'), '', 'Tag: the entry stays');
 
 select tests.push(tests.change('categories', 'area', '{"name": "Music", "icon": "music", "color": "mental"}', '100 days'),
-  tests.change('goals', 'g2', jsonb_build_object('category_id', tests.id('area')), '95 days'),
+  tests.change('goals', 'g2', pg_temp.link('category_id', 'area'), '95 days'),
+  tests.change('tasks', 'in area', pg_temp.link('category_id', 'area') || '{"title": "Task"}', '95 days'),
+  tests.change('habits', 'in area', pg_temp.link('category_id', 'area') || '{"name": "Habit"}', '95 days'),
   pg_temp.trash('categories', 'area'));
 select pg_temp.days_pass(30);
 select is(tests.row('goals', 'g2') ->> 'category_id', null, 'Life area: its goals stay, without an area');
 select is(tests.row('goals', 'g2') ->> 'title', 'Other goal', 'Life area: and are otherwise untouched');
+select is(tests.row('tasks', 'in area') ->> 'title' || coalesce(tests.row('tasks', 'in area') ->> 'category_id', ''),
+  'Task', 'Life area: a standalone task stays too');
+select is(tests.row('habits', 'in area') ->> 'name' || coalesce(tests.row('habits', 'in area') ->> 'category_id', ''),
+  'Habit', 'Life area: and a standalone habit');
+select is(tests.push_code(tests.change('tasks', 'in area 2', pg_temp.link('category_id', 'area') || '{"title": "Task"}')),
+  'ok', 'Life area: a late task for a purged area is accepted');
+select is(tests.row('tasks', 'in area 2') ->> 'category_id', null, 'Life area: without the area');
 
 -- Journal copies outlive their original
 select tests.push(tests.change('journal_entries', 'j', '{"day": "2026-09-01", "title": null, "body": {}, "plain_text": "Phone"}', '99 days', 'j1'));

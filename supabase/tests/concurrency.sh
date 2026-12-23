@@ -39,7 +39,33 @@ wait $first; wait $second
 check "$(sql -c "$login select string_agg(title || ' ' || rev, ', ' order by rev) from tasks")" "Slow 12, Quick 13" \
   "The waiting batch gets the next number"
 
-# 3. Two devices send 100 batches of 5 each, while a third keeps pulling
+# 3. A batch that commits in the middle of a pull waits for the next pull. To stop a pull exactly there,
+#    the function it calls after fixing its end is replaced, for this check, by one that waits.
+original=$(sql -c "select pg_get_functiondef('private.synced_table_names()'::regprocedure)")
+sql -c "create or replace function private.synced_table_names() returns setof text
+  language sql stable security definer set search_path = '' as \$\$
+    select pg_advisory_xact_lock_shared(2);
+    select table_name from private.synced_tables order by table_name
+  \$\$"
+mkfifo "$tmp/gate"
+sql <"$tmp/gate" >/dev/null & gate=$!
+exec 4>"$tmp/gate"
+echo "select pg_advisory_lock(2);" >&4
+until [ "$(sql -c "select count(*) from pg_locks where locktype = 'advisory' and granted")" = 1 ]; do sleep 0.05; done
+sql -c "$login select concat_ws(' ', r ->> 'rev', jsonb_path_query_array(r, '\$.rows[*].row.title'))
+  from public.pull_changes(12) r" >"$tmp/middle" & pull=$!
+until [ "$(sql -c "select count(*) from pg_locks where locktype = 'advisory' and not granted")" = 1 ]; do sleep 0.05; done
+sql -o /dev/null -c "$login select tests.push(tests.change('tasks', 'middle', '{\"title\": \"Middle\"}'))"
+echo "select pg_advisory_unlock(2);" >&4
+wait $pull
+exec 4>&-
+wait $gate
+sql -c "$original"
+check "$(cat "$tmp/middle")" '13 ["Quick"]' "A batch that commits during a pull is not in it"
+check "$(sql -c "$login select concat_ws(' ', r ->> 'rev', jsonb_path_query_array(r, '\$.rows[*].row.title'))
+  from public.pull_changes(13) r")" '14 ["Middle"]' "and comes with the next one"
+
+# 4. Two devices send 100 batches of 5 each, while a third keeps pulling
 sender() { # <name> [batches]
   for n in $(seq "${2:-100}"); do
     echo "select tests.push(variadic array(select tests.change('tasks', '$1 $n ' || i, '{\"title\": \"x\"}') from generate_series(1, 5) i));"
@@ -55,7 +81,7 @@ declare
   answer jsonb;
   since bigint := 0;
 begin
-  while since < 1013 loop -- 11 defaults, 2 above, 1000 here
+  while since < 1014 loop -- 11 defaults, 3 above, 1000 here
     perform set_config('request.jwt.claims', json_build_object('sub', tests.id('busy'))::text, true);
     perform set_config('role', 'authenticated', true);
     answer := public.pull_changes(since, 20);
@@ -72,17 +98,17 @@ call tests.keep_pulling();
 SQL
 sql -o /dev/null -f "$tmp/puller.sql" & puller=$!
 wait $left; wait $right
-check "$(sql -c "$login select rev from user_sync")" 1013 "1,000 changes from two devices use exactly 1,000 numbers"
-check "$(sql -c "$login select count(distinct rev) || ' ' || min(rev) || ' ' || max(rev) from tasks")" "1002 12 1013" \
+check "$(sql -c "$login select rev from user_sync")" 1014 "1,000 changes from two devices use exactly 1,000 numbers"
+check "$(sql -c "$login select count(distinct rev) || ' ' || min(rev) || ' ' || max(rev) from tasks")" "1003 12 1014" \
   "The numbers have no gaps and no doubles"
 if wait $puller; then done=yes; else done=no; fi
 check "$done" yes "The device that kept pulling reached the end"
-check "$(sql -c "select count(*) || ' ' || count(distinct id) from tests.pulled")" "1013 1013" \
+check "$(sql -c "select count(*) || ' ' || count(distinct id) from tests.pulled")" "1014 1014" \
   "It received every row, each exactly once"
 
-# 4. Deleting the account while a batch is being sent
+# 5. Deleting the account while a batch is being sent
 (echo "$login"; sender more 1000) | sql -o /dev/null 2>"$tmp/errors" & sender=$!
-until [ "$(sql -c "select rev from public.user_sync where user_id = tests.id('busy')")" -gt 1013 ]; do sleep 0.01; done
+until [ "$(sql -c "select rev from public.user_sync where user_id = tests.id('busy')")" -gt 1014 ]; do sleep 0.01; done
 sql -o /dev/null -c "$login select public.delete_account()"
 wait $sender || true
 check "$(sql -c "select count(*) from public.tasks where user_id = tests.id('busy')")" 0 "Deleting the account while a device is sending leaves nothing behind"

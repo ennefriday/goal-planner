@@ -53,7 +53,7 @@ else
 fi
 pg_prove "${files[@]}" || failed=1
 if [ $# -eq 0 ]; then
-  bash "$here/concurrency.sh" || failed=1
+  timeout 120 bash "$here/concurrency.sh" || failed=1 # if a check ever hangs, that is a failure
 fi
 if [ "$failed" -ne 0 ]; then
   echo "FAILED" >&2

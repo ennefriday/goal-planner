@@ -100,6 +100,7 @@ create table public.tasks (
   goal_id uuid,
   plan_id uuid,
   milestone_id uuid,
+  category_id uuid, -- the life area of a standalone task. With a goal, the goal's area counts
   title text check (char_length(title) between 1 and 300),
   notes text check (char_length(notes) <= 50000),
   status text default 'todo' check (status in ('todo', 'done', 'cancelled')),
@@ -116,7 +117,8 @@ create table public.tasks (
   constraint tasks_one_parent check (num_nonnulls(goal_id, plan_id, milestone_id) <= 1)
 );
 select private.register_synced_table('tasks',
-  parents => '{"goal_id": "goals", "plan_id": "plans", "milestone_id": "milestones"}');
+  parents => '{"goal_id": "goals", "plan_id": "plans", "milestone_id": "milestones"}',
+  links => '{"category_id": "categories"}');
 
 create table public.checklist_items (
   like private.synced_row including all,
