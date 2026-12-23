@@ -5,6 +5,9 @@ import { routeTree } from './routeTree.gen'
 import './styles.css'
 import { startTheme } from './theme'
 
+// The component gallery is for development only. The build drops this line and the files behind it.
+if (import.meta.env.DEV) (await import('./dev/routes')).addDevRoutes(routeTree)
+
 const router = createRouter({ routeTree, scrollRestoration: true })
 
 declare module '@tanstack/react-router' {

@@ -1,0 +1,150 @@
+import type { LucideIcon } from 'lucide-react'
+import { useId } from 'react'
+import { cx } from './cx'
+
+/* Real radio buttons and checkboxes sit invisibly on top of each option. The browser then gives
+   us arrow keys, form behaviour and screen-reader words for free. */
+const HIDDEN_INPUT = 'absolute inset-0 z-1 size-full cursor-pointer appearance-none outline-none'
+const OPTION =
+  'choice pressable focus-ring-within flex min-h-11 items-center justify-center gap-2 py-2 text-center font-semibold text-ink has-checked:bg-primary has-checked:text-on-primary'
+
+export type Option<T extends string> = { value: T; label: string; icon?: LucideIcon }
+
+type GroupProps<T extends string> = {
+  label: string
+  /** Keeps the label for screen readers only, when the screen already says it. */
+  hideLabel?: boolean
+  options: readonly Option<T>[]
+}
+
+const legendClass = (hidden?: boolean) =>
+  hidden ? 'sr-only' : 'mb-2 font-semibold text-label text-ink'
+
+type SegmentedControlProps<T extends string> = GroupProps<T> & {
+  value: T
+  onChange: (value: T) => void
+}
+
+/** Two to four views or settings where exactly one is on. */
+export function SegmentedControl<T extends string>({
+  label,
+  hideLabel,
+  options,
+  value,
+  onChange,
+}: SegmentedControlProps<T>) {
+  const name = useId()
+  return (
+    <fieldset className="min-w-0">
+      <legend className={legendClass(hideLabel)}>{label}</legend>
+      <div className="flex flex-wrap gap-1 rounded-md bg-surface p-1">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={cx(OPTION, 'min-w-fit flex-1 basis-0 rounded-sm px-pad-md')}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+              className={HIDDEN_INPUT}
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+type ChipsProps<T extends string> = GroupProps<T> & {
+  /** Shares one line equally, for short options such as weekdays. */
+  equal?: boolean
+} & (
+    | { multiple?: false; value: T | null; onChange: (value: T) => void }
+    | { multiple: true; value: readonly T[]; onChange: (value: T[]) => void }
+  )
+
+/** A short list to pick one or several from, such as weekdays or a life area. */
+export function Chips<T extends string>(props: ChipsProps<T>) {
+  const { label, hideLabel, options, value, equal } = props
+  const name = useId()
+  const toggle = (option: T) => {
+    if (!props.multiple) return props.onChange(option)
+    const on = props.value.includes(option)
+    // Kept in the order of the options, not the order of tapping.
+    props.onChange(
+      options.map((o) => o.value).filter((v) => (v === option ? !on : props.value.includes(v))),
+    )
+  }
+  return (
+    <fieldset className="min-w-0">
+      <legend className={legendClass(hideLabel)}>{label}</legend>
+      <div className={cx('flex flex-wrap', equal ? 'gap-1.5' : 'gap-2')}>
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={cx(
+              OPTION,
+              'min-w-11 rounded-sm bg-surface',
+              equal ? 'flex-1 basis-0 px-1' : 'px-pad-md',
+            )}
+          >
+            <input
+              type={props.multiple ? 'checkbox' : 'radio'}
+              name={name}
+              value={option.value}
+              checked={props.multiple ? props.value.includes(option.value) : option.value === value}
+              onChange={() => toggle(option.value)}
+              className={HIDDEN_INPUT}
+            />
+            {option.icon && <option.icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />}
+            <span className="min-w-0 break-words">{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+type SwitchProps = {
+  label: string
+  help?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  disabled?: boolean
+}
+
+/** A setting that is on or off and applies at once. The whole line can be tapped. */
+export function Switch({ label, help, checked, onChange, disabled }: SwitchProps) {
+  const id = useId()
+  return (
+    <label className="focus-ring-within relative flex min-h-13 items-center justify-between gap-4 rounded-md py-2">
+      <span className="min-w-0 break-words">
+        <span className={cx('block font-semibold', disabled && 'text-muted')}>{label}</span>
+        {help && (
+          <span id={id} className="block text-label text-muted">
+            {help}
+          </span>
+        )}
+      </span>
+      <input
+        type="checkbox"
+        // biome-ignore lint/a11y/useAriaPropsForRole: a real checkbox already reports checked
+        role="switch"
+        aria-label={label}
+        aria-describedby={help ? id : undefined}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className={cx(HIDDEN_INPUT, 'peer disabled:cursor-default')}
+      />
+      <span
+        aria-hidden
+        className="relative h-8 w-13 shrink-0 rounded-full border-2 border-control before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-control before:transition-transform before:duration-(--time-tick) before:ease-out peer-checked:border-primary peer-checked:bg-primary peer-checked:before:translate-x-5 peer-checked:before:bg-on-primary peer-disabled:opacity-40"
+      />
+    </label>
+  )
+}

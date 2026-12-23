@@ -74,3 +74,8 @@ test('nothing is wider than a small phone', async ({ page, isMobile }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   }
 })
+
+test('the component gallery is not in the built app', async ({ page }) => {
+  await page.goto('/dev/components')
+  await expect(page.getByRole('heading', { level: 1, name: 'Not found' })).toBeVisible()
+})
