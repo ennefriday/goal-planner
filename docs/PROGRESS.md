@@ -16,7 +16,7 @@ Phase 0: foundation.
 | Android project and test APK | Built by GitHub, waiting for a try on a real phone |
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | Built, needs a real phone |
 | Base components: button, sheet, tile, form fields | Next |
-| Windows app | Next |
+| Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
 
