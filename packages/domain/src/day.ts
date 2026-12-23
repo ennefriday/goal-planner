@@ -1,4 +1,4 @@
-import { TZDate } from '@date-fns/tz'
+import { TZDate, tzOffset } from '@date-fns/tz'
 import { format } from 'date-fns'
 
 /** A calendar date such as "2026-12-23". It has no time and no time zone. */
@@ -22,6 +22,19 @@ const toDay = (ms: number): Day => new Date(ms).toISOString().slice(0, 10)
 
 export function addDays(day: Day, amount: number): Day {
   return toDay(Date.parse(day) + amount * DAY_MS)
+}
+
+/**
+ * The moment a clock in this time zone shows "06:00" on a day. When clocks go back and show it twice, it is
+ * the first one. When they go forward and skip it, it comes as much later as they skipped.
+ */
+export function momentOf(day: Day, time: string, timeZone: string): Date {
+  const shown = Date.parse(`${day}T${time}:00Z`)
+  const offset = (ms: number) => tzOffset(timeZone, new Date(ms)) * 60_000
+  const before = shown - offset(shown - DAY_MS)
+  const after = shown - offset(shown + DAY_MS)
+  const isRight = (ms: number) => ms + offset(ms) === shown
+  return new Date(!isRight(before) && isRight(after) ? after : before)
 }
 
 /** How many days after `from` is `to`? Negative when it is before. */

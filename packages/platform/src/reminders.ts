@@ -1,9 +1,12 @@
 /** The one file that touches notifications. Screens and the app only use what is exported here. */
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import type { ReminderSlot } from '@goalwren/domain'
 
 const CHANNEL = 'reminders'
-const ACTION_TYPE = 'reminder'
+/** The buttons for one habit, and for the general reminder. That one stands for several, so it has no Done. */
+const ONE = 'reminder'
+const SEVERAL = 'reminder-several'
 /** Android's IMPORTANCE_HIGH: makes a sound and drops down over the screen. */
 const HIGH = 4
 
@@ -18,12 +21,13 @@ export type ReminderAccess = {
 }
 
 export type Reminder = {
-  id: string
+  /** A positive 32-bit number. Scheduling the same one again replaces it. */
+  id: number
   title: string
   body: string
   at: Date
-  /** The habit, task or routine this reminds about. */
-  itemId: string
+  /** What it reminds about. Null for the test in Settings. */
+  slot: ReminderSlot | null
 }
 
 export type ScheduleOutcome =
@@ -31,21 +35,12 @@ export type ScheduleOutcome =
 
 export type ReminderAction = Reminder & { action: 'done' | 'snooze' | 'open' }
 
-type Extra = { reminderId: string; itemId: string; at: string }
+type Extra = { at: string; slot: ReminderSlot | null; exact: boolean }
 
 const UNSUPPORTED: ReminderAccess = { supported: false, notifications: 'off', exact: false }
 
 export function remindersSupported() {
   return Capacitor.getPlatform() === 'android'
-}
-
-/** Android wants a 32-bit number. The same id always gives the same number (FNV-1a). */
-function numberFor(id: string) {
-  let hash = 0x811c9dc5
-  for (let i = 0; i < id.length; i++) {
-    hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193)
-  }
-  return hash >>> 1 || 1
 }
 
 export async function reminderAccess(): Promise<ReminderAccess> {
@@ -80,44 +75,40 @@ async function prepare() {
     importance: HIGH,
     vibration: true,
   })
+  const snooze = { id: 'snooze', title: `Snooze ${SNOOZE_MINUTES} min` }
   await LocalNotifications.registerActionTypes({
     types: [
-      {
-        id: ACTION_TYPE,
-        actions: [
-          { id: 'done', title: 'Done' },
-          { id: 'snooze', title: `Snooze ${SNOOZE_MINUTES} min` },
-        ],
-      },
+      { id: ONE, actions: [{ id: 'done', title: 'Done' }, snooze] },
+      { id: SEVERAL, actions: [snooze] },
     ],
+  })
+}
+
+async function send(reminders: Reminder[], exact: boolean) {
+  await prepare()
+  await LocalNotifications.schedule({
+    notifications: reminders.map(({ id, title, body, at, slot }) => ({
+      id,
+      title,
+      body,
+      channelId: CHANNEL,
+      actionTypeId: slot?.habitId === null ? SEVERAL : ONE,
+      extra: { at: at.toISOString(), slot, exact } satisfies Extra,
+      schedule: { at, allowWhileIdle: true },
+      // Asking for exact time without the permission would open phone settings by surprise.
+      isExactNotification: exact,
+    })),
   })
 }
 
 export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutcome> {
   if (!remindersSupported()) return { ok: false, reason: 'unsupported' }
-  const { id, title, body, at, itemId } = reminder
   // The plugin would show a past time at once, so refuse it here. This also catches bad dates.
-  if (!(at.getTime() > Date.now())) return { ok: false, reason: 'past' }
+  if (!(reminder.at.getTime() > Date.now())) return { ok: false, reason: 'past' }
   try {
     const access = await reminderAccess()
     if (access.notifications !== 'on') return { ok: false, reason: 'off' }
-    await prepare()
-    const extra: Extra = { reminderId: id, itemId, at: at.toISOString() }
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: numberFor(id),
-          title,
-          body,
-          channelId: CHANNEL,
-          actionTypeId: ACTION_TYPE,
-          extra,
-          schedule: { at, allowWhileIdle: true },
-          // Asking for exact time without the permission would open phone settings by surprise.
-          isExactNotification: access.exact,
-        },
-      ],
-    })
+    await send([reminder], access.exact)
     return { ok: true, exact: access.exact }
   } catch (error) {
     console.error('Reminders', error)
@@ -125,37 +116,68 @@ export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutc
   }
 }
 
-export async function cancelReminder(id: string) {
+/**
+ * Android can lose alarms without the app hearing of it, and a set alarm keeps the look it had in the app version
+ * that set it. So the first time after the app starts, every reminder is set again.
+ */
+let setSinceStart = false
+
+/**
+ * Makes the phone's habit reminders match the plan, changing only what differs. Reminders on the screen that
+ * `isNeeded` no longer wants are taken away. The test reminder is left alone.
+ */
+export async function applyReminders(plan: Reminder[], isNeeded: (slot: ReminderSlot) => boolean) {
   if (!remindersSupported()) return
-  await LocalNotifications.cancel({ notifications: [{ id: numberFor(id) }] })
+  // The plugin's list also holds reminders that have come and were not swiped away.
+  const { notifications } = await LocalNotifications.getPending()
+  const known = notifications.flatMap((notification) => {
+    const reminder = toReminder(notification)
+    return reminder?.slot ? [{ ...reminder, exact: notification.extra.exact }] : []
+  })
+  const now = new Date()
+  const wanted = new Set(plan.map((reminder) => reminder.id))
+  const dropped = known.filter(({ id, at }) => at > now && !wanted.has(id))
+  const answered = known.filter(({ at, slot }) => at <= now && slot && !isNeeded(slot))
+  // An inexact alarm may still be on its way after its time, so the answered ones are cancelled as well.
+  const cancelled = [...dropped, ...answered].map(({ id }) => ({ id }))
+  if (cancelled.length > 0) await LocalNotifications.cancel({ notifications: cancelled })
+  if (answered.length > 0) {
+    await LocalNotifications.removeDeliveredNotificationsById({ ids: answered.map(({ id }) => id) })
+  }
+
+  const access = await reminderAccess()
+  if (access.notifications !== 'on') return
+  const before = new Map(known.map(({ exact, ...reminder }) => [reminder.id, { reminder, exact }]))
+  const isSet = (reminder: Reminder) => {
+    const old = before.get(reminder.id)
+    return setSinceStart && old?.exact === access.exact && textOf(old.reminder) === textOf(reminder)
+  }
+  const changed = plan.filter((reminder) => reminder.at > new Date() && !isSet(reminder))
+  if (changed.length > 0) await send(changed, access.exact)
+  setSinceStart = true
 }
 
-function readExtra(extra: unknown): Extra | undefined {
-  const value = extra as Partial<Extra> | undefined
-  if (typeof value?.reminderId !== 'string') return undefined
-  if (typeof value.itemId !== 'string' || typeof value.at !== 'string') return undefined
-  return value as Extra
+/** For comparing: everything the user can notice, and the slot in a fixed order. */
+const textOf = ({ title, body, at, slot }: Reminder) =>
+  JSON.stringify([title, body, at, slot?.habitId, slot?.day, slot?.time])
+
+/** Removes every reminder, set or on the screen. For signing out. */
+export async function clearReminders() {
+  if (!remindersSupported()) return
+  await LocalNotifications.cancelAll()
+  await LocalNotifications.removeAllDeliveredNotifications()
 }
 
 function toReminder(source: {
+  id: number
   title: string
   body: string
   extra?: unknown
 }): Reminder | undefined {
-  const extra = readExtra(source.extra)
-  if (!extra) return undefined
-  const { title, body } = source
-  return { id: extra.reminderId, itemId: extra.itemId, at: new Date(extra.at), title, body }
-}
-
-/** Reminders still to come. The plugin's own list also keeps ones that have already fired. */
-export async function pendingReminders(): Promise<Reminder[]> {
-  if (!remindersSupported()) return []
-  const { notifications } = await LocalNotifications.getPending()
-  return notifications
-    .map(toReminder)
-    .filter((reminder) => reminder !== undefined)
-    .filter((reminder) => reminder.at.getTime() > Date.now())
+  const { at, slot = null } = (source.extra ?? {}) as Partial<Extra>
+  if (typeof at !== 'string') return undefined
+  const { id, title, body } = source
+  return { id, title, body, at: new Date(at), slot }
 }
 
 /**

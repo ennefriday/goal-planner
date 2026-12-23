@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  applyReminders,
   askForReminders,
-  cancelReminder,
+  clearReminders,
   onReminderAction,
   openExactAlarmSettings,
-  pendingReminders,
+  type Reminder,
   reminderAccess,
   scheduleReminder,
 } from './reminders'
@@ -20,6 +21,9 @@ const plugin = vi.hoisted(() => ({
   registerActionTypes: vi.fn(),
   schedule: vi.fn(),
   cancel: vi.fn(),
+  cancelAll: vi.fn(),
+  removeDeliveredNotificationsById: vi.fn(),
+  removeAllDeliveredNotifications: vi.fn(),
   getPending: vi.fn(),
   addListener: vi.fn(),
 }))
@@ -28,7 +32,15 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => platform.nam
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }))
 
 const soon = () => new Date(Date.now() + 60_000)
-const reminder = (at = soon()) => ({ id: 'a', title: 'Read', body: 'Ten pages', at, itemId: 'h1' })
+const slot = { habitId: 'h1', day: '2026-12-23', time: '06:00' }
+const reminder = (at = soon(), change: Partial<Reminder> = {}): Reminder => ({
+  id: 7,
+  title: 'Read',
+  body: 'Ten pages',
+  at,
+  slot,
+  ...change,
+})
 const sent = () => plugin.schedule.mock.calls[0]?.[0].notifications[0]
 
 beforeEach(() => {
@@ -83,16 +95,20 @@ describe('scheduling', () => {
       actionTypeId: 'reminder',
       isExactNotification: true,
       schedule: { at, allowWhileIdle: true },
-      extra: { reminderId: 'a', itemId: 'h1', at: at.toISOString() },
+      id: 7,
+      extra: { at: at.toISOString(), slot, exact: true },
     })
   })
 
-  it('uses the same 32-bit number for the same id, so repeats replace', async () => {
+  it('offers Done for one habit, but not for the general reminder', async () => {
     await scheduleReminder(reminder())
-    await cancelReminder('a')
-    const { id } = sent()
-    expect(Number.isInteger(id) && id > 0 && id <= 2147483647).toBe(true)
-    expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id }] })
+    const types = plugin.registerActionTypes.mock.calls[0]?.[0].types
+    const buttons = (id: string) =>
+      types.find((type: { id: string }) => type.id === id).actions.map((a: { id: string }) => a.id)
+    expect(buttons(sent().actionTypeId)).toEqual(['done', 'snooze'])
+    plugin.schedule.mockClear()
+    await scheduleReminder(reminder(soon(), { slot: { ...slot, habitId: null } }))
+    expect(buttons(sent().actionTypeId)).toEqual(['snooze'])
   })
 
   it('falls back to inexact when exact time is refused', async () => {
@@ -117,19 +133,121 @@ describe('scheduling', () => {
     plugin.schedule.mockRejectedValue(new Error('no'))
     expect(await scheduleReminder(reminder())).toEqual({ ok: false, reason: 'failed' })
   })
+})
 
-  it('lists only reminders still to come', async () => {
-    const entry = (reminderId: string, at: Date) => ({
-      id: 1,
-      title: 'Read',
-      body: '',
-      extra: { reminderId, itemId: 'h1', at: at.toISOString() },
-    })
-    plugin.getPending.mockResolvedValue({
-      notifications: [entry('old', new Date(Date.now() - 1000)), entry('new', soon())],
-    })
-    expect((await pendingReminders()).map((each) => each.id)).toEqual(['new'])
+/** Keeps records the way the Android plugin does: a reminder that came stays listed until it is removed. */
+function phone() {
+  type Stored = { id: number; title: string; body: string; extra: { at: string } }
+  const records = new Map<number, Stored & { isExactNotification: boolean }>()
+  plugin.getPending.mockImplementation(async () => ({
+    notifications: [...records.values()].map((record) => JSON.parse(JSON.stringify(record))),
+  }))
+  plugin.schedule.mockImplementation(async ({ notifications }) => {
+    for (const each of notifications) records.set(each.id, each)
   })
+  plugin.cancel.mockImplementation(async ({ notifications }) => {
+    for (const { id } of notifications) {
+      if (Date.parse(records.get(id)?.extra.at ?? '') > Date.now()) records.delete(id)
+    }
+  })
+  plugin.removeDeliveredNotificationsById.mockImplementation(async ({ ids }) => {
+    for (const id of ids) records.delete(id)
+  })
+  return records
+}
+
+describe('applying a plan', () => {
+  const minutes = (count: number) => new Date(Date.now() + count * 60_000)
+  const needed = () => true
+  const scheduled = () =>
+    plugin.schedule.mock.calls.flatMap(([{ notifications }]) =>
+      notifications.map(({ id }: Reminder) => id),
+    )
+  let records: ReturnType<typeof phone>
+  let apply: typeof applyReminders
+  const later = (count: number, id = count) => reminder(minutes(count), { id })
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T05:00:00Z') })
+    records = phone()
+    // A fresh copy is an app that has just started.
+    vi.resetModules()
+    apply = (await import('./reminders')).applyReminders
+    return () => vi.useRealTimers()
+  })
+
+  it('sends only what is new or different, in one call', async () => {
+    const [one, two, three] = [later(1), later(2), later(3)]
+    await apply([one, two], needed)
+    expect(scheduled()).toEqual([1, 2])
+    plugin.schedule.mockClear()
+
+    await apply([one, two], needed)
+    expect(plugin.schedule).not.toHaveBeenCalled()
+    expect(plugin.cancel).not.toHaveBeenCalled()
+
+    await apply([one, { ...two, title: 'Read more' }, three], needed)
+    expect(plugin.schedule).toHaveBeenCalledOnce()
+    expect(scheduled()).toEqual([2, 3])
+  })
+
+  it('cancels what is no longer planned, and leaves the test reminder', async () => {
+    await scheduleReminder(reminder(minutes(5), { id: 99, slot: null }))
+    await apply([later(1), later(2)], needed)
+    await apply([later(2)], needed)
+    expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }] })
+    expect([...records.keys()]).toEqual([99, 2])
+  })
+
+  it('sets everything once more after the app starts, in case the phone lost it', async () => {
+    const plan = [later(1), later(2)]
+    await apply(plan, needed)
+    vi.resetModules()
+    plugin.schedule.mockClear()
+    await (await import('./reminders')).applyReminders(plan, needed)
+    expect(scheduled()).toEqual([1, 2])
+  })
+
+  it('sets everything again when exact time is allowed or taken away', async () => {
+    const plan = [later(1)]
+    await apply(plan, needed)
+    plugin.checkExactNotificationSetting.mockResolvedValue({ exact_alarm: 'denied' })
+    await apply(plan, needed)
+    expect(scheduled()).toEqual([1, 1])
+    expect(records.get(1)?.isExactNotification).toBe(false)
+  })
+
+  it('takes away a reminder on the screen once its habit is done, also one still on its way', async () => {
+    const read = { ...slot, habitId: 'read' }
+    await apply([later(1), { ...later(2), slot: read }], needed)
+    vi.setSystemTime(minutes(3))
+    await apply([], needed)
+    expect([...records.keys()]).toEqual([1, 2])
+    await apply([], (each) => each.habitId === 'read')
+    expect(plugin.cancel).toHaveBeenLastCalledWith({ notifications: [{ id: 1 }] })
+    expect(plugin.removeDeliveredNotificationsById).toHaveBeenCalledWith({ ids: [1] })
+    expect([...records.keys()]).toEqual([2])
+  })
+
+  it('without permission sets nothing and asks nothing, but still cancels', async () => {
+    await apply([later(1)], needed)
+    plugin.checkPermissions.mockResolvedValue({ display: 'prompt' })
+    await apply([later(2)], needed)
+    expect(records.size).toBe(0)
+    expect(scheduled()).toEqual([1])
+    expect(plugin.requestPermissions).not.toHaveBeenCalled()
+  })
+
+  it('leaves out what became due while it worked', async () => {
+    await apply([later(-1), later(1)], needed)
+    expect(scheduled()).toEqual([1])
+  })
+})
+
+it('signing out removes everything, set or on the screen', async () => {
+  await clearReminders()
+  expect(plugin.cancelAll).toHaveBeenCalledOnce()
+  expect(plugin.removeAllDeliveredNotifications).toHaveBeenCalledOnce()
 })
 
 describe('actions', () => {
@@ -145,9 +263,10 @@ describe('actions', () => {
     plugin.addListener.mock.calls[0]?.[1]({
       actionId,
       notification: {
+        id: 7,
         title: 'Read',
         body: 'Ten pages',
-        extra: { reminderId: 'a', itemId: 'h1', at: at.toISOString() },
+        extra: { at: at.toISOString(), slot },
       },
     })
     expect(heard).toHaveBeenCalledWith({ ...reminder(at), action })
@@ -168,8 +287,8 @@ describe.each(['web', 'ios'])('on %s', (name) => {
     expect((await askForReminders()).supported).toBe(false)
     expect((await openExactAlarmSettings()).supported).toBe(false)
     expect(await scheduleReminder(reminder())).toEqual({ ok: false, reason: 'unsupported' })
-    await cancelReminder('a')
-    expect(await pendingReminders()).toEqual([])
+    await applyReminders([reminder()], () => false)
+    await clearReminders()
     onReminderAction(() => {})()
     for (const call of Object.values(plugin)) expect(call).not.toHaveBeenCalled()
   })
