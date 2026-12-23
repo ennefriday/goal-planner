@@ -2,7 +2,6 @@
 # Runs the sync engine against the real SQL, on a throwaway Postgres.
 # Needs the Postgres server: apt-get install postgresql-16
 # The setup is the one of supabase/tests/run.sh, without its own tests.
-# It stops the server at the end. The folder in /tmp stays, and its path is printed.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 supabase=$here/../../../supabase
@@ -18,7 +17,7 @@ work=$(mktemp -d /tmp/goalwren-data.XXXXXX) # short path: sockets allow about 10
 [ "$(id -u)" -eq 0 ] && chown postgres "$work"
 finish() {
   (cd / && "${as_server[@]}" "$bin/pg_ctl" -D "$work/data" -m immediate stop) >/dev/null 2>&1 || true
-  echo "Postgres stopped. Its folder can be deleted: $work"
+  rm -rf "$work"
 }
 trap finish EXIT
 
