@@ -1,5 +1,5 @@
 import { TZDate } from '@date-fns/tz'
-import { addDays as add, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { format } from 'date-fns'
 
 /** A calendar date such as "2026-12-23". It has no time and no time zone. */
 export type Day = string
@@ -15,11 +15,42 @@ export function dayOf(at: Date, timeZone: string, dayEndsAt = 0): Day {
   return minutes < dayEndsAt ? addDays(day, -1) : day
 }
 
+// Plain dates are counted in UTC, where every day has 24 hours. A year of streaks takes thousands
+// of these steps, so they stay this small.
+const DAY_MS = 86_400_000
+const toDay = (ms: number): Day => new Date(ms).toISOString().slice(0, 10)
+
 export function addDays(day: Day, amount: number): Day {
-  return format(add(parseISO(day), amount), 'yyyy-MM-dd')
+  return toDay(Date.parse(day) + amount * DAY_MS)
 }
 
 /** How many days after `from` is `to`? Negative when it is before. */
 export function daysBetween(from: Day, to: Day): number {
-  return differenceInCalendarDays(parseISO(to), parseISO(from))
+  return (Date.parse(to) - Date.parse(from)) / DAY_MS
+}
+
+/** Sunday is 0, Saturday is 6. */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
+export type WeekStart = 'monday' | 'sunday'
+
+/** The first and last day of a week or month. */
+export interface Period {
+  start: Day
+  end: Day
+}
+
+export function weekdayOf(day: Day): Weekday {
+  return new Date(day).getUTCDay() as Weekday
+}
+
+export function weekOf(day: Day, weekStart: WeekStart): Period {
+  const daysIn = weekStart === 'sunday' ? weekdayOf(day) : (weekdayOf(day) + 6) % 7
+  const start = addDays(day, -daysIn)
+  return { start, end: addDays(start, 6) }
+}
+
+export function monthOf(day: Day): Period {
+  const date = new Date(day)
+  const lastDay = toDay(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0))
+  return { start: `${day.slice(0, 7)}-01`, end: lastDay }
 }
