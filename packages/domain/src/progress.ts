@@ -2,7 +2,6 @@ import { wholePercent } from './percent'
 
 interface Removable {
   deletedAt?: string | null
-  archivedAt?: string | null
 }
 
 export interface TaskStep extends Removable {
@@ -66,7 +65,7 @@ function stepsProgress(steps: Steps): number | null {
 }
 
 /**
- * Brings the contents of plans up to the goal. A cancelled or archived plan or milestone takes its
+ * Brings the contents of plans up to the goal. A cancelled plan or milestone takes its
  * contents with it. A trashed one doesn't: its tasks stay usable, so they already count as loose,
  * as they will when it is gone.
  */
@@ -88,9 +87,9 @@ function gather(steps: Steps): { milestones: MilestoneStep[]; looseTasks: TaskSt
 }
 
 function milestoneShare(milestone: MilestoneStep): number {
+  if (milestone.status === 'completed') return 1
   const share = tasksShare(milestone.tasks)
   if (share !== null) return share
-  if (milestone.status === 'completed') return 1
   return Math.min(100, Math.max(0, milestone.manualProgress ?? 0)) / 100
 }
 
@@ -101,5 +100,5 @@ function tasksShare(tasks: readonly TaskStep[]): number | null {
 }
 
 function counts(item: Removable & { status: string }): boolean {
-  return item.status !== 'cancelled' && !item.deletedAt && !item.archivedAt
+  return item.status !== 'cancelled' && !item.deletedAt
 }

@@ -18,7 +18,12 @@ export type Schedule =
   | { type: 'every_n_days'; everyNDays: number }
 
 /** A schedule from the day it starts until the next version starts. */
-export type ScheduleVersion = Schedule & { startsOn: Day; weekStart: WeekStart }
+export type ScheduleVersion = Schedule & {
+  startsOn: Day
+  weekStart: WeekStart
+  /** Where "every N days" counts from. Without it, that is `startsOn`. */
+  anchorOn?: Day | null
+}
 
 /** Both days are paused too. Without `endsOn` the habit is still paused. */
 export interface Pause {
@@ -31,6 +36,8 @@ export interface HabitPlan {
   /** In the order they were made: when two start on one day, the last one counts. */
   versions: readonly ScheduleVersion[]
   pauses: readonly Pause[]
+  /** The last day of a habit that has ended. */
+  endedOn?: Day | null
 }
 
 export interface HabitLog {
@@ -59,10 +66,21 @@ export function isPausedOn(pauses: readonly Pause[], day: Day): boolean {
   return pauses.some((p) => p.startsOn <= day && (p.endsOn === null || day <= p.endsOn))
 }
 
+/** Today, or the day the habit ended if that is earlier. */
+export function lastDayOf(habit: HabitPlan, today: Day): Day {
+  return habit.endedOn && habit.endedOn < today ? habit.endedOn : today
+}
+
+/** A pause or schedule change starts today, or tomorrow so that a tick made today still counts. */
+export function firstEffectiveDay(today: Day, tickedToday: boolean): Day {
+  return tickedToday ? addDays(today, 1) : today
+}
+
 /** Weekly and monthly habits can be done on any day, so every day that isn't paused is scheduled. */
 export function isScheduledOn(habit: HabitPlan, day: Day): boolean {
   const version = versionOn(habit.versions, day)
-  if (!version || day < habit.firstDay || isPausedOn(habit.pauses, day)) return false
+  if (!version || day < habit.firstDay || day > lastDayOf(habit, day)) return false
+  if (isPausedOn(habit.pauses, day)) return false
   return fits(version, day)
 }
 
@@ -75,7 +93,7 @@ export function unitOf(schedule: Schedule): StreakUnit {
 function fits(version: ScheduleVersion, day: Day): boolean {
   if (version.type === 'weekdays') return version.weekdays.includes(weekdayOf(day))
   if (version.type === 'every_n_days') {
-    return daysBetween(version.startsOn, day) % version.everyNDays === 0
+    return daysBetween(version.anchorOn ?? version.startsOn, day) % version.everyNDays === 0
   }
   return true
 }
@@ -89,16 +107,16 @@ export interface Occasion {
   done: number
   /** Days so far on which the habit could be done. */
   daysOpen: number
-  /** False for a week or month that was partly paused, cut short, or changed target part-way. */
-  whole: boolean
+  daysPaused: number
+  /** False for a week or month that began part-way or was cut short. */
+  canBreak: boolean
 }
 
 /**
- * Every occasion from the habit's first day until today, oldest first.
+ * Every occasion from the habit's first day until today or the day it ended, oldest first.
  *
- * A week or month belongs to the schedule in use on its days. When the schedule changes part-way:
- * - to another weekly target, it stays one week. It is met if the ticks reached the target that was
- *   in use at the time, or the new one by the end. The same goes for months.
+ * When the schedule changes part-way through a week or month:
+ * - to another target or first weekday, it stays one week and has the lower of the two targets.
  * - to another kind, such as weekly to daily, it ends early and the new kind starts that day.
  */
 export function occasionsOf(habit: HabitHistory, today: Day): Occasion[] {
@@ -108,17 +126,19 @@ export function occasionsOf(habit: HabitHistory, today: Day): Occasion[] {
   let period: Period | undefined
   let current: Occasion | undefined
 
-  const closeBefore = (day: Day) => {
+  const closeBefore = (day: Day, next?: StreakUnit) => {
     if (!current) return
     if (current.end >= day) {
       current.end = addDays(day, -1)
-      current.whole = false
+      // A new first weekday can also cut a week short, but that is no way to save it.
+      if (current.unit !== next) current.canBreak = false
     }
     if (current.daysOpen > 0) occasions.push(current)
     current = undefined
   }
 
-  for (let day = habit.firstDay; day <= today; day = addDays(day, 1)) {
+  const lastDay = lastDayOf(habit, today)
+  for (let day = habit.firstDay; day <= lastDay; day = addDays(day, 1)) {
     const next = versionOn(habit.versions, day)
     if (!next) continue
     const changed = next !== version
@@ -128,9 +148,17 @@ export function occasionsOf(habit: HabitHistory, today: Day): Occasion[] {
     const done = !paused && doneDays.has(day) ? 1 : 0
 
     if (version.type !== 'weekly' && version.type !== 'monthly') {
-      closeBefore(day)
+      closeBefore(day, unit)
       if (!paused && fits(version, day)) {
-        occasions.push({ unit, end: day, target: 1, done, daysOpen: 1, whole: true })
+        occasions.push({
+          unit,
+          end: day,
+          target: 1,
+          done,
+          daysOpen: 1,
+          daysPaused: 0,
+          canBreak: true,
+        })
       }
       continue
     }
@@ -139,26 +167,27 @@ export function occasionsOf(habit: HabitHistory, today: Day): Occasion[] {
       period = version.type === 'weekly' ? weekOf(day, version.weekStart) : monthOf(day)
       const target = Math.min(version.timesPerPeriod, daysBetween(period.start, period.end) + 1)
       if (current?.unit === unit && period.start < day) {
-        if (current.target !== target || current.end !== period.end) current.whole = false
-        if (current.done < current.target) current.target = target
+        current.target = Math.min(current.target, target)
         current.end = period.end
       } else {
-        closeBefore(day)
+        closeBefore(day, unit)
         current = {
           unit,
           end: period.end,
           target,
           done: 0,
           daysOpen: 0,
-          whole: period.start === day,
+          daysPaused: 0,
+          canBreak: period.start === day,
         }
       }
     }
     if (!current) continue
-    if (paused) current.whole = false
+    if (paused) current.daysPaused++
     else current.daysOpen++
     current.done += done
   }
-  if (current && current.daysOpen > 0) occasions.push(current)
+  if (lastDay < today) closeBefore(addDays(lastDay, 1))
+  else if (current && current.daysOpen > 0) occasions.push(current)
   return occasions
 }
