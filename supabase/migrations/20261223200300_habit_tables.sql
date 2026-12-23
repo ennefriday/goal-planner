@@ -1,6 +1,14 @@
 -- Habits: schedules, times, pauses, logs, and routines.
 -- Schedule types, weekday numbers (0 is Sunday, 6 is Saturday) and week_start are the values that
--- packages/domain uses.
+-- packages/domain uses. Each type has its own details (see the "_required" checks). apply_changes settles
+-- them together with the type, so an offline merge can't leave a schedule incomplete.
+
+create function private.are_weekdays(days smallint[]) returns boolean
+language sql immutable strict parallel safe set search_path = ''
+as $$
+  select count(*) between 1 and 7 and count(*) = count(distinct d) and bool_and(d between 0 and 6)
+  from unnest(days) d
+$$;
 
 create table public.habits (
   like private.synced_row including all,
@@ -36,8 +44,7 @@ create table public.habit_schedules (
   habit_id uuid,
   starts_on date,
   type text check (type in ('daily', 'weekdays', 'weekly', 'monthly', 'every_n_days')),
-  weekdays smallint[] check (
-    cardinality(weekdays) between 1 and 7 and weekdays <@ '{0,1,2,3,4,5,6}'::smallint[]),
+  weekdays smallint[] check (private.are_weekdays(weekdays)),
   times_per_period smallint check (times_per_period between 1 and 31),
   every_n_days smallint check (every_n_days between 1 and 366),
   anchor_on date, -- the day an "every N days" cycle counts from
@@ -48,13 +55,23 @@ create table public.habit_schedules (
     purged_at is not null
     or (habit_id is not null and starts_on is not null and type is not null
       and week_start is not null)),
+  constraint habit_schedules_times_per_period_required check (
+    purged_at is not null or (type in ('weekly', 'monthly')) = (times_per_period is not null)),
+  constraint habit_schedules_weekdays_required check (
+    purged_at is not null or (type = 'weekdays') = (weekdays is not null)),
+  constraint habit_schedules_every_n_days_required check (
+    purged_at is not null or (type = 'every_n_days') = (every_n_days is not null)),
   constraint habit_schedules_anchor_on_required check (
     purged_at is not null or (type = 'every_n_days') = (anchor_on is not null)),
   constraint habit_schedules_once unique (user_id, habit_id, starts_on)
 );
 select private.register_synced_table('habit_schedules',
   owners => '{"habit_id": "habits"}', fixed => '{habit_id,starts_on}',
-  depends => '{"anchor_on": ["type", "every_n_days"]}');
+  depends => '{
+    "times_per_period": ["type", "weekly", "monthly"],
+    "weekdays": ["type", "weekdays"],
+    "every_n_days": ["type", "every_n_days"],
+    "anchor_on": ["type", "every_n_days"]}');
 
 create table public.habit_times (
   like private.synced_row including all,
@@ -99,18 +116,31 @@ create table public.routines (
   starts_on date,
   type text default 'daily'
     check (type in ('daily', 'weekdays', 'weekly', 'monthly', 'every_n_days')),
-  weekdays smallint[] check (
-    cardinality(weekdays) between 1 and 7 and weekdays <@ '{0,1,2,3,4,5,6}'::smallint[]),
+  weekdays smallint[] check (private.are_weekdays(weekdays)),
   times_per_period smallint check (times_per_period between 1 and 31),
   every_n_days smallint check (every_n_days between 1 and 366),
+  anchor_on date,
   week_start text default 'monday' check (week_start in ('monday', 'sunday')),
   "time" time,
   sort double precision,
   constraint routines_required check (
     purged_at is not null
-    or (name is not null and type is not null and week_start is not null))
+    or (name is not null and type is not null and week_start is not null)),
+  constraint routines_times_per_period_required check (
+    purged_at is not null or (type in ('weekly', 'monthly')) = (times_per_period is not null)),
+  constraint routines_weekdays_required check (
+    purged_at is not null or (type = 'weekdays') = (weekdays is not null)),
+  constraint routines_every_n_days_required check (
+    purged_at is not null or (type = 'every_n_days') = (every_n_days is not null)),
+  constraint routines_anchor_on_required check (
+    purged_at is not null or (type = 'every_n_days') = (anchor_on is not null))
 );
-select private.register_synced_table('routines', parents => '{"goal_id": "goals"}');
+select private.register_synced_table('routines',
+  parents => '{"goal_id": "goals"}', depends => '{
+    "times_per_period": ["type", "weekly", "monthly"],
+    "weekdays": ["type", "weekdays"],
+    "every_n_days": ["type", "every_n_days"],
+    "anchor_on": ["type", "every_n_days"]}');
 
 -- A step is one of the user's habits, or a simple step with a title.
 create table public.routine_steps (
