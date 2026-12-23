@@ -42,6 +42,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 34 | Test builds are a separate app, "Goalwren Dev" (`app.goalwren.mobile.dev`). | They never touch the permanent package name, and can sit beside the real app | Our call |
 | 35 | Android's automatic backup is off. | It would copy private data to Google and restore broken logins. Our own sync does this job | Our call |
 | 36 | The app icon is four coloured tiles for now. | It keeps the Android app recognisable until there is a real logo | Our call |
+| 37 | Snooze is 10 minutes. | Long enough to finish something, short enough to remember | Our call |
+| 38 | Done and Snooze on a notification open the app, for now. | The reminder plugin can't do it in the background. Decide after the phone test whether to write our own Android code for it | Our call |
 
 ## To recheck before release
 

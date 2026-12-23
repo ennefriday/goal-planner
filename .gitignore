@@ -17,3 +17,6 @@ test-results/
 # design tool scratch output
 .taste-skill/
 .impeccable/
+
+# copies of the project that parallel agents work in
+.claude/worktrees/
