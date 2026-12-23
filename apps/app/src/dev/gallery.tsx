@@ -11,6 +11,7 @@ import {
   IconButton,
   type ItemProps,
   Loading,
+  PasswordField,
   ProgressBar,
   Row,
   RowList,
@@ -213,6 +214,7 @@ function Fields() {
           error="This email is missing its ending, such as .com."
         />
         <TextField label="Unit" name="unit" defaultValue="Glasses" disabled />
+        <PasswordField label="Password" name="password" autoComplete="new-password" />
         <TextArea label="Why it matters" rows={3} name="why" help="Only you can see this." />
         <Button type="submit">Save habit</Button>
       </form>
@@ -372,6 +374,7 @@ function States() {
           <ProgressBar label="Run 10 km" area="health" value={0} />
           <ProgressBar label="Read more" area="personal" value={50} text="12 of 24 books" />
           <ProgressBar label="Start a shop" area="business" value={null} />
+          <ProgressBar label="Everything together" value={35} />
         </div>
       </Part>
       <Part title="Empty, error and loading">

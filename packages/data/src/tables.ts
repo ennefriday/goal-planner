@@ -218,6 +218,10 @@ export const TABLES = Object.keys(blanks) as TableName[]
 export const isTable = (name: string): name is TableName => Object.hasOwn(blanks, name)
 export const blank = <T extends TableName>(table: T): Columns<T> => blanks[table]
 
+/** What the user called a row, for the tables that have names. */
+export const nameOf = (row: { name?: string; title?: string | null }): string | null =>
+  row.name || row.title || null
+
 /**
  * Columns that only make sense as one value. When one changes, all are sent, so an edit made elsewhere can't
  * leave half of each: two parents, a schedule without its details, an amount that disagrees with `done`.

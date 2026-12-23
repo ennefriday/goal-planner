@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './signed-in'
 
 const TABS = ['Today', 'Goals', 'Habits', 'Journal', 'Progress']
 

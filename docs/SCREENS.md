@@ -14,15 +14,16 @@ Every screen with its states. Status: Phases 1 and 2, being built. Later phases 
 
 | Screen | What is on it | Special states |
 |---|---|---|
-| Welcome | The name, one line, "Continue with Google", "Use email" | No internet: says signing in needs a connection |
-| Email | One form: email and password, "Sign in" or "Create account" | Wrong password, email already used, weak password, too many tries. Each has its own message by the field |
-| Check your email | Type the code from the email. "Send again" after 60 seconds, "Use another email" | Wrong or expired code: says so and offers a new one |
+| Welcome | The name, one line, "Continue with Google" once Google is set up, "Use email" | No internet: says signing in needs a connection |
+| Email | One form: email and password, "Sign in" or "Create account" | Wrong email or password, weak or leaked password, too many tries. Each has its own message by the field. It never says that an email is already used |
+| Check your email | Type the code from the email. "Send again" after 60 seconds, "Use another email". Says that an address with an account gets no code | Wrong or expired code: says so and offers a new one. Closing the app keeps this step for an hour |
 | Reset password | Email, then the code and a new password | Never says whether an email has an account |
 | Getting your things | Shown once on a new device: a real progress bar. Opens Today as soon as Today is ready | Connection lost: waits and goes on by itself |
+| Sign in again | A notice under the title, then the password for the same account | The app keeps working meanwhile |
 | Settings: account | Email, last sync, changes waiting, "Sync now", "Sign out" | Unsent changes: warns before signing out. A change that can't sync: Retry or Discard |
 | Settings: trash | Deleted items with days left, Restore | Empty: "Nothing in the trash." |
 
-A small mark near the title shows Offline or Syncing. Nothing shows when all is well.
+A small mark under the title shows Offline, Syncing or Not syncing. It moves nothing. Nothing shows when all is well.
 
 ## Phase 2: habits and Today
 

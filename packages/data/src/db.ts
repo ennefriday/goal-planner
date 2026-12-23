@@ -34,7 +34,7 @@ export interface SyncState {
   offset: number | null
   measuredAt: number
   lastSyncAt: string | null
-  /** Goes up whenever an answer from the server may have changed rows without a new `rev`. */
+  /** Goes up whenever rows may have changed without a new `rev` or an edit. */
   settled: number
   /** While a new device downloads: is Today's data here, and is all of it? */
   todayReady: boolean

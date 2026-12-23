@@ -2,7 +2,10 @@ import { expect, it, vi } from 'vitest'
 import { type SupabaseLike, supabaseTransport } from './supabase'
 
 const rpcAnswering = (answer: { data?: unknown; error?: unknown; status?: number }) =>
-  supabaseTransport({ rpc: async () => ({ data: null, error: null, ...answer }) } as never, 'me')
+  supabaseTransport(
+    async () => ({ rpc: async () => ({ data: null, error: null, ...answer }) }) as never,
+    'me',
+  )
 
 it.each([
   [{ error: { message: 'account_gone', code: '28000' }, status: 403 }, 'account_gone'],
@@ -40,12 +43,12 @@ it('reads a table page by page', async () => {
     }
     return { select: () => query }
   }
-  const { read } = supabaseTransport({ from } as never, 'me')
+  const { read } = supabaseTransport(async () => ({ from }) as never, 'me')
   expect(await read('habit_logs', '2026-12-01')).toEqual(all)
   expect(asked).toEqual(Array(3).fill('habit_logs.day >= 2026-12-01'))
 })
 
-it('hears about changes of this user only, and checks again after connecting', () => {
+it('hears about changes of this user only, and checks again after connecting', async () => {
   const removeChannel = vi.fn()
   const heard = vi.fn()
   let change: Parameters<ReturnType<SupabaseLike['channel']>['on']>[2] = () => {}
@@ -63,7 +66,8 @@ it('hears about changes of this user only, and checks again after connecting', (
     },
   }
   const client = { channel: () => channel, removeChannel } as unknown as SupabaseLike
-  const stop = supabaseTransport(client, 'me').onRemoteChange(heard)
+  const stop = supabaseTransport(async () => client, 'me').onRemoteChange(heard)
+  await vi.waitFor(() => expect(filters).toHaveLength(1))
   expect(filters).toEqual([
     { event: '*', schema: 'public', table: 'user_sync', filter: 'user_id=eq.me' },
   ])
@@ -73,4 +77,26 @@ it('hears about changes of this user only, and checks again after connecting', (
   expect(heard.mock.calls).toEqual([[], [7]])
   stop()
   expect(removeChannel).toHaveBeenCalledWith(channel)
+})
+
+it('stopping before the client is there listens to nothing', async () => {
+  const channel = vi.fn()
+  let connected = (_: SupabaseLike) => {}
+  const connecting = new Promise<SupabaseLike>((done) => {
+    connected = done
+  })
+  supabaseTransport(() => connecting, 'me').onRemoteChange(vi.fn())()
+  connected({ channel } as unknown as SupabaseLike)
+  await connecting
+  expect(channel).not.toHaveBeenCalled()
+})
+
+it('a client that could not load counts as no connection, and is asked for again', async () => {
+  const connect = vi
+    .fn<() => Promise<SupabaseLike>>()
+    .mockRejectedValueOnce(new Error('No file'))
+    .mockResolvedValue({ rpc: async () => ({ data: 'here', error: null }) } as never)
+  const transport = supabaseTransport(connect, 'me')
+  await expect(transport.pull(0, 1)).rejects.toMatchObject({ problem: 'failed' })
+  expect(await transport.pull(0, 1)).toBe('here')
 })

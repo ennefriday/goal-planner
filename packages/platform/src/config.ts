@@ -1,0 +1,15 @@
+/**
+ * Where the app finds its server. All of these are public: they are inside every copy of the app, and the
+ * database's access rules protect the data. A secret key never belongs here.
+ *
+ * To use another project, set the variables in `apps/app/.env.local`, and change the address in the Windows
+ * app's security policy (`apps/app/src-tauri/tauri.conf.json`), which a test compares with this file.
+ */
+export const SUPABASE_URL: string =
+  import.meta.env.VITE_SUPABASE_URL || 'https://krrwpkmmqfmaapamixvf.supabase.co'
+
+export const SUPABASE_KEY: string =
+  import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_LUkbmmG3_JbqZIxUJ6yXRg_386V0sl1'
+
+/** The *web* client id of the Google Cloud project, also on Android. While it is empty, Google is not offered. */
+export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''

@@ -1,0 +1,44 @@
+import { test as base, type Page } from '@playwright/test'
+import { FakeSupabase } from './fake-supabase'
+
+type User = ReturnType<FakeSupabase['auth']['addUser']>
+
+/** Leaves the browser as it is after this user signed in. The next `goto` opens the app signed in. */
+export async function signIn(page: Page, server: FakeSupabase, user: User): Promise<void> {
+  const session = JSON.stringify(server.auth.session(user))
+  // Any file of the app will do: the storage belongs to the address, and nothing runs yet.
+  await page.goto('/icon.svg')
+  await page.evaluate(
+    ([account, saved]) => {
+      localStorage.setItem('goalwren.account', account)
+      localStorage.setItem('goalwren.session', saved)
+    },
+    [JSON.stringify({ id: user.id, email: user.email }), session] as const,
+  )
+}
+
+/** The app talks to a server in memory, and nobody is signed in. */
+export const signedOutTest = base.extend<{ server: FakeSupabase }>({
+  server: [
+    async ({ page }, use) => {
+      const server = new FakeSupabase()
+      await server.serve(page)
+      await use(server)
+    },
+    { auto: true },
+  ],
+})
+
+/** The same, with `me` signed in before the test starts. */
+export const test = signedOutTest.extend<{ me: User }>({
+  me: [
+    async ({ page, server }, use) => {
+      const me = server.auth.addUser('me@example.com', 'secret words')
+      await signIn(page, server, me)
+      await use(me)
+    },
+    { auto: true },
+  ],
+})
+
+export { expect } from '@playwright/test'

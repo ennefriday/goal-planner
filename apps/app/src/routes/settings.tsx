@@ -1,8 +1,10 @@
 import { SegmentedControl } from '@goalwren/ui/components'
 import { createFileRoute } from '@tanstack/react-router'
+import { AccountSection } from '../account/section'
 import { RemindersSection } from '../reminders/section'
 import { Screen } from '../shell/screen'
 import { THEMES, useTheme } from '../theme'
+import { TrashSection } from '../trash/section'
 
 export const Route = createFileRoute('/settings')({ component: SettingsScreen })
 
@@ -12,7 +14,8 @@ function SettingsScreen() {
   const { theme, setTheme } = useTheme()
   return (
     <Screen title="Settings">
-      <div className="max-w-md">
+      <AccountSection />
+      <div className="max-w-md pt-10">
         <SegmentedControl
           label="Theme"
           options={THEMES.map((value) => ({ value, label: LABELS[value] }))}
@@ -21,6 +24,7 @@ function SettingsScreen() {
         />
       </div>
       <RemindersSection />
+      <TrashSection />
     </Screen>
   )
 }
