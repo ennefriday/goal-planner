@@ -53,7 +53,8 @@ Month and week calendar, charts and heatmap from real data, weekly review.
 
 ## Phase 7: All notifications
 
-Push, in-app list, every reminder type, quiet hours, weekly summary, background jobs.
+Push, in-app list, every reminder type, quiet hours, weekly summary, background jobs. Signing out must remove
+the phone from push, so the next person using it never gets someone else's reminders.
 
 **Done when:** each type can be turned off by itself, and quiet hours hold.
 
@@ -73,6 +74,9 @@ Astro site, both themes, downloads, install help, search basics, contact form.
 
 Security review, backups with a tested restore, account deletion, signing, versions, speed on a
 low-cost phone, crash reports.
+
+Also decide a limit on how much one account can store, ask for a recent sign-in before deleting an account,
+and write the steps for devices to follow after a restored backup.
 
 **Done when:** a backup has been restored for real, and your invited people are using it.
 
