@@ -10,6 +10,7 @@ import {
 import { ErrorState, Loading, toast } from '@goalwren/ui/components'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { removeReminders } from '../reminders/replan'
 import { SignIn } from '../sign-in/sign-in'
 import { type Session, SessionContext } from './context'
 import { GettingReady } from './getting-ready'
@@ -116,6 +117,7 @@ function Running({ account, data, sync, children }: RunningProps) {
         try {
           const { signedOut } = await sync.signOut(options)
           if (signedOut) {
+            await removeReminders()
             await navigate({ to: '/', replace: true })
             return await forgetAccount()
           }

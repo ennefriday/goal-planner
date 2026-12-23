@@ -163,6 +163,9 @@ importers:
       '@capgo/capacitor-social-login':
         specifier: 9.0.3
         version: 9.0.3(@capacitor/core@9.2.1)
+      '@goalwren/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@supabase/supabase-js':
         specifier: 2.121.0
         version: 2.121.0

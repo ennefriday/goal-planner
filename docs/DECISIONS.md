@@ -58,6 +58,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 50 | Badges are given only once a device has all the data. | A half-loaded device could give wrong ones | Our call |
 | 51 | Done tiles stay in place on Today. | A list that jumps while you tap causes wrong taps | Our call |
 | 52 | Emails contain a code to type, not a link. | A link can open in the wrong browser or be used up by an email scanner. A code works the same on Android, Windows and iPhone | Our call |
+| 53 | Finished, fully tested work is merged into `main`, and only `main` updates the Supabase database. | Half-done work never reaches the real database | User |
+| 54 | Follow-ups come 15 and 45 minutes after the set time, and stop at the next set time or the end of the day. | Older Android allows one reminder every nine minutes while asleep | Our call |
+| 55 | Habits without a time share one reminder at 20:00, which the user can change. It only comes when something is still open. | One nudge, not one per habit | Our call |
+| 56 | At most 250 reminders are set at once, for the next seven days. | Android refuses more than 500 | Our call |
 
 ## To recheck before release
 
