@@ -13,9 +13,11 @@ Phase 0: foundation.
 | App shell: tabs, sidebar, theme setting | Done |
 | Date rules (local day, late-night day end), tested in three time zones | Done |
 | Automatic checks on GitHub | Done |
+| Schedule, streak, consistency and goal progress logic (from Phases 2 and 3) | Done |
 | Android project and test APK | Built by GitHub, waiting for a try on a real phone |
+| Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | Built, needs a real phone |
 | Base components: button, sheet, tile, form fields | Next |
-| Windows app | Next |
+| Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
 
@@ -43,4 +45,5 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Known bugs
 
-None known.
+None known. Limits to solve in Phase 2: a reminder due while the phone is off is lost, and Android may
+delay reminders set within minutes of each other when the phone is asleep.
