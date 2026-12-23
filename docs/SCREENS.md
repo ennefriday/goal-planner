@@ -1,6 +1,6 @@
 # Screens
 
-Every screen with its states. Status: Phases 1 and 2, waiting for approval. Later phases are added when they start.
+Every screen with its states. Status: Phases 1 and 2, being built. Later phases are added when they start.
 
 ## Rules for every screen
 
@@ -16,8 +16,8 @@ Every screen with its states. Status: Phases 1 and 2, waiting for approval. Late
 |---|---|---|
 | Welcome | The name, one line, "Continue with Google", "Use email" | No internet: says signing in needs a connection |
 | Email | One form: email and password, "Sign in" or "Create account" | Wrong password, email already used, weak password, too many tries. Each has its own message by the field |
-| Check your email | Where the link went, "Send again" after 60 seconds, "Use another email" | Link expired: offers a new one |
-| Reset password | Email, then a new password from the link | Never says whether an email has an account |
+| Check your email | Type the code from the email. "Send again" after 60 seconds, "Use another email" | Wrong or expired code: says so and offers a new one |
+| Reset password | Email, then the code and a new password | Never says whether an email has an account |
 | Getting your things | Shown once on a new device: a real progress bar. Opens Today as soon as Today is ready | Connection lost: waits and goes on by itself |
 | Settings: account | Email, last sync, changes waiting, "Sync now", "Sign out" | Unsent changes: warns before signing out. A change that can't sync: Retry or Discard |
 | Settings: trash | Deleted items with days left, Restore | Empty: "Nothing in the trash." |

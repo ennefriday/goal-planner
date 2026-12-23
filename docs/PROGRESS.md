@@ -19,7 +19,7 @@ Phase 0: foundation.
 | Base components: buttons, tiles, rows, fields, sheets, toasts and more | Done. See them at `/dev/components` while developing |
 | Database, access rules and sync functions (from Phase 1) | Done on plain Postgres. Not yet on a real Supabase project |
 | Storage on the device and sync engine (from Phase 1) | Done, tested against the real database code |
-| Screen plan for Phases 1 and 2 (`SCREENS.md`) | Waiting for approval |
+| Screen plan for Phases 1 and 2 (`SCREENS.md`) | Being built. The user said to continue on 2026-12-23 |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
@@ -36,7 +36,7 @@ Phase 0: foundation.
 | Needed | For |
 |---|---|
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
-| Supabase project | Phase 1 |
+| Supabase: choose which branch updates the database | Phase 1 |
 | Google Cloud project for sign-in | Phase 0 test |
 | Two safe places to keep the Android signing key | Phase 0 |
 | New Gmail account for Goalwren, with 2-step verification and an app password | Phase 1 |
