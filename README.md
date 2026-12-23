@@ -58,6 +58,7 @@ pnpm --filter @goalwren/app run desktop:build    # makes the installer
 | `packages/domain` | Pure logic, such as dates |
 | `packages/platform` | One file for each device feature |
 | `packages/ui` | Design tokens and life areas |
+| `supabase` | Database, access rules and their tests (`supabase/tests/run.sh`) |
 | `docs` | Product, design and technical documents |
 
 `AGENTS.md` has the working rules.
