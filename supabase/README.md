@@ -60,7 +60,7 @@ wrote, so it is safe in a crash report.
 | `missing_link` | It links to a row that doesn't exist |
 | `two_parents` | More than one parent in one change |
 | `fixed_field` | This field can't change after creation, such as the day of a log |
-| `duplicate` | Another id already holds this habit and day, badge, type and so on |
+| `duplicate` | Another id already holds this habit and day, badge, type and so on (see "Fixed ids") |
 | `incomplete_text` | Journal title, body and plain text must come together |
 | `change_id_reused` | This change id was used for something else |
 
@@ -70,10 +70,8 @@ wrote, so it is safe in a crash report.
 ### Rules for the app
 
 - Once an entry has been sent, never alter it. Later edits become a new entry with a new id.
-- One row a day only works if both devices make the same id. Build the id from the parent id and day for
-  `habit_logs`, `routine_runs` and `goal_progress_days`; from the user id and day for `check_ins`. In the
-  same way, use the type for `notification_settings`, the key for `badges_earned`, and the entry and tag
-  for `journal_entry_tags`. The profile's id is the user's id.
+- One row a day only works if both devices make the same id. The same goes for schedules, badges and a few
+  others. `docs/DATABASE.md` lists what each id is built from, under "Fixed ids".
 - The parent columns (`goal_id`, `plan_id`, `milestone_id`, `task_id`) are one value. Send the new one.
   The server empties the others.
 - Send `ended_on` with `status: "ended"`, and `anchor_on` with `type: "every_n_days"`. The server empties

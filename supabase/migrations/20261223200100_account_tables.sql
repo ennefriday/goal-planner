@@ -11,7 +11,7 @@ create table public.profiles (
   like private.synced_row including all,
   display_name text check (char_length(display_name) <= 80),
   theme text default 'system' check (theme in ('system', 'light', 'dark')),
-  week_start smallint default 1 check (week_start between 1 and 7), -- 1 is Monday
+  week_start text default 'monday' check (week_start in ('monday', 'sunday')),
   day_ends_at smallint default 0 check (day_ends_at between 0 and 300), -- minutes after midnight
   time_zone text check (time_zone ~ '^[A-Za-z0-9_+/-]{1,64}$'),
   onboarding_step text check (char_length(onboarding_step) <= 60),

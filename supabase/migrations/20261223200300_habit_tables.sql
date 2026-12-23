@@ -1,5 +1,6 @@
 -- Habits: schedules, times, pauses, logs, and routines.
--- Weekdays are numbered 1 (Monday) to 7 (Sunday).
+-- Schedule types, weekday numbers (0 is Sunday, 6 is Saturday) and week_start are the values that
+-- packages/domain uses.
 
 create table public.habits (
   like private.synced_row including all,
@@ -7,10 +8,9 @@ create table public.habits (
   plan_id uuid,
   milestone_id uuid,
   task_id uuid,
+  category_id uuid, -- the life area of a standalone habit. With a goal, the goal's area counts
   name text check (char_length(name) between 1 and 200),
   icon text check (icon ~ '^[a-z0-9-]{1,40}$'),
-  color text check (color in ('health', 'education', 'career', 'business', 'financial',
-    'relationships', 'spiritual', 'mental', 'personal', 'others')),
   kind text default 'tick' check (kind in ('tick', 'amount')),
   unit text check (char_length(unit) <= 40),
   status text default 'active' check (status in ('active', 'paused', 'ended')),
@@ -26,31 +26,35 @@ create table public.habits (
 select private.register_synced_table('habits',
   parents =>
     '{"goal_id": "goals", "plan_id": "plans", "milestone_id": "milestones", "task_id": "tasks"}',
+  links => '{"category_id": "categories"}',
   depends => '{"ended_on": ["status", "ended"]}');
 
--- A schedule change adds a row that starts today. The newest starts_on up to a day applies to it.
+-- A schedule change adds a row. The newest starts_on up to a day applies to that day. One row per habit
+-- and start, so two devices changing the schedule on one day meet in the same row.
 create table public.habit_schedules (
   like private.synced_row including all,
   habit_id uuid,
   starts_on date,
-  type text check (type in ('daily', 'weekdays', 'times_a_week', 'times_a_month', 'every_n_days')),
+  type text check (type in ('daily', 'weekdays', 'weekly', 'monthly', 'every_n_days')),
   weekdays smallint[] check (
-    cardinality(weekdays) between 1 and 7 and weekdays <@ '{1,2,3,4,5,6,7}'::smallint[]),
+    cardinality(weekdays) between 1 and 7 and weekdays <@ '{0,1,2,3,4,5,6}'::smallint[]),
   times_per_period smallint check (times_per_period between 1 and 31),
   every_n_days smallint check (every_n_days between 1 and 366),
   anchor_on date, -- the day an "every N days" cycle counts from
   target_amount numeric check (
     target_amount > 0 and target_amount < 1e15 and scale(target_amount) <= 20),
-  week_start smallint default 1 check (week_start between 1 and 7),
+  week_start text default 'monday' check (week_start in ('monday', 'sunday')),
   constraint habit_schedules_required check (
     purged_at is not null
     or (habit_id is not null and starts_on is not null and type is not null
       and week_start is not null)),
   constraint habit_schedules_anchor_on_required check (
-    purged_at is not null or (type = 'every_n_days') = (anchor_on is not null))
+    purged_at is not null or (type = 'every_n_days') = (anchor_on is not null)),
+  constraint habit_schedules_once unique (user_id, habit_id, starts_on)
 );
 select private.register_synced_table('habit_schedules',
-  owners => '{"habit_id": "habits"}', depends => '{"anchor_on": ["type", "every_n_days"]}');
+  owners => '{"habit_id": "habits"}', fixed => '{habit_id,starts_on}',
+  depends => '{"anchor_on": ["type", "every_n_days"]}');
 
 create table public.habit_times (
   like private.synced_row including all,
@@ -94,12 +98,12 @@ create table public.routines (
   icon text check (icon ~ '^[a-z0-9-]{1,40}$'),
   starts_on date,
   type text default 'daily'
-    check (type in ('daily', 'weekdays', 'times_a_week', 'times_a_month', 'every_n_days')),
+    check (type in ('daily', 'weekdays', 'weekly', 'monthly', 'every_n_days')),
   weekdays smallint[] check (
-    cardinality(weekdays) between 1 and 7 and weekdays <@ '{1,2,3,4,5,6,7}'::smallint[]),
+    cardinality(weekdays) between 1 and 7 and weekdays <@ '{0,1,2,3,4,5,6}'::smallint[]),
   times_per_period smallint check (times_per_period between 1 and 31),
   every_n_days smallint check (every_n_days between 1 and 366),
-  week_start smallint default 1 check (week_start between 1 and 7),
+  week_start text default 'monday' check (week_start in ('monday', 'sunday')),
   "time" time,
   sort double precision,
   constraint routines_required check (

@@ -608,7 +608,7 @@ declare
 begin
   perform private.ensure_account();
   -- Fix the end first. Everything up to this number is committed, so nothing below it can still turn
-  -- up later. Rows that change while we read get a higher number and come next time.
+  -- up later. Changes that commit while we read have a higher number and come next time.
   select s.rev into latest from public.user_sync s where s.user_id = me;
   if latest is null then
     raise exception 'account_gone' using errcode = '28000';
@@ -632,9 +632,12 @@ begin
       exit;
     end if;
     execute format('select to_jsonb(t) - ''user_id'' from public.%I t
-      where user_id = $1 and id = $2 and rev <= $3', k.tbl) into r using me, k.id, latest;
+      where user_id = $1 and id = $2 and rev = $3', k.tbl) into r using me, k.id, k.rev;
     reached := k.rev;
-    continue when r is null; -- changed a moment ago: it has a higher number now
+    -- Changed since the line above listed it: it has a higher number now and comes next time. No test
+    -- covers this, because nothing can be made to happen between the two reads. Without it the row
+    -- would only arrive twice.
+    continue when r is null;
     if r ->> 'purged_at' is not null then
       r := jsonb_build_object('id', r -> 'id', 'purged_at', r -> 'purged_at', 'rev', r -> 'rev');
     end if;

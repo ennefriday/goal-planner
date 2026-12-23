@@ -142,6 +142,27 @@ select is(tests.push_code(tests.change('habit_schedules', 's1', jsonb_build_obje
 select tests.push(tests.change('habit_schedules', 's1', '{"type": "daily"}'));
 select is(tests.row('habit_schedules', 's1') ->> 'anchor_on', null, 'Another type clears it');
 
+-- Two devices change one schedule on the same day. Both build the id from the habit and the day.
+select tests.push(tests.change('habit_schedules', 'h1 2026-12-23', jsonb_build_object('habit_id', tests.id('h1'),
+  'starts_on', '2026-12-23', 'type', 'weekly', 'times_per_period', 3, 'week_start', 'sunday'), '20 minutes'));
+select is(tests.push_code(tests.change('habit_schedules', 'h1 2026-12-23', jsonb_build_object('habit_id', tests.id('h1'),
+  'starts_on', '2026-12-23', 'type', 'weekdays', 'weekdays', '[0, 6]'::jsonb), '10 minutes')), 'ok', 'The second device is not refused');
+select results_eq($$ select type, weekdays::int[], week_start from habit_schedules where habit_id = tests.id('h1') $$,
+  $$ values ('weekdays', '{0,6}'::int[], 'sunday') $$, 'One schedule, with the latest edit');
+select is(tests.push_code(tests.change('habit_schedules', 'another id', jsonb_build_object('habit_id', tests.id('h1'),
+  'starts_on', '2026-12-23', 'type', 'daily'))), 'duplicate', 'A second one for that day under another id is refused');
+select is(tests.push_code(tests.change('habit_schedules', 'h1 2026-12-23', '{"starts_on": "2026-12-24"}')),
+  'fixed_field starts_on', 'A schedule can''t move to another day');
+
+-- The same words as packages/domain
+select is(tests.push_code(tests.change('habit_schedules', 'type ' || n, jsonb_build_object('habit_id', tests.id('h2'),
+  'starts_on', '2025-01-0' || n, 'type', t, 'anchor_on', case t when 'every_n_days' then '2025-01-01' end))),
+  case when n <= 5 then 'ok' else 'bad_value type' end, 'Schedule type: ' || t)
+  from unnest('{daily,weekdays,weekly,monthly,every_n_days,times_a_week}'::text[]) with ordinality x (t, n);
+select is(tests.push_code(tests.change('habit_schedules', 'h1 2026-12-23', d)), 'bad_value ' || (select jsonb_object_keys(d)),
+  'Not a day of the week: ' || d::text) from unnest(array['{"weekdays": [7]}', '{"weekdays": []}', '{"week_start": 1}',
+  '{"week_start": "tuesday"}']::jsonb[]) d;
+
 -- Trash: the later action wins
 select tests.push(tests.change('tasks', 'd', '{"title": "Trash me"}', '1 hour'),
   tests.change('tasks', 'd', '{"deleted_at": "2026-12-23T00:00:00Z"}', '30 minutes'));
