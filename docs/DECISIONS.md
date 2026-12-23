@@ -62,6 +62,12 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 54 | Follow-ups come 15 and 45 minutes after the set time, and stop at the next set time or the end of the day. | Older Android allows one reminder every nine minutes while asleep | Our call |
 | 55 | Habits without a time share one reminder at 20:00, which the user can change. It only comes when something is still open. | One nudge, not one per habit | Our call |
 | 56 | At most 250 reminders are set at once, for the next seven days. | Android refuses more than 500 | Our call |
+| 57 | The app never says that an email already has an account. The code screen says instead that such an address gets no code. | Otherwise anyone could check who uses Goalwren | Our call |
+| 58 | When a session ends, only the same account can sign in again. To switch, sign out first. | Two people's data can't mix, and unsent changes are never dropped unseen | Our call |
+| 59 | On Android the session is encrypted with a Keystore key, through `capacitor-secure-storage-plugin`. | Of the two maintained plugins it is the one made for Capacitor 9. Limit: on a phone whose Keystore is broken it falls back to the app's private storage, unencrypted | Our call |
+| 60 | On Windows the session stays in the app's own browser storage, not in Credential Manager. | Credential Manager hides nothing from other programs of the same user, and takes 2,560 bytes, less than a session | Our call |
+| 61 | Passwords need 8 characters and nothing else. | Length helps most, and it is the server's setting too | Our call |
+| 62 | Supabase's library is loaded after the app has opened. | Opening offline must not wait for it | Our call |
 
 ## To recheck before release
 

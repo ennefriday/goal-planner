@@ -15,7 +15,9 @@ An outbox entry holds: change id, table, row id, only the fields that changed, a
 - Sends the outbox in order, in batches, to `apply_changes`. Entries are removed only after the server confirms.
 - On failure it waits longer each time: 2s, 5s, 15s, 60s, then every 5 minutes.
 - If one change is rejected, it is set aside and reported, so it can't block the rest. The user sees
-  "1 change couldn't sync" with Retry.
+  "1 change couldn't sync" with Retry and Discard.
+- Discarding puts the row back to the server's copy, with any other edits that still wait. A row the server
+  never got is removed, with everything that waits for it.
 
 ## Receiving
 
@@ -61,7 +63,8 @@ accepts an edit time in the future: it uses its own time instead.
 
 ## What the user sees
 
-Nothing when all is well. A small mark shows "Offline" or "Syncing". Settings shows the last sync time,
+Nothing when all is well. A small mark shows "Offline", "Syncing" or "Not syncing",
+once it has been true for a second, so short syncs show nothing. Settings shows the last sync time,
 the number of waiting changes, and Sync now.
 
 ## Tests that must pass
