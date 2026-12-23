@@ -4,26 +4,25 @@ Last updated: 2026-12-23
 
 ## Now
 
-Planning. No app code has been written.
+Planning is approved. No app code has been written yet.
 
 ## Finished
 
 - First round of questions answered (see `DECISIONS.md`).
-- Written, waiting for approval: AGENTS, PRODUCT, DOMAIN-RULES, ARCHITECTURE, DATABASE, SYNC, ROADMAP.
-- Look chosen: Mosaic. `DESIGN.md` written, waiting for approval with the other docs.
+- Approved by the user on 2026-12-23: AGENTS, PRODUCT, DESIGN, DOMAIN-RULES, ARCHITECTURE, DATABASE, SYNC, ROADMAP.
+- Look chosen: Mosaic.
+- Humanizer skill added.
 
 ## Next
 
 1. User settles the name, then update the docs and the package name.
-2. User approves the docs.
-3. Start Phase 0.
+2. Start Phase 0.
 
 ## Waiting on the user
 
 | Needed | For |
 |---|---|
 | Final product name | Package name, before the first APK |
-| Approval of the docs | Any code |
 | Supabase project | Phase 1 |
 | Google Cloud project for sign-in | Phase 0 test |
 | Two safe places to keep the Android signing key | Phase 0 |

@@ -10,6 +10,7 @@ texts are in `licenses/`.
 | impeccable, and the agents in `agents/` | https://github.com/pbakaus/impeccable | Apache-2.0 |
 | domain-modeling | https://github.com/mattpocock/skills | MIT |
 | onboarding, copywriting, launch | https://github.com/coreyhaines31/marketingskills | MIT |
+| humanizer | https://github.com/blader/humanizer | MIT |
 | web-design-guidelines | https://github.com/vercel-labs/agent-skills | MIT (stated in its README) |
 
 Change from the originals: impeccable's Windows engine binary
