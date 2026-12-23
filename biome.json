@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!.claude",
+      "!docs",
+      "!**/*.md",
+      "!**/*.svg",
+      "!**/pnpm-lock.yaml",
+      "!**/routeTree.gen.ts",
+      "!apps/app/android",
+      "!apps/app/src-tauri"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "semicolons": "asNeeded"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/app/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "dexie": "Screens use @goalwren/data, never the database directly.",
+                  "@supabase/supabase-js": "Screens use @goalwren/data, never Supabase directly."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

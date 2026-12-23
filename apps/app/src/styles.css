@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@goalwren/ui/tokens.css";
+@import "@fontsource-variable/urbanist";
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* Screens slide in slightly and fade. Movement and fading only. */
+.screen {
+  animation: screen-in 200ms var(--ease-out);
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: this setting must beat every other style */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: this setting must beat every other style */
+    transition: none !important;
+  }
+}

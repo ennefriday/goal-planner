@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Goalwren</string>
+    <string name="title_activity_main">Goalwren</string>
+    <string name="package_name">app.goalwren.mobile</string>
+    <string name="custom_url_scheme">app.goalwren.mobile</string>
+</resources>

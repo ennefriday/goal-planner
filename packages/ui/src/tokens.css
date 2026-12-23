@@ -1,0 +1,169 @@
+/* Design tokens. The source is DESIGN.md: tokens.test.ts fails if the two differ. */
+
+:root {
+  --bg: #ffffff;
+  --surface: #f3f3f6;
+  --ink: #17161f;
+  --muted: #5d5b6b;
+  --line: #e4e3ea;
+  --primary: #17161f;
+  --on-primary: #ffffff;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #121118;
+  --surface: #1e1d27;
+  --ink: #f4f3f8;
+  --muted: #c4c2d0;
+  --line: #302e3c;
+  --primary: #f4f3f8;
+  --on-primary: #17161f;
+  color-scheme: dark;
+}
+
+/* Life areas: put data-area on an element, then use the area colours inside it. */
+[data-area="health"] {
+  --area: #f4614e;
+  --on-area: #27100c;
+  --area-tint: #fde6e3;
+}
+
+[data-area="education"] {
+  --area: #ffc93a;
+  --on-area: #292009;
+  --area-tint: #fff6df;
+}
+
+[data-area="career"] {
+  --area: #1f4fd0;
+  --on-area: #ffffff;
+  --area-tint: #dbe3f7;
+}
+
+[data-area="business"] {
+  --area: #6b3413;
+  --on-area: #ffffff;
+  --area-tint: #e7dfd9;
+}
+
+[data-area="financial"] {
+  --area: #58ce97;
+  --on-area: #0e2118;
+  --area-tint: #e4f7ee;
+}
+
+[data-area="relationships"] {
+  --area: #c2256e;
+  --on-area: #ffffff;
+  --area-tint: #f5dce8;
+}
+
+[data-area="spiritual"] {
+  --area: #3d2587;
+  --on-area: #ffffff;
+  --area-tint: #e0dcec;
+}
+
+[data-area="mental"] {
+  --area: #49b6e0;
+  --on-area: #0c1d24;
+  --area-tint: #e2f3fa;
+}
+
+[data-area="personal"] {
+  --area: #0a5560;
+  --on-area: #ffffff;
+  --area-tint: #d8e4e6;
+}
+
+[data-area="others"] {
+  --area: #8c8a9b;
+  --on-area: #161619;
+  --area-tint: #edecef;
+}
+
+:root[data-theme="dark"] [data-area="health"] {
+  --area: #f4614e;
+  --area-tint: #4d2626;
+}
+
+:root[data-theme="dark"] [data-area="education"] {
+  --area: #ffc93a;
+  --area-tint: #504121;
+}
+
+:root[data-theme="dark"] [data-area="career"] {
+  --area: #2c5ad3;
+  --area-tint: #152148;
+}
+
+:root[data-theme="dark"] [data-area="business"] {
+  --area: #86593d;
+  --area-tint: #291a17;
+}
+
+:root[data-theme="dark"] [data-area="financial"] {
+  --area: #58ce97;
+  --area-tint: #244239;
+}
+
+:root[data-theme="dark"] [data-area="relationships"] {
+  --area: #c2256e;
+  --area-tint: #40162e;
+}
+
+:root[data-theme="dark"] [data-area="spiritual"] {
+  --area: #6a57a3;
+  --area-tint: #1d1635;
+}
+
+:root[data-theme="dark"] [data-area="mental"] {
+  --area: #49b6e0;
+  --area-tint: #203c4c;
+}
+
+:root[data-theme="dark"] [data-area="personal"] {
+  --area: #2c6d76;
+  --area-tint: #10232b;
+}
+
+:root[data-theme="dark"] [data-area="others"] {
+  --area: #8c8a9b;
+  --area-tint: #32303a;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-area: var(--area);
+  --color-on-area: var(--on-area);
+  --color-area-tint: var(--area-tint);
+
+  --font-sans: "Urbanist Variable", system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-tab: 0.75rem;
+  --text-label: 0.875rem;
+  --text-body: 1rem;
+  --text-title: 1.25rem;
+  --text-heading: 1.5rem;
+  --text-display: 2rem;
+
+  --radius-*: initial;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-full: 999px;
+
+  --breakpoint-*: initial;
+  --breakpoint-desk: 56.25rem;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
