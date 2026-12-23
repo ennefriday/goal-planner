@@ -84,11 +84,53 @@ describe('consistency by weeks and months', () => {
     expect(consistencyOf(habit('2026-12-21', threeAWeek, ['2026-12-21']), 30, today)).toBeNull()
   })
 
-  it('uses months that ended in the window', () => {
+  it('takes one time off the target for each paused day that was missed', () => {
+    const week = (doneDays: Day[], pausedFrom: Day) => {
+      const pauses = [{ startsOn: pausedFrom, endsOn: '2026-12-20' }]
+      return consistencyOf(habit('2026-12-14', threeAWeek, doneDays, pauses), 7, today)
+    }
+    expect(week([], '2026-12-20')).toBe(0)
+    expect(week(['2026-12-14'], '2026-12-20')).toBe(50)
+    expect(week(['2026-12-14', '2026-12-15'], '2026-12-20')).toBe(100)
+    expect(week(['2026-12-14'], '2026-12-17')).toBe(100)
+    // Three paused days cover all three times, so there is nothing to measure.
+    expect(week([], '2026-12-18')).toBeNull()
+  })
+
+  it('counts an ended habit up to its last day', () => {
+    const h = habit('2026-12-14', threeAWeek, ['2026-12-14', '2026-12-17'])
+    expect(consistencyOf({ ...h, endedOn: '2026-12-16' }, 7, today)).toBe(33)
+    expect(consistencyOf({ ...h, endedOn: '2026-12-16' }, 7, '2027-02-01')).toBeNull()
+  })
+
+  const twiceAMonth: Schedule = { type: 'monthly', timesPerPeriod: 2 }
+
+  it('uses months that ended in the window, and never over 7 days', () => {
     const doneDays = ['2026-10-05', '2026-11-05', '2026-11-06', '2026-12-05']
-    const h = habit('2026-10-01', { type: 'monthly', timesPerPeriod: 2 }, doneDays)
-    expect(consistencyOf(h, 7, today)).toBeNull()
+    const h = habit('2026-10-01', twiceAMonth, doneDays)
     expect(consistencyOf(h, 30, today)).toBe(100)
     expect(consistencyOf(h, 90, today)).toBe(75)
+    expect(consistencyOf(h, 7, today)).toBeNull()
+    expect(consistencyOf(h, 7, '2026-12-01')).toBeNull()
+  })
+
+  it('falls back to the last finished month over 30 days', () => {
+    const h = habit('2026-11-01', twiceAMonth, ['2026-11-05', '2026-11-06', '2026-12-05'])
+    // No month ended from 1 to 30 January.
+    expect(consistencyOf(h, 30, '2027-01-31')).toBe(50)
+    expect(consistencyOf(h, 30, '2026-11-30')).toBeNull()
+  })
+
+  it('has no fallback once the habit is no longer monthly', () => {
+    const pauses = [{ startsOn: '2026-12-01', endsOn: null }]
+    const h = habit('2026-11-01', twiceAMonth, ['2026-11-05'], pauses)
+    h.versions = [...h.versions, { type: 'daily', startsOn: '2026-12-01', weekStart: 'monday' }]
+    expect(consistencyOf(h, 30, '2027-01-31')).toBeNull()
+  })
+
+  it('does not take days from before the habit became monthly for a finished month', () => {
+    const h = habit('2026-12-01', { type: 'daily' }, ['2026-12-01'])
+    h.versions = [...h.versions, { ...twiceAMonth, startsOn: '2027-01-01', weekStart: 'monday' }]
+    expect(consistencyOf(h, 30, '2027-01-31')).toBeNull()
   })
 })

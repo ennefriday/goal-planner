@@ -191,11 +191,24 @@ describe('streaks of weeks', () => {
     expect(streak(habit(versions, doneDays, pauses), '2026-12-21')).toEqual([2, 2])
   })
 
-  it('does not break on a missed week that was partly paused, and adds when it is met', () => {
-    const pauses = [{ startsOn: '2026-12-13', endsOn: '2026-12-13' }]
-    const missed = threeWeeks.filter((day) => day !== '2026-12-08')
-    expect(streak(habit(versions, missed, pauses), '2026-12-21')).toEqual([2, 2])
-    expect(streak(habit(versions, threeWeeks, pauses), '2026-12-21')).toEqual([3, 3])
+  it('lets each paused day excuse one missing time, and no more', () => {
+    // Week of 7 December, three times. Before it, a week that was met.
+    const h = (doneInWeek: Day[], pause: Pause) =>
+      habit(
+        [from('2026-11-30', weekly(3))],
+        [...range('2026-11-30', '2026-12-02'), ...doneInWeek],
+        [pause],
+      )
+    const lastDay = { startsOn: '2026-12-13', endsOn: '2026-12-13' }
+    const lastTwo = { startsOn: '2026-12-12', endsOn: '2026-12-13' }
+    const lastThree = { startsOn: '2026-12-11', endsOn: '2026-12-13' }
+    const after = '2026-12-14'
+    expect(streak(h([], lastDay), after)).toEqual([0, 1])
+    expect(streak(h(['2026-12-07'], lastDay), after)).toEqual([0, 1])
+    expect(streak(h(['2026-12-07'], lastTwo), after)).toEqual([1, 1])
+    expect(streak(h([], lastTwo), after)).toEqual([0, 1])
+    expect(streak(h([], lastThree), after)).toEqual([1, 1])
+    expect(streak(h(range('2026-12-07', '2026-12-09'), lastDay), after)).toEqual([2, 2])
   })
 
   it('does not count ticks made while paused towards the target', () => {
@@ -291,15 +304,34 @@ describe('schedule changes', () => {
     expect(streak(habit(versions, days), '2026-12-14')).toEqual([1, 6])
   })
 
-  it('does not lose a met week, nor break an unmet one, when the target goes up part-way', () => {
+  it('adds a week in which the target changed if either target was met, and breaks if not', () => {
+    const first = range('2026-12-07', '2026-12-10')
+    const after = '2026-12-21'
+    for (const [before, then] of [
+      [2, 4],
+      [4, 2],
+    ] as const) {
+      const versions = [from('2026-12-07', weekly(before)), from('2026-12-16', weekly(then))]
+      const week = (...days: Day[]) => streak(habit(versions, [...first, ...days]), after)
+      expect(week('2026-12-14', '2026-12-15')).toEqual([2, 2])
+      expect(week('2026-12-14', '2026-12-18')).toEqual([2, 2])
+      expect(week('2026-12-14')).toEqual([0, 1])
+    }
+  })
+
+  it('excuses paused days in a week in which the target changed, by the lower target', () => {
     const versions = [from('2026-12-07', weekly(2)), from('2026-12-16', weekly(4))]
-    const first = ['2026-12-07', '2026-12-08']
-    expect(streak(habit(versions, [...first, '2026-12-14', '2026-12-15']), '2026-12-21')).toEqual([
-      2, 2,
-    ])
-    expect(streak(habit(versions, [...first, '2026-12-14', '2026-12-18']), '2026-12-21')).toEqual([
-      1, 1,
-    ])
+    const doneDays = ['2026-12-07', '2026-12-08', '2026-12-14']
+    const pauses = [{ startsOn: '2026-12-20', endsOn: '2026-12-20' }]
+    expect(streak(habit(versions, doneDays, pauses), '2026-12-21')).toEqual([1, 1])
+    expect(streak(habit(versions, doneDays.slice(0, 2), pauses), '2026-12-21')).toEqual([0, 1])
+  })
+
+  it('breaks an unmet week in which the first weekday changed, even on its last day', () => {
+    for (const day of ['2026-12-16', '2026-12-20']) {
+      const versions = [from('2026-12-07', weekly(1), 'monday'), from(day, weekly(1), 'sunday')]
+      expect(streak(habit(versions, ['2026-12-07']), '2026-12-21')).toEqual([0, 1])
+    }
   })
 
   it('still breaks a week when the schedule is saved again unchanged', () => {
@@ -316,12 +348,56 @@ describe('schedule changes', () => {
     expect(streak(habit(versions, doneDays), '2026-12-21')).toEqual([3, 3])
   })
 
+  it('does not break a week for a day it lost to a new first weekday', () => {
+    // Every day was done. The Sunday now belongs to the next week, which leaves six for the target of 7.
+    const versions = [
+      from('2026-12-07', weekly(7), 'monday'),
+      from('2026-12-20', weekly(7), 'sunday'),
+    ]
+    const all = range('2026-12-07', '2026-12-21')
+    expect(streak(habit(versions, all), '2026-12-21')).toEqual([1, 1])
+    const missedOne = all.filter((day) => day !== '2026-12-16')
+    expect(streak(habit(versions, missedOne), '2026-12-21')).toEqual([0, 1])
+  })
+
   it('ignores a change that starts later', () => {
     const versions = [from('2026-12-21', daily), from('2026-12-24', weekly(3))]
     expect(streakOf(habit(versions, ['2026-12-21', '2026-12-22']), '2026-12-22')).toMatchObject({
       unit: 'day',
       current: 2,
     })
+  })
+})
+
+describe('ended habits', () => {
+  const ended = (h: HabitHistory, endedOn: Day) => ({ ...h, endedOn })
+
+  it('keeps the streak it had on the last day, ticked or not', () => {
+    const h = habit([from('2026-12-01', daily)], range('2026-12-01', '2026-12-09'))
+    expect(streak(ended(h, '2026-12-09'), '2027-03-01')).toEqual([9, 9])
+    expect(streak(ended(h, '2026-12-10'), '2027-03-01')).toEqual([9, 9])
+    expect(streak(ended(h, '2026-12-11'), '2027-03-01')).toEqual([0, 9])
+  })
+
+  it('adds the last week if it was met, and never breaks on it', () => {
+    const h = habit([from('2026-12-07', weekly(2))], ['2026-12-07', '2026-12-08', '2026-12-14'])
+    expect(streak(ended(h, '2026-12-16'), '2027-03-01')).toEqual([1, 1])
+    h.logs = [...h.logs, { day: '2026-12-16', done: true }, { day: '2026-12-17', done: true }]
+    expect(streak(ended(h, '2026-12-16'), '2027-03-01')).toEqual([2, 2])
+  })
+
+  it('keeps the unit of the schedule it ended with', () => {
+    const h = habit([from('2026-12-01', daily), from('2026-12-12', weekly(2))], ['2026-12-10'])
+    expect(streakOf(ended(h, '2026-12-10'), '2027-03-01')).toMatchObject({
+      unit: 'day',
+      current: 1,
+    })
+  })
+
+  it('goes on as usual until the last day', () => {
+    const h = habit([from('2026-12-01', daily)], range('2026-12-01', '2026-12-05'))
+    expect(streak(ended(h, '2026-12-31'), '2026-12-06')).toEqual([5, 5])
+    expect(streak(ended(h, '2026-12-31'), '2026-12-07')).toEqual([0, 5])
   })
 })
 

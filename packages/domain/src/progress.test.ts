@@ -10,7 +10,6 @@ import {
 } from './progress'
 
 const trashed = { deletedAt: '2026-12-20T10:00:00Z' }
-const archived = { archivedAt: '2026-12-20T10:00:00Z' }
 
 /** The given number of done tasks out of a total. */
 const tasks = (done: number, total: number): TaskStep[] =>
@@ -38,10 +37,15 @@ describe('milestoneProgress', () => {
     expect(milestoneProgress(milestone({ tasks: tasks(0, 8) }))).toBe(0)
   })
 
-  it('ignores the value set by hand and the status while it has tasks', () => {
+  it('ignores the value set by hand while it has tasks', () => {
     const own = { tasks: tasks(1, 2), manualProgress: 90 }
     expect(milestoneProgress(milestone(own))).toBe(50)
-    expect(milestoneProgress(milestone({ ...own, status: 'completed' }))).toBe(50)
+  })
+
+  it('is 100 once completed, whatever its tasks say', () => {
+    const completed = milestone({ status: 'completed', tasks: tasks(1, 2) })
+    expect(milestoneProgress(completed)).toBe(100)
+    expect(steps({ milestones: [completed, milestone()] })).toBe(50)
   })
 
   it('without tasks is 0, 100 once completed, or the value set by hand', () => {
@@ -52,12 +56,8 @@ describe('milestoneProgress', () => {
     expect(milestoneProgress(byHand(140))).toBe(100)
   })
 
-  it('leaves out cancelled, trashed and archived tasks', () => {
-    const left = [
-      { status: 'cancelled' },
-      { status: 'todo', ...trashed },
-      { status: 'todo', ...archived },
-    ]
+  it('leaves out cancelled and trashed tasks', () => {
+    const left = [{ status: 'cancelled' }, { status: 'todo', ...trashed }]
     expect(milestoneProgress(milestone({ tasks: [...tasks(1, 2), ...left] as TaskStep[] }))).toBe(
       50,
     )
@@ -95,12 +95,11 @@ describe('goal progress by tasks and milestones', () => {
     expect(steps({ tasks: [{ status: 'cancelled' }], milestones: [milestone(trashed)] })).toBeNull()
   })
 
-  it('leaves out cancelled and archived milestones and plans with everything in them', () => {
-    for (const out of [{ status: 'cancelled' as const }, archived]) {
-      const milestones = [byHand(80), milestone({ ...out, tasks: tasks(0, 3) })]
-      const plans = [plan({ ...out, milestones: [milestone()], tasks: tasks(0, 3) })]
-      expect(steps({ plans, milestones })).toBe(80)
-    }
+  it('leaves out cancelled milestones and plans with everything in them', () => {
+    const status = 'cancelled'
+    const milestones = [byHand(80), milestone({ status, tasks: tasks(0, 3) })]
+    const plans = [plan({ status, milestones: [milestone()], tasks: tasks(0, 3) })]
+    expect(steps({ plans, milestones })).toBe(80)
   })
 
   it('counts the tasks of a trashed milestone or plan as loose, since they stay usable', () => {

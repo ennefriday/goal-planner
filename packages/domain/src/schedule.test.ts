@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Day } from './day'
 import {
+  firstEffectiveDay,
   type HabitHistory,
   type HabitPlan,
   isScheduledOn,
@@ -74,6 +75,24 @@ describe('isScheduledOn', () => {
     expect(days.map((day) => isScheduledOn(h, day))).toEqual([true, false, false, true, true])
   })
 
+  it('keeps the cycle when a later version names the day it counts from', () => {
+    const every3: Schedule = { type: 'every_n_days', everyNDays: 3 }
+    const first = from('2026-12-21', every3)
+    // Only the target amount changed on the 25th, so the 27th stays scheduled.
+    const kept = habit([first, { ...from('2026-12-25', every3), anchorOn: '2026-12-21' }])
+    const restarted = habit([first, { ...from('2026-12-25', every3), anchorOn: null }])
+    const days = ['2026-12-24', '2026-12-25', '2026-12-27', '2026-12-28']
+    expect(days.map((day) => isScheduledOn(kept, day))).toEqual([true, false, true, false])
+    expect(days.map((day) => isScheduledOn(restarted, day))).toEqual([true, true, false, true])
+  })
+
+  it('schedules nothing after the day the habit ended', () => {
+    const h = { ...habit([from('2026-12-01', { type: 'daily' })]), endedOn: '2026-12-10' }
+    expect(isScheduledOn(h, '2026-12-10')).toBe(true)
+    expect(isScheduledOn(h, '2026-12-11')).toBe(false)
+    expect(isScheduledOn({ ...h, endedOn: null }, '2026-12-11')).toBe(true)
+  })
+
   it('lets a weekly or monthly habit be done on any day', () => {
     for (const type of ['weekly', 'monthly'] as const) {
       const h = habit([from('2026-12-21', { type, timesPerPeriod: 1 })])
@@ -118,27 +137,75 @@ describe('occasionsOf', () => {
   it('gives one occasion for each scheduled day', () => {
     const h = habit([from('2026-12-21', { type: 'weekdays', weekdays: [1, 3] })])
     expect(occasionsOf(history(h, done('2026-12-21', '2026-12-22')), '2026-12-24')).toEqual([
-      { unit: 'day', end: '2026-12-21', target: 1, done: 1, daysOpen: 1, whole: true },
-      { unit: 'day', end: '2026-12-23', target: 1, done: 0, daysOpen: 1, whole: true },
+      {
+        unit: 'day',
+        end: '2026-12-21',
+        target: 1,
+        done: 1,
+        daysOpen: 1,
+        daysPaused: 0,
+        canBreak: true,
+      },
+      {
+        unit: 'day',
+        end: '2026-12-23',
+        target: 1,
+        done: 0,
+        daysOpen: 1,
+        daysPaused: 0,
+        canBreak: true,
+      },
     ])
   })
 
   it('gives one occasion for each week, the first and current ones included', () => {
     const h = habit([from('2026-12-10', { type: 'weekly', timesPerPeriod: 2 })])
     expect(occasionsOf(history(h, done('2026-12-13', '2026-12-14')), '2026-12-22')).toEqual([
-      { unit: 'week', end: '2026-12-13', target: 2, done: 1, daysOpen: 4, whole: false },
-      { unit: 'week', end: '2026-12-20', target: 2, done: 1, daysOpen: 7, whole: true },
-      { unit: 'week', end: '2026-12-27', target: 2, done: 0, daysOpen: 2, whole: true },
+      {
+        unit: 'week',
+        end: '2026-12-13',
+        target: 2,
+        done: 1,
+        daysOpen: 4,
+        daysPaused: 0,
+        canBreak: false,
+      },
+      {
+        unit: 'week',
+        end: '2026-12-20',
+        target: 2,
+        done: 1,
+        daysOpen: 7,
+        daysPaused: 0,
+        canBreak: true,
+      },
+      {
+        unit: 'week',
+        end: '2026-12-27',
+        target: 2,
+        done: 0,
+        daysOpen: 2,
+        daysPaused: 0,
+        canBreak: true,
+      },
     ])
   })
 
-  it('makes one week of a week in which the target changed', () => {
+  it('makes one week of a week in which the target changed, with the lower target', () => {
     const h = habit([
       from('2026-12-14', { type: 'weekly', timesPerPeriod: 2 }),
       from('2026-12-17', { type: 'weekly', timesPerPeriod: 4 }),
     ])
     expect(occasionsOf(history(h, done('2026-12-14', '2026-12-18')), '2026-12-20')).toEqual([
-      { unit: 'week', end: '2026-12-20', target: 4, done: 2, daysOpen: 7, whole: false },
+      {
+        unit: 'week',
+        end: '2026-12-20',
+        target: 2,
+        done: 2,
+        daysOpen: 7,
+        daysPaused: 0,
+        canBreak: true,
+      },
     ])
   })
 
@@ -148,8 +215,24 @@ describe('occasionsOf', () => {
       from('2026-12-16', { type: 'weekly', timesPerPeriod: 2 }, 'monday'),
     ])
     expect(occasionsOf(history(h, done('2026-12-13', '2026-12-20')), '2026-12-21')).toEqual([
-      { unit: 'week', end: '2026-12-20', target: 2, done: 2, daysOpen: 8, whole: false },
-      { unit: 'week', end: '2026-12-27', target: 2, done: 0, daysOpen: 1, whole: true },
+      {
+        unit: 'week',
+        end: '2026-12-20',
+        target: 2,
+        done: 2,
+        daysOpen: 8,
+        daysPaused: 0,
+        canBreak: true,
+      },
+      {
+        unit: 'week',
+        end: '2026-12-27',
+        target: 2,
+        done: 0,
+        daysOpen: 1,
+        daysPaused: 0,
+        canBreak: true,
+      },
     ])
   })
 
@@ -159,8 +242,24 @@ describe('occasionsOf', () => {
       from('2026-12-16', { type: 'daily' }),
     ])
     expect(occasionsOf(history(h, done('2026-12-14')), '2026-12-16')).toEqual([
-      { unit: 'week', end: '2026-12-15', target: 3, done: 1, daysOpen: 2, whole: false },
-      { unit: 'day', end: '2026-12-16', target: 1, done: 0, daysOpen: 1, whole: true },
+      {
+        unit: 'week',
+        end: '2026-12-15',
+        target: 3,
+        done: 1,
+        daysOpen: 2,
+        daysPaused: 0,
+        canBreak: false,
+      },
+      {
+        unit: 'day',
+        end: '2026-12-16',
+        target: 1,
+        done: 0,
+        daysOpen: 1,
+        daysPaused: 0,
+        canBreak: true,
+      },
     ])
   })
 
@@ -178,9 +277,50 @@ describe('occasionsOf', () => {
     expect(all.map((o) => o.end)).toEqual(['2026-12-13', '2026-12-27'])
   })
 
+  it('counts the paused days of a week', () => {
+    const h = habit(
+      [from('2026-12-14', { type: 'weekly', timesPerPeriod: 3 })],
+      [{ startsOn: '2026-12-19', endsOn: null }],
+    )
+    expect(occasionsOf(history(h, done('2026-12-14', '2026-12-19')), '2026-12-21')).toEqual([
+      {
+        unit: 'week',
+        end: '2026-12-20',
+        target: 3,
+        done: 1,
+        daysOpen: 5,
+        daysPaused: 2,
+        canBreak: true,
+      },
+    ])
+  })
+
+  it('stops on the day the habit ended', () => {
+    const weekly = habit([from('2026-12-14', { type: 'weekly', timesPerPeriod: 3 })])
+    const h = { ...history(weekly, done('2026-12-14', '2026-12-17')), endedOn: '2026-12-16' }
+    expect(occasionsOf(h, '2026-12-30')).toEqual([
+      {
+        unit: 'week',
+        end: '2026-12-16',
+        target: 3,
+        done: 1,
+        daysOpen: 3,
+        daysPaused: 0,
+        canBreak: false,
+      },
+    ])
+  })
+
   it('is empty before the habit begins, or without versions', () => {
     const h = habit([from('2026-12-21', { type: 'daily' })])
     expect(occasionsOf(history(h), '2026-12-20')).toEqual([])
     expect(occasionsOf(history(habit([])), '2026-12-25')).toEqual([])
+  })
+})
+
+describe('firstEffectiveDay', () => {
+  it('is today, or tomorrow once today is ticked', () => {
+    expect(firstEffectiveDay('2026-12-31', false)).toBe('2026-12-31')
+    expect(firstEffectiveDay('2026-12-31', true)).toBe('2027-01-01')
   })
 })
