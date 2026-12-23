@@ -24,6 +24,12 @@ CLAUDE.md points here. The user's current message always wins over this file.
 - Store habit logs and check-ins by the user's local date.
 - Database changes must keep working with older installed versions of the app.
 
+## Working in parallel
+
+- The user wants independent work split across several subagents, to go faster without losing quality.
+- Opus for logic, data, security and design. Sonnet for well-defined setup, wiring and tests.
+- Each works in its own worktree on its own files. The main session reviews, merges and runs every check.
+
 ## Product rules
 
 - Links between goals, plans, milestones, tasks and habits are optional. Suggest, never force.
