@@ -1,0 +1,103 @@
+import type { Page, Route } from '@playwright/test'
+import { FakeServer } from '../../../packages/data/src/testing/fake-server'
+import { FakeAuth, type FakeRequest } from '../../../packages/platform/src/testing/fake-auth'
+
+type Change = Parameters<FakeServer['apply']>[1][number]
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers':
+    'authorization, apikey, content-type, prefer, x-client-info, x-supabase-api-version, accept-profile, content-profile',
+  'access-control-allow-methods': '*',
+  'access-control-expose-headers': 'x-supabase-api-version',
+}
+
+/** Supabase as the app sees it: login, and the database's rules, both in memory. */
+export class FakeSupabase {
+  readonly auth = new FakeAuth()
+  readonly data = new FakeServer()
+  /** No request arrives. */
+  down = false
+  /** The user's account was deleted. */
+  gone = false
+  /** Changes to these tables are refused. */
+  readonly refusing = new Set<string>()
+  /** Holds back the answers for the user's data until this is resolved. */
+  hold: Promise<unknown> | undefined
+
+  async serve(page: Page): Promise<void> {
+    // The app itself comes over http here. So this is everything else, and no test can reach a real server.
+    await page.route(
+      ({ protocol }) => protocol === 'https:',
+      (route) => this.answer(route),
+    )
+    // Accepts the connection and says nothing, as when no other device is active.
+    await page.routeWebSocket(/^wss:/, () => {})
+  }
+
+  /** Something another device of this user saves. */
+  save(
+    user: { id: string },
+    table: Change['table'],
+    fields: Change['fields'],
+    id?: string,
+  ): string {
+    const row_id = id ?? crypto.randomUUID()
+    const edited_at = new Date().toISOString()
+    const change = { id: crypto.randomUUID(), table, row_id, edited_at, fields }
+    const answer = this.data.apply(user.id, [change])
+    if (!answer.ok) throw new Error(JSON.stringify(answer.failed))
+    return row_id
+  }
+
+  private async answer(route: Route): Promise<void> {
+    const request = route.request()
+    if (this.down) return route.abort('internetdisconnected')
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
+    const asked: FakeRequest = {
+      method: request.method(),
+      url: request.url(),
+      headers: request.headers(),
+      body: request.postData(),
+    }
+    const isData = asked.url.includes('/rest/v1/')
+    if (isData) await this.hold
+    const { status, body, headers } = isData ? this.rest(asked) : this.auth.handle(asked)
+    // The page may have been closed or reloaded meanwhile.
+    await route
+      .fulfill({
+        status,
+        headers: { ...CORS, ...headers },
+        ...(body !== null && { json: body }),
+      })
+      .catch(() => {})
+  }
+
+  private rest(request: FakeRequest): { status: number; body: unknown; headers?: undefined } {
+    const user = this.auth.userOf(request)
+    if (!user) return { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } }
+    if (this.gone) return { status: 403, body: { code: '28000', message: 'account_gone' } }
+    const { pathname, searchParams } = new URL(request.url)
+    const what = pathname.replace('/rest/v1/', '')
+    const args = JSON.parse(request.body || '{}')
+    if (what === 'rpc/apply_changes') {
+      const failed = (args.changes as Change[])
+        .filter(({ table }) => this.refusing.has(table))
+        .map(({ id }) => ({ change_id: id, code: 'bad_value', field: null }))
+      const server_time = new Date().toISOString()
+      if (failed.length > 0) return { status: 200, body: { ok: false, server_time, failed } }
+      return { status: 200, body: this.data.apply(user.id, args.changes) }
+    }
+    if (what === 'rpc/pull_changes') {
+      return { status: 200, body: this.data.pull(user.id, args.since, args.max_rows) }
+    }
+    const { rev, rows } = this.data.account(user.id)
+    if (what === 'user_sync') return { status: 200, body: [{ rev }] }
+    const after = searchParams.get('id')?.replace('gt.', '') ?? ''
+    const body = [...rows.values()]
+      .filter(({ table, row }) => table === what && !row.purged_at && row.id > after)
+      .map(({ row }) => row)
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+    return { status: 200, body }
+  }
+}

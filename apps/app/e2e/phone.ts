@@ -1,4 +1,6 @@
 import type { Page } from '@playwright/test'
+import type { FakeSupabase } from './fake-supabase'
+import { expect } from './signed-in'
 
 export type PhoneOptions = {
   display?: 'granted' | 'prompt' | 'denied'
@@ -38,6 +40,12 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
     const listeners: ((data: object) => void)[] = []
     let held = openedBy ? [openedBy] : []
 
+    const remove = (which: (at: number) => boolean) => {
+      for (const { id, extra } of Object.values(records)) {
+        if (which(Date.parse(extra.at))) delete records[id]
+      }
+    }
+
     const plugin: Record<string, (options: never) => unknown> = {
       checkPermissions: () => ({ display: allowed.display }),
       requestPermissions: () => {
@@ -67,9 +75,19 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
       removeDeliveredNotificationsById: ({ ids }: { ids: number[] }) => {
         for (const id of ids) delete records[id]
       },
-      cancelAll: () => {},
-      removeAllDeliveredNotifications: () => {},
+      cancelAll: () => remove((at) => at > Date.now()),
+      removeAllDeliveredNotifications: () => remove((at) => at <= Date.now()),
       removeListener: () => ({}),
+    }
+    /** The phone's Keystore. It uses the place where `signIn` in signed-in.ts leaves the session. */
+    const secure: Record<string, (given: { key: string; value: string }) => unknown> = {
+      get: ({ key }) => {
+        const value = localStorage.getItem(key)
+        if (value === null) throw new Error('Item with given key does not exist')
+        return { value }
+      },
+      set: ({ key, value }) => localStorage.setItem(key, value),
+      remove: ({ key }) => localStorage.removeItem(key),
     }
     const calls: string[] = []
     window.phone = {
@@ -91,9 +109,11 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
       Capacitor: {
         PluginHeaders: [
           header('LocalNotifications', Object.keys(plugin)),
+          header('SecureStoragePlugin', Object.keys(secure)),
           header('SystemBars', ['setStyle']),
         ],
         nativePromise: async (name: string, method: string, given: unknown) => {
+          if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
           if (name !== 'LocalNotifications') return {}
           calls.push(method)
           // Everything crosses the bridge as text.
@@ -122,68 +142,38 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
   }, options)
 }
 
-const LOCAL_DATABASE = 'goalwren-00000000-0000-4000-8000-000000000001'
 export const PRAY = '11111111-1111-4111-8111-111111111111'
 
-/**
- * Puts a habit straight into the phone's database, which the app must have opened before. The screens for adding
- * habits have their own tests.
- */
-export async function addHabit(page: Page, habit: { id: string; name: string; time?: string }) {
-  await page.evaluate(
-    async ({ habit, database }) => {
-      const db = await new Promise<IDBDatabase>((done, fail) => {
-        const request = indexedDB.open(database)
-        request.onsuccess = () => done(request.result)
-        request.onerror = () => fail(request.error)
-      })
-      const at = '2026-01-01T00:00:00.000Z'
-      const row = { createdAt: at, updatedAt: at, deletedAt: null, rev: 1 }
-      const rows = {
-        habits: { ...row, id: habit.id, name: habit.name, kind: 'tick', status: 'active' },
-        habit_schedules: {
-          ...row,
-          id: `${habit.id}-schedule`,
-          habitId: habit.id,
-          startsOn: '2026-01-01',
-          type: 'daily',
-          weekStart: 'monday',
-        },
-        ...(habit.time && {
-          habit_times: {
-            ...row,
-            id: `${habit.id}-time`,
-            habitId: habit.id,
-            time: habit.time,
-            followUps: null,
-          },
-        }),
-      }
-      const change = db.transaction(Object.keys(rows), 'readwrite')
-      for (const [table, value] of Object.entries(rows)) change.objectStore(table).put(value)
-      await new Promise((done) => {
-        change.oncomplete = done
-      })
-      db.close()
-    },
-    { habit, database: LOCAL_DATABASE },
-  )
+/** A habit that this user already has. Opens the app again, and waits until the habit is on this phone. */
+export async function addHabit(
+  page: Page,
+  server: FakeSupabase,
+  user: { id: string },
+  habit: { id: string; name: string; time?: string },
+) {
+  server.save(user, 'habits', { name: habit.name }, habit.id)
+  server.save(user, 'habit_schedules', {
+    habit_id: habit.id,
+    starts_on: '2026-01-01',
+    type: 'daily',
+  })
+  if (habit.time) server.save(user, 'habit_times', { habit_id: habit.id, time: habit.time })
+  await page.reload()
+  await expect.poll(() => rowsOf(page, 'habit_schedules')).toHaveLength(1)
 }
 
 /** A table as it is in the phone's database. */
 export const rowsOf = (page: Page, table: string) =>
-  page.evaluate(
-    async ({ table, database }) => {
-      const db = await new Promise<IDBDatabase>((done) => {
-        const request = indexedDB.open(database)
-        request.onsuccess = () => done(request.result)
-      })
-      const rows = await new Promise<Record<string, unknown>[]>((done) => {
-        const request = db.transaction(table).objectStore(table).getAll()
-        request.onsuccess = () => done(request.result)
-      })
-      db.close()
-      return rows
-    },
-    { table, database: LOCAL_DATABASE },
-  )
+  page.evaluate(async (table) => {
+    const { id } = JSON.parse(localStorage.getItem('goalwren.account') ?? '{}')
+    const db = await new Promise<IDBDatabase>((done) => {
+      const request = indexedDB.open(`goalwren-${id}`)
+      request.onsuccess = () => done(request.result)
+    })
+    const rows = await new Promise<Record<string, unknown>[]>((done) => {
+      const request = db.transaction(table).objectStore(table).getAll()
+      request.onsuccess = () => done(request.result)
+    })
+    db.close()
+    return rows
+  }, table)

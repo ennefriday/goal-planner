@@ -49,6 +49,7 @@ function onPop(event: PopStateEvent) {
   plan()
 }
 
+/** Lets the phone's back button do `onClose` while `open`. For sheets, and for steps that share one address. */
 export function useBackToClose(open: boolean, onClose: () => void) {
   const close = useEffectEvent(onClose)
   useEffect(() => {

@@ -1,4 +1,5 @@
-import { test as base, expect, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { test as base, expect } from '../signed-in'
 
 /** Waits until everything that moves or fades has finished. Loading blocks never do. */
 export const settled = (page: Page) =>
@@ -14,7 +15,7 @@ export const settled = (page: Page) =>
 /** Opens the gallery, and fails the test if the page logs an error. */
 export const test = base.extend<{ gallery: undefined }>({
   gallery: [
-    async ({ page }, use) => {
+    async ({ page, me: _ }, use) => {
       const problems: string[] = []
       page.on('pageerror', (error) => problems.push(error.message))
       page.on('console', (message) => {

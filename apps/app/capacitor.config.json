@@ -6,6 +6,14 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_goalwren"
     },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
+    },
     "SystemBars": {
       "insetsHandling": "native",
       "initialViewportFitValueHint": "cover"

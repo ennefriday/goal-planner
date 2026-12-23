@@ -1,5 +1,6 @@
-import { CircleAlert } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useId } from 'react'
+import { CircleAlert, Eye, EyeOff } from 'lucide-react'
+import { type ComponentProps, type ReactNode, useId, useState } from 'react'
+import { IconButton } from './button'
 import { cx } from './cx'
 
 type FieldText = {
@@ -58,6 +59,40 @@ export function TextField({ id, label, help, error, ...rest }: TextFieldProps) {
   return (
     <Frame id={control.id} noteId={noteId} label={label} help={help} error={error}>
       <input autoComplete="off" {...rest} {...control} className={cx(BOX, 'min-h-13')} />
+    </Frame>
+  )
+}
+
+/** A password that can be shown. Give it `autoComplete`: `current-password` or `new-password`. */
+export function PasswordField({
+  id,
+  label,
+  help,
+  error,
+  ...rest
+}: Omit<TextFieldProps, 'type'> & { autoComplete: string }) {
+  const [shown, setShown] = useState(false)
+  const { noteId, control } = useField(id, { label, help, error })
+  return (
+    <Frame id={control.id} noteId={noteId} label={label} help={help} error={error}>
+      <div className="relative">
+        <input
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          {...rest}
+          {...control}
+          type={shown ? 'text' : 'password'}
+          className={cx(BOX, 'password min-h-13 pr-14')}
+        />
+        <div className="absolute inset-y-0 right-1 grid place-items-center">
+          <IconButton
+            icon={shown ? EyeOff : Eye}
+            label={shown ? 'Hide password' : 'Show password'}
+            onClick={() => setShown(!shown)}
+          />
+        </div>
+      </div>
     </Frame>
   )
 }

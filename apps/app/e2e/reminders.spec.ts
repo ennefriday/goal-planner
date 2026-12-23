@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { addHabit, onAndroid, type PhoneOptions, PRAY, rowsOf } from './phone'
+import { expect, test } from './signed-in'
 
 // Noon in Lagos, on a Wednesday.
 const NOON = new Date('2026-12-23T11:00:00Z')
@@ -123,11 +124,10 @@ test.describe('settings', () => {
 })
 
 test.describe('habit reminders', () => {
-  test('are set for seven days, and follow the settings', async ({ page }) => {
+  test('are set for seven days, and follow the settings', async ({ page, server, me }) => {
     await openSettings(page)
     await expect(section(page).getByRole('switch')).toBeVisible()
-    await addHabit(page, { id: PRAY, name: 'Pray', time: '18:00' })
-    await page.reload()
+    await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await expect
       .poll(() => next(page, 4))
       .toEqual(['12-23T17:00', '12-23T17:15', '12-23T17:45', '12-24T17:00'])
@@ -142,11 +142,12 @@ test.describe('habit reminders', () => {
 
   test('move on when the app comes back on another day, or in another time zone', async ({
     page,
+    server,
+    me,
   }) => {
     await openSettings(page)
     await expect(section(page).getByRole('switch')).toBeVisible()
-    await addHabit(page, { id: PRAY, name: 'Pray', time: '18:00' })
-    await page.reload()
+    await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     const comeBack = () =>
       page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     const last = async () => (await planned(page)).at(-1)?.extra.at.slice(5, 16)
@@ -170,10 +171,12 @@ test.describe('habit reminders', () => {
 
   test('Done on a notification opens the closed app and ticks the right day, once', async ({
     page,
+    server,
+    me,
   }) => {
     await openSettings(page)
     await expect(section(page).getByRole('switch')).toBeVisible()
-    await addHabit(page, { id: PRAY, name: 'Pray', time: '18:00' })
+    await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     // Yesterday evening's reminder, answered now.
     const slot = { habitId: PRAY, day: '2026-12-22', time: '18:00' }
     const notification = {
@@ -195,10 +198,10 @@ test.describe('habit reminders', () => {
     expect(await logs(page)).toEqual(ticked)
   })
 
-  test('Done today cancels what is left of today', async ({ page }) => {
+  test('Done today cancels what is left of today', async ({ page, server, me }) => {
     await openSettings(page)
     await expect(section(page).getByRole('switch')).toBeVisible()
-    await addHabit(page, { id: PRAY, name: 'Pray', time: '18:00' })
+    await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await page.clock.setSystemTime(new Date('2026-12-23T17:01:00Z'))
     await page.reload()
     await expect.poll(() => next(page, 2)).toEqual(['12-23T17:15', '12-23T17:45'])
@@ -209,10 +212,10 @@ test.describe('habit reminders', () => {
     await expect.poll(() => next(page, 1)).toEqual(['12-24T17:00'])
   })
 
-  test('Snooze comes ten minutes later instead of the follow-ups', async ({ page }) => {
+  test('Snooze comes ten minutes later instead of the follow-ups', async ({ page, server, me }) => {
     await openSettings(page)
     await expect(section(page).getByRole('switch')).toBeVisible()
-    await addHabit(page, { id: PRAY, name: 'Pray', time: '18:00' })
+    await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await page.clock.setSystemTime(new Date('2026-12-23T17:01:00Z'))
     await page.reload()
     await expect.poll(() => next(page, 1)).toEqual(['12-23T17:15'])
@@ -227,11 +230,10 @@ test.describe('habit reminders', () => {
     await expect.poll(() => next(page, 2)).toEqual(snoozed)
   })
 
-  test('tapping the general reminder opens Today', async ({ page }) => {
+  test('tapping the general reminder opens Today', async ({ page, server, me }) => {
     await openSettings(page)
     await expect(section(page).getByRole('switch')).toBeVisible()
-    await addHabit(page, { id: PRAY, name: 'Read' })
-    await page.reload()
+    await addHabit(page, server, me, { id: PRAY, name: 'Read' })
     await expect.poll(() => next(page, 1)).toEqual(['12-23T19:00'])
     expect((await planned(page))[0]).toMatchObject({ title: 'Read', body: 'Still open today.' })
     const slot = { habitId: null, day: '2026-12-22', time: '20:00' }
@@ -239,5 +241,30 @@ test.describe('habit reminders', () => {
     const notification = { id: 6, title: 'Read', body: '', extra }
     await page.evaluate((tap) => window.phone.tap(tap), { actionId: 'tap', notification })
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  })
+
+  test('go away with a sign-out, but not when the session only ended', async ({
+    page,
+    server,
+    me,
+  }) => {
+    await openSettings(page)
+    await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
+    await expect.poll(async () => (await planned(page)).length).toBe(21)
+
+    server.auth.revoke(me)
+    await page.getByRole('button', { name: 'Sync now' }).click()
+    await expect(page.getByText('You were signed out.')).toBeVisible()
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in again' })).toBeVisible()
+    expect(await planned(page)).toHaveLength(21)
+    await page.getByRole('button', { name: 'Back' }).click()
+
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Goalwren' })).toBeVisible()
+    expect(await planned(page)).toEqual([])
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'Goalwren' })).toBeVisible()
+    expect(await planned(page)).toEqual([])
   })
 })

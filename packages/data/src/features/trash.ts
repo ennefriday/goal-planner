@@ -1,5 +1,5 @@
 import type { Store, Writer } from '../store'
-import type { Row } from '../tables'
+import { nameOf, type Row } from '../tables'
 import { itemsUnder, live } from '../tree'
 
 /** What the user can see in the trash. */
@@ -14,11 +14,20 @@ const LISTED = [
 ] as const
 export type TrashTable = (typeof LISTED)[number]
 
+const DAY = 24 * 60 * 60 * 1000
+/** As in `purge_trash` on the server. */
+const KEPT_DAYS = 30
+
+const daysLeft = (deletedAt: string, now: number) =>
+  Math.min(KEPT_DAYS, Math.max(0, Math.ceil(KEPT_DAYS - (now - Date.parse(deletedAt)) / DAY)))
+
 export interface TrashItem {
   table: TrashTable
   id: string
   name: string
   deletedAt: string
+  /** Days until it is gone for good. 0 when that can happen any moment. */
+  daysLeft: number
   /** How many items went to the trash with it, and come back with it. */
   with: number
 }
@@ -75,8 +84,9 @@ export function trash(store: Store) {
           items.push({
             table,
             id: row.id,
-            name: ('name' in row ? row.name : row.title) ?? '',
+            name: nameOf(row) ?? '',
             deletedAt: row.deletedAt ?? '',
+            daysLeft: daysLeft(row.deletedAt ?? '', store.device.now()),
             with: together.length,
           })
         }

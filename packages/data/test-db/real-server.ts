@@ -97,7 +97,10 @@ export const realServer: TestServer = {
     await admin.query('insert into auth.users (id) values ($1)', [id])
     return id
   },
-  transport: (user) => supabaseTransport(supabaseOver(user), user),
+  transport: (user) => {
+    const client = supabaseOver(user)
+    return supabaseTransport(async () => client, user)
+  },
   rows: async (user, table) => {
     const sql = `select to_jsonb(t) as row from public.${table} t where user_id = $1`
     return (await admin.query<{ row: WireRow }>(sql, [user])).rows.map(({ row }) => row)
