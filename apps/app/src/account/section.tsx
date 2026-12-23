@@ -1,6 +1,6 @@
 import type { SyncStatus } from '@goalwren/data'
 import { useSyncStatus } from '@goalwren/data/react'
-import { Button } from '@goalwren/ui/components'
+import { Button, dismissToast } from '@goalwren/ui/components'
 import { type ReactNode, useState } from 'react'
 import { useSession } from '../session/context'
 import { Problems } from './problems'
@@ -27,6 +27,10 @@ export function AccountSection() {
   const unsent = waiting + problems.length
   const blocked = ended || phase === 'account_gone'
 
+  const warn = () => {
+    dismissToast() // it would cover the buttons
+    setWarning(true)
+  }
   return (
     <section aria-labelledby="account-title" className="flex max-w-md flex-col gap-3">
       <h2 id="account-title" className="font-bold text-title">
@@ -58,7 +62,7 @@ export function AccountSection() {
           Sync now
         </Button>
       )}
-      <Button variant="quiet" wide onClick={() => (unsent > 0 ? setWarning(true) : signOut())}>
+      <Button variant="quiet" wide onClick={() => (unsent > 0 ? warn() : signOut())}>
         Sign out
       </Button>
       <UnsentSheet open={warning} onClose={() => setWarning(false)} count={unsent} />

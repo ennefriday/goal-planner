@@ -12,10 +12,10 @@ export function Screen({ title, action, children }: ScreenProps) {
   return (
     <div className="screen mx-auto w-full max-w-[1120px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8 desk:px-10 desk:pt-10">
       <title>{`${title} · Goalwren`}</title>
-      <header className="relative flex min-h-11 items-center justify-between gap-4 pb-6">
+      <header className="relative flex min-h-11 items-center justify-between gap-4 pb-7">
         <h1 className="min-w-0 break-words font-extrabold text-display leading-[1.1]">{title}</h1>
         {action}
-        {session && <SyncMark sync={session.sync} />}
+        {session && <SyncMark mark={session.mark} />}
       </header>
       {session && <SessionNotice />}
       {children}

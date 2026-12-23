@@ -115,7 +115,7 @@ export function EmailForm({
           {!creating && <TextButton onClick={onReset}>Reset password</TextButton>}
           {!account && (
             <TextButton onClick={() => onCreating(!creating)}>
-              {creating ? 'I already have an account' : 'Create an account'}
+              {creating ? 'I already have an account' : 'New here? Create an account'}
             </TextButton>
           )}
         </div>

@@ -76,6 +76,8 @@ export function connect(): Promise<SupabaseClient> {
     ({ createClient }) => {
       const created = createClient(SUPABASE_URL, SUPABASE_KEY, {
         auth: { storage: secureStorage, storageKey: SESSION, flowType: 'pkce' },
+        // The sync engine has its own rules for trying again.
+        db: { retry: false },
         global: { fetch: send },
       })
       created.auth.onAuthStateChange(() => void look())
