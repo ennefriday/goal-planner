@@ -1,6 +1,6 @@
-# Achieva: rules for every session
+# Goalwren: rules for every session
 
-Achieva is a personal goal and habit app for Android, Windows and iPhone (web version).
+Goalwren is a personal goal and habit app for Android, Windows and iPhone (web version).
 CLAUDE.md points here. The user's current message always wins over this file.
 
 ## Before each task
@@ -51,7 +51,7 @@ CLAUDE.md points here. The user's current message always wins over this file.
 
 | File | Holds |
 |---|---|
-| `PRODUCT.md` | What Achieva does, who it is for, what we won't build |
+| `PRODUCT.md` | What Goalwren does, who it is for, what we won't build |
 | `DESIGN.md` | Colours, type, spacing, motion, both themes |
 | `docs/DOMAIN-RULES.md` | Links, progress, streaks, dates, deletion |
 | `docs/ARCHITECTURE.md` | Folders, data flow, which service does what |

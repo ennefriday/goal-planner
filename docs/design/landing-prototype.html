@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Achieva landing page</title>
+<title>Goalwren landing page</title>
 <meta name="claude:search" content="Landing page design for a goal and habit app. The visitor finishes the sentence One day I'll, then follows that goal through a day of coloured tiles, a missed day and a full year that becomes a picture. Also: homepage, marketing site, story page.">
 <meta name="description" content="A goal and habit app where every part of your life has a colour, and each thing you do fills in today.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,7 +181,7 @@ footer{padding-block:28px 40px;color:var(--mu);font-size:16px}
 </style>
 </head>
 <body>
-<nav aria-label="Main"><div class="wrap"><a href="#one">Achieva</a><a href="#day">A day</a><a href="#miss">Missed days</a><a href="#faq">Questions</a><a href="#get">Get the app</a></div></nav>
+<nav aria-label="Main"><div class="wrap"><a href="#one">Goalwren</a><a href="#day">A day</a><a href="#miss">Missed days</a><a href="#faq">Questions</a><a href="#get">Get the app</a></div></nav>
 <main>
 <section id="one" data-a="education">
  <div id="wall" aria-hidden="true"></div>
@@ -189,7 +189,7 @@ footer{padding-block:28px 40px;color:var(--mu);font-size:16px}
   <h1><label for="wish">One day I’ll</label></h1>
   <input id="wish" maxlength="42" placeholder="run 10 km" enterkeyhint="go">
   <div class="pick" id="pick" role="group" aria-label="Examples"></div>
-  <div class="row"><button class="go">Start with today</button><p>Achieva is a goal and habit app. Every part of your life has a colour, and each thing you do fills in today.</p></div>
+  <div class="row"><button class="go">Start with today</button><p>Goalwren is a goal and habit app. Every part of your life has a colour, and each thing you do fills in today.</p></div>
  </form>
 </section>
 
@@ -206,7 +206,7 @@ footer{padding-block:28px 40px;color:var(--mu);font-size:16px}
  <div id="steps" aria-live="polite"></div>
 </div></section>
 
-<section id="day" aria-label="A day with Achieva"><div id="stage">
+<section id="day" aria-label="A day with Goalwren"><div id="stage">
  <i style="background:#121118"></i><i style="background:#fff6df"></i><i style="background:#fff"></i><i style="background:#e2f3fa"></i><i style="background:#fde6e3"></i><i style="background:#121118"></i>
  <div class="wrap two"><div><div id="clock">06:00</div><div id="beat"></div></div><div id="tiles"></div></div>
 </div></section>
@@ -243,7 +243,7 @@ footer{padding-block:28px 40px;color:var(--mu);font-size:16px}
 
 <section id="faq"><div class="wrap two"><h2>Questions</h2><div id="qa"></div></div></section>
 </main>
-<footer><div class="wrap">Achieva. Big achievements are built through intentional planning and consistent daily actions.</div></footer>
+<footer><div class="wrap">Goalwren. Big achievements are built through intentional planning and consistent daily actions.</div></footer>
 
 <script>
 {
@@ -303,7 +303,7 @@ let step=-1;const D=()=>{const p=plan(),g=esc(cap(wish)),task=own()?'One step to
  ['06:15','health','Drink water','Each colour is a part of your life. Coral is health.'],
  ['10:00',p[0],task,`This task belongs to “${g}”. Finish it and the goal moves forward.`],
  ['17:00','mental','Read 20 minutes','The bus has no signal. Tick it anyway. It syncs when you’re back online.'],
- ['18:30','health','Exercise','You forgot. Achieva asks again, up to twice, until you do it or snooze it.'],
+ ['18:30','health','Exercise','You forgot. Goalwren asks again, up to twice, until you do it or snooze it.'],
  ['21:00','spiritual','Evening check-in','How was it? Add one win and one thing to do better tomorrow. That’s today, filled in.']]};
 const tiles=()=>{$('tiles').innerHTML=D().map(([t,a,n],i)=>`<button data-a="${a}" data-i="${i}"><span>${t}${tick}</span><b>${esc(n)}</b></button>`).join('');const s=step;step=-1;show(Math.max(0,s))};
 const show=s=>{if(s===step)return;step=s;const d=D()[s];$('clock').textContent=d[0];$('beat').innerHTML=`<h3>${esc(d[2])}</h3><p>${d[3]}</p>`;
@@ -343,7 +343,7 @@ const days=()=>[...$('pic').querySelectorAll('.c')];
 /* 9 get. Replace the note with real file links at launch */
 const G={Android:[['health','Download the app file from this page.'],['education','Open it and allow the install when Android asks.'],['financial','Sign up, then add your first habit.'],'Android phones. The Play Store comes later.'],
  Windows:[['health','Download the installer from this page.'],['education','Open it and follow the steps.'],['financial','Sign in. Your goals are already there.'],'Windows computers. The same account works on your phone.'],
- iPhone:[['health','Open Achieva in Safari.'],['education','Tap Share, then Add to Home Screen.'],['financial','Open it from there and allow notifications.'],'On iPhone, reminders need the home screen app and an internet connection.']};
+ iPhone:[['health','Open Goalwren in Safari.'],['education','Tap Share, then Add to Home Screen.'],['financial','Open it from there and allow notifications.'],'On iPhone, reminders need the home screen app and an internet connection.']};
 const get=k=>{[...$('dev').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===k));$('how').innerHTML=G[k].slice(0,3).map(([a,t])=>`<li data-a="${a}">${t}</li>`).join('');$('note').textContent=G[k][3]};
 $('dev').innerHTML=Object.keys(G).map(k=>`<button>${k}</button>`).join('');$('dev').onclick=e=>{const b=e.target.closest('button');if(b)get(b.textContent)};
 get(/iPhone|iPad/.test(navigator.userAgent)?'iPhone':/Windows/.test(navigator.userAgent)?'Windows':'Android');

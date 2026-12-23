@@ -60,7 +60,7 @@ fails the build if a screen imports Dexie or Supabase.
 | Built with | Capacitor | Tauri | Vite build on Cloudflare |
 | Installed from | APK on the landing page | Installer on the landing page | Web address, add to home screen |
 | Offline | Yes | Yes | Yes, after the first visit |
-| Timed reminders | On the device, offline | On the device while Achieva runs, tray included | Push from the server, needs internet |
+| Timed reminders | On the device, offline | On the device while Goalwren runs, tray included | Push from the server, needs internet |
 | Login storage | Secure storage | Windows credential store | Browser storage |
 
 Only the web version uses a service worker.
@@ -70,7 +70,7 @@ Only the web version uses a service worker.
 - Google: Google blocks its sign-in page inside app web views. Android uses the native Google account
   picker. Windows opens the normal browser and returns to the app. Web uses the usual redirect.
 - Email and password: Supabase sends confirmation and reset emails through a Gmail account made for
-  Achieva. When there is a domain, Resend replaces it in Supabase's settings, with no app change.
+  Goalwren. When there is a domain, Resend replaces it in Supabase's settings, with no app change.
 - After the first sign-in the app opens offline. If a session expires offline, the user keeps working
   and signs in again when back online. Nothing is lost.
 

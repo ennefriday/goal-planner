@@ -1,5 +1,5 @@
 ---
-name: Achieva
+name: Goalwren
 description: A calm white page where each part of life has its own colour, and doing something fills it in.
 colors:
   bg: "#FFFFFF"
@@ -81,10 +81,9 @@ components:
   tab-bar: { backgroundColor: "{colors.bg}", height: "64px" }
 ---
 
-# Design System: Achieva
+# Design System: Goalwren
 
 Status: chosen by the user on 2026-12-23 (Mosaic). Not built yet. Values may be tuned once on a real phone.
-The name may change. The design doesn't depend on it.
 
 ## Overview
 
