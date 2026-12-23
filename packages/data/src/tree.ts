@@ -1,0 +1,144 @@
+/** Finding an item's goal and life area. Items store only their nearest parent. */
+import { type GoalMeasure, goalProgress, type Steps } from '@goalwren/domain'
+import type { Database } from './db'
+import type { Row, TableName } from './tables'
+
+export type Goal = Row<'goals'>
+export type Category = Row<'categories'>
+
+/** Whatever parent columns an item has. */
+export interface Parented {
+  goalId?: string | null
+  planId?: string | null
+  milestoneId?: string | null
+  taskId?: string | null
+  categoryId?: string | null
+}
+
+export const PARENTS = {
+  tasks: 'taskId',
+  milestones: 'milestoneId',
+  plans: 'planId',
+  goals: 'goalId',
+} as const
+
+export const live = <T extends { deletedAt: string | null }>(rows: T[]) =>
+  rows.filter((row) => !row.deletedAt)
+
+export const bySort = (
+  a: { sort: number | null; createdAt: string },
+  b: { sort: number | null; createdAt: string },
+) =>
+  (a.sort ?? Number.MAX_VALUE) - (b.sort ?? Number.MAX_VALUE) ||
+  a.createdAt.localeCompare(b.createdAt)
+
+/** The goal an item belongs to, also while that goal is in the trash. */
+export async function goalIdOf(db: Database, item: Parented): Promise<string | null> {
+  let current: Parented | undefined = item
+  while (current) {
+    if (current.goalId) return current.goalId
+    if (current.taskId) current = await db.tasks.get(current.taskId)
+    else if (current.milestoneId) current = await db.milestones.get(current.milestoneId)
+    else if (current.planId) current = await db.plans.get(current.planId)
+    else return null
+  }
+  return null
+}
+
+export interface Place {
+  /** Null for a standalone item, or while its goal is in the trash. */
+  goal: Goal | null
+  /** The life area that gives the item its colour. */
+  area: Category | null
+}
+
+/** Finds the goal and life area of many items without asking for the same rows again. */
+export async function placer(db: Database): Promise<(item: Parented) => Promise<Place>> {
+  const [goals, categories] = await Promise.all([db.goals.toArray(), db.categories.toArray()])
+  const goalById = new Map(goals.map((goal) => [goal.id, goal]))
+  const areaById = new Map(live(categories).map((category) => [category.id, category]))
+  return async (item) => {
+    const goal = goalById.get((await goalIdOf(db, item)) ?? '')
+    const area = areaById.get((goal ? goal.categoryId : item.categoryId) ?? '') ?? null
+    return { goal: goal && !goal.deletedAt ? goal : null, area }
+  }
+}
+
+/** The plans, milestones and tasks under a goal, plan or milestone, trashed ones included. */
+export async function workUnder(db: Database, table: TableName, id: string) {
+  const goals = table === 'goals' ? [id] : []
+  const plans = await db.plans.where('goalId').anyOf(goals).toArray()
+  const planIds = table === 'plans' ? [id] : idsOf(plans)
+  const milestones = [
+    ...(await db.milestones.where('goalId').anyOf(goals).toArray()),
+    ...(await db.milestones.where('planId').anyOf(planIds).toArray()),
+  ]
+  const milestoneIds = table === 'milestones' ? [id] : idsOf(milestones)
+  const tasks = [
+    ...(await db.tasks.where('goalId').anyOf(goals).toArray()),
+    ...(await db.tasks.where('planId').anyOf(planIds).toArray()),
+    ...(await db.tasks.where('milestoneId').anyOf(milestoneIds).toArray()),
+  ]
+  return { plans, milestones, tasks }
+}
+
+/** The same, with the habits under all of it. */
+export async function itemsUnder(db: Database, table: TableName, id: string) {
+  const work = await workUnder(db, table, id)
+  const own = (type: TableName, rows: { id: string }[]) => (table === type ? [id] : idsOf(rows))
+  const habits = [
+    ...(await db.habits.where('goalId').anyOf(own('goals', [])).toArray()),
+    ...(await db.habits.where('planId').anyOf(own('plans', work.plans)).toArray()),
+    ...(await db.habits.where('milestoneId').anyOf(own('milestones', work.milestones)).toArray()),
+    ...(await db.habits.where('taskId').anyOf(own('tasks', work.tasks)).toArray()),
+  ]
+  return { ...work, habits }
+}
+
+const idsOf = (rows: { id: string }[]) => rows.map((row) => row.id)
+
+/** A goal's contents as progress counts them. Tasks in trashed plans and milestones still count. */
+async function stepsOf(db: Database, goalId: string): Promise<Steps> {
+  const { plans, milestones, tasks } = await workUnder(db, 'goals', goalId)
+  const withTasks = milestones.map((milestone) => ({
+    ...milestone,
+    tasks: tasks.filter((task) => task.milestoneId === milestone.id),
+  }))
+  return {
+    plans: plans.map((plan) => ({
+      ...plan,
+      milestones: withTasks.filter((milestone) => milestone.planId === plan.id),
+      tasks: tasks.filter((task) => task.planId === plan.id),
+    })),
+    milestones: withTasks.filter((milestone) => milestone.goalId === goalId),
+    tasks: tasks.filter((task) => task.goalId === goalId),
+  }
+}
+
+/** A goal's progress now, or null for "No steps yet". */
+export async function progressOf(db: Database, goal: Goal): Promise<number | null> {
+  return goalProgress(await measureOf(db, goal))
+}
+
+async function measureOf(db: Database, goal: Goal): Promise<GoalMeasure> {
+  if (goal.progressMode === 'manual') return { mode: 'manual', percent: goal.manualProgress }
+  if (goal.progressMode === 'steps') return { mode: 'steps', ...(await stepsOf(db, goal.id)) }
+  const latest = (await updatesOf(db, goal.id))[0]
+  return {
+    mode: 'number',
+    start: goal.numberStart,
+    target: goal.numberTarget,
+    current: latest?.value ?? null,
+  }
+}
+
+/** The updates of a number goal, newest first. */
+export async function updatesOf(db: Database, goalId: string): Promise<Row<'goal_updates'>[]> {
+  const updates = await db.goal_updates
+    .where('[goalId+day]')
+    .between([goalId, ''], [goalId, '\uffff'])
+    .toArray()
+  return live(updates).sort(
+    (a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt),
+  )
+}
