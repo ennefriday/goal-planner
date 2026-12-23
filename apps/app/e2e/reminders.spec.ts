@@ -140,6 +140,34 @@ test.describe('habit reminders', () => {
     await expect.poll(async () => (await planned(page)).length).toBe(0)
   })
 
+  test('move on when the app comes back on another day, or in another time zone', async ({
+    page,
+  }) => {
+    await openSettings(page)
+    await expect(section(page).getByRole('switch')).toBeVisible()
+    await addHabit(page, { id: PRAY, name: 'Pray', time: '18:00' })
+    await page.reload()
+    const comeBack = () =>
+      page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    const last = async () => (await planned(page)).at(-1)?.extra.at.slice(5, 16)
+    await expect.poll(last).toBe('12-29T17:45')
+    await page.clock.setSystemTime(new Date('2026-12-24T11:00:00Z'))
+    await comeBack()
+    await expect.poll(last).toBe('12-30T17:45')
+
+    // The browser can't change its zone while a page is open, so the page is told another one.
+    await page.evaluate(() => {
+      const Real = Intl.DateTimeFormat
+      // Not an arrow function, as some code calls it with `new`.
+      function Moved(locale?: string, options?: Intl.DateTimeFormatOptions) {
+        return new Real(locale, { timeZone: 'America/New_York', ...options })
+      }
+      Object.assign(Intl, { DateTimeFormat: Moved })
+    })
+    await comeBack()
+    await expect.poll(() => next(page, 1)).toEqual(['12-24T23:00'])
+  })
+
   test('Done on a notification opens the closed app and ticks the right day, once', async ({
     page,
   }) => {
