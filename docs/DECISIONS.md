@@ -58,6 +58,7 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 50 | Badges are given only once a device has all the data. | A half-loaded device could give wrong ones | Our call |
 | 51 | Done tiles stay in place on Today. | A list that jumps while you tap causes wrong taps | Our call |
 | 52 | Emails contain a code to type, not a link. | A link can open in the wrong browser or be used up by an email scanner. A code works the same on Android, Windows and iPhone | Our call |
+| 53 | Finished, fully tested work is merged into `main`, and only `main` updates the Supabase database. | Half-done work never reaches the real database | User |
 
 ## To recheck before release
 
