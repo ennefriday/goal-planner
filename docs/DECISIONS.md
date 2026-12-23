@@ -30,6 +30,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 22 | Root holds AGENTS, PRODUCT, DESIGN and README. The rest are in `docs/`. | Tools look for those four at the root | Our call |
 | 23 | The Android signing key is made in Phase 0, not at release. | Google sign-in and app updates depend on it from the first test APK | Our call |
 | 24 | The app writes to the server only through `apply_changes`. | Every change is numbered, so no device misses one | Our call |
+| 25 | The look is Mosaic: one colour per life area, and tiles fill in when done. | The user's choice from eight looks | Asked |
+| 26 | Ten area colours, tested for contrast and red-green colour blindness. Icons and names always go with them. | The default categories need ten colours that stay easy to tell apart | Our call |
+| 27 | Red is never used for errors. | Coral already means Health | Our call |
+| 28 | The name Achieva is under review. The package name (11) waits until the name is settled. | Similar goal apps exist, and the package name is permanent | Asked |
 
 ## To recheck before release
 
