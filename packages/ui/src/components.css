@@ -40,6 +40,11 @@
   }
 }
 
+/* Edge and the Windows app add their own button for showing a password. Ours works everywhere. */
+.password::-ms-reveal {
+  display: none;
+}
+
 /* The top and bottom of a sheet stay in view, unless the screen is too short to spare the room. */
 @utility sheet-edge {
   z-index: 2;

@@ -1,24 +1,61 @@
-import { type Data, openData } from '@goalwren/data'
-import { DataProvider } from '@goalwren/data/react'
-import { ErrorState, Loading } from '@goalwren/ui/components'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type Data, keepOnDevice, openData, type Sync, supabaseTransport } from '@goalwren/data'
+import { DataProvider, useLive, useSyncStatus } from '@goalwren/data/react'
+import {
+  type Account,
+  authState,
+  connect,
+  signOut as forgetAccount,
+  onAuthState,
+} from '@goalwren/platform/auth'
+import { ErrorState, Loading, toast } from '@goalwren/ui/components'
+import { useNavigate } from '@tanstack/react-router'
+import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { SignIn } from '../sign-in/sign-in'
+import { type Session, SessionContext } from './context'
+import { GettingReady } from './getting-ready'
 
-/** Until login is connected, everything is kept on this device under this one account. */
-const LOCAL_ACCOUNT = '00000000-0000-4000-8000-000000000001'
-
-/** Opens the user's data, and gives it to every screen inside. */
+/** Shows the sign-in screens, or opens the user's data and gives it to every screen inside. */
 export function SignedIn({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<Data>()
+  const { account, checking, problem } = useSyncExternalStore(onAuthState, authState)
+  if (checking) return <Opening />
+  if (!account) return <SignIn problem={problem} />
+  return (
+    <OpenAccount key={account.id} account={account}>
+      {children}
+    </OpenAccount>
+  )
+}
+
+const Opening = () => (
+  <main>
+    <Loading label="Opening">{null}</Loading>
+  </main>
+)
+
+/** Opens the data on this device at once, and syncs behind it. No network is needed to get in. */
+function OpenAccount({ account, children }: { account: Account; children: ReactNode }) {
+  const [opened, setOpened] = useState<{ data: Data; sync: Sync }>()
   const [failed, setFailed] = useState(false)
+  const [signedOutElsewhere, setSignedOutElsewhere] = useState(false)
 
   useEffect(() => {
     let left = false
-    let opened: Data | undefined
-    openData(LOCAL_ACCOUNT).then(
-      (result) => {
-        opened = result
-        if (left) result.close()
-        else setData(result)
+    let close = () => {}
+    openData(account.id).then(
+      (data) => {
+        if (left) return data.close()
+        const sync = data.startSync(supabaseTransport(connect, account.id))
+        close = () => {
+          sync.stop()
+          data.close()
+        }
+        data.onLost((how) => {
+          sync.stop()
+          if (how === 'deleted') setSignedOutElsewhere(true)
+          // A newer version is open in another tab. Reloading brings it here too.
+          else location.reload()
+        })
+        setOpened({ data, sync })
       },
       (error) => {
         console.error(error)
@@ -27,21 +64,102 @@ export function SignedIn({ children }: { children: ReactNode }) {
     )
     return () => {
       left = true
-      opened?.close()
+      close()
     }
-  }, [])
+  }, [account.id])
 
+  if (signedOutElsewhere) {
+    return <Stopped title="You signed out in another tab">Reload to sign in again.</Stopped>
+  }
   if (failed) {
     return (
-      <ErrorState
-        title="Your data couldn’t open"
-        onRetry={() => location.reload()}
-        retryLabel="Reload"
-      >
+      <Stopped title="Your data couldn’t open">
         Nothing is lost. Reloading usually fixes it.
-      </ErrorState>
+      </Stopped>
     )
   }
-  if (!data) return <Loading label="Opening">{null}</Loading>
-  return <DataProvider value={data}>{children}</DataProvider>
+  if (!opened) return <Opening />
+  return (
+    <Running account={account} {...opened}>
+      {children}
+    </Running>
+  )
+}
+
+const Stopped = ({ title, children }: { title: string; children: ReactNode }) => (
+  <main className="mx-auto max-w-md px-4 pt-[max(2.5rem,env(safe-area-inset-top))]">
+    <ErrorState title={title} onRetry={() => location.reload()} retryLabel="Reload">
+      {children}
+    </ErrorState>
+  </main>
+)
+
+type RunningProps = { account: Account; data: Data; sync: Sync; children: ReactNode }
+
+function Running({ account, data, sync, children }: RunningProps) {
+  const auth = useSyncExternalStore(onAuthState, authState)
+  const { phase } = useSyncStatus(sync)
+  const navigate = useNavigate()
+  const [again, setAgain] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const ended = auth.ended || phase === 'signed_out'
+
+  const session = useMemo<Session>(
+    () => ({
+      account,
+      sync,
+      ended,
+      signInAgain: () => setAgain(true),
+      signOut: async (options) => {
+        // The screens go first, because they read from what is about to be cleared.
+        setLeaving(true)
+        try {
+          const { signedOut } = await sync.signOut(options)
+          if (signedOut) {
+            await navigate({ to: '/', replace: true })
+            return await forgetAccount()
+          }
+          toast('Something was changed just now and isn’t saved yet.')
+        } catch (error) {
+          console.error('Sign-out', error)
+          toast('Couldn’t sign out. Try again.')
+        }
+        setLeaving(false)
+      },
+    }),
+    [account, sync, ended, navigate],
+  )
+
+  if (leaving) return <Opening />
+  if (again) {
+    return (
+      <SignIn
+        again={{
+          account,
+          onBack: () => setAgain(false),
+          onDone: () => {
+            setAgain(false)
+            void sync.now()
+          },
+        }}
+      />
+    )
+  }
+  return (
+    <DataProvider value={data}>
+      <SessionContext value={session}>
+        <WhenReady>{children}</WhenReady>
+      </SessionContext>
+    </DataProvider>
+  )
+}
+
+/** On a new device the screens wait until Today can be shown. After that they never wait again. */
+function WhenReady({ children }: { children: ReactNode }) {
+  const { value: ready } = useLive((data) => data.todayReady(), [])
+  useEffect(() => {
+    if (ready) keepOnDevice().catch((error) => console.warn('Storage', error))
+  }, [ready])
+  if (ready === undefined) return <Opening />
+  return ready ? children : <GettingReady />
 }

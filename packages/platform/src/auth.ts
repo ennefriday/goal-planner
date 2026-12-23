@@ -263,6 +263,9 @@ export async function leaveReset(): Promise<void> {
 /** Windows needs its own way back from the browser, which comes later. */
 export const googleAvailable = (): boolean => GOOGLE_CLIENT_ID !== '' && platform() !== 'windows'
 
+/** Google accounts exist, but this platform can't sign in with one. Setting a password helps. */
+export const googleElsewhere = (): boolean => GOOGLE_CLIENT_ID !== '' && !googleAvailable()
+
 function comesFromGoogle(): boolean {
   if (platform() !== 'web' || GOOGLE_CLIENT_ID === '') return false
   const params = new URLSearchParams(`${location.search}&${location.hash.slice(1)}`)

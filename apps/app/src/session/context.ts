@@ -1,0 +1,22 @@
+import type { Sync } from '@goalwren/data'
+import type { Account } from '@goalwren/platform/auth'
+import { createContext, useContext } from 'react'
+
+export interface Session {
+  account: Account
+  sync: Sync
+  /** This device can't sync until the user signs in again. */
+  ended: boolean
+  /** Opens the sign-in screen for this account. Its things stay open behind it. */
+  signInAgain: () => void
+  /** Clears this device. Unless `discard` is set, it does so only when everything has been sent. */
+  signOut: (options?: { discard?: boolean }) => Promise<void>
+}
+
+export const SessionContext = createContext<Session | null>(null)
+
+export function useSession(): Session {
+  const session = useContext(SessionContext)
+  if (!session) throw new Error('useSession needs SignedIn above it')
+  return session
+}
