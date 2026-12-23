@@ -1,0 +1,47 @@
+import type { Incoming } from '../incoming'
+import type { ChangeResult, Failure } from '../outbox'
+import type { TableName } from '../tables'
+import type { Change, WireRow } from '../wire'
+
+export type ApplyAnswer =
+  | { ok: true; server_time: string; results: ChangeResult[] }
+  | { ok: false; server_time: string; failed: Failure[] }
+
+export interface PullAnswer {
+  rows: Incoming[]
+  rev: number
+  more: boolean
+  reset: boolean
+  server_time: string
+}
+
+/** How the sync engine reaches the server. The formats are in supabase/README.md. */
+export interface Transport {
+  apply(changes: Change[]): Promise<ApplyAnswer>
+  pull(since: number, max: number): Promise<PullAnswer>
+  /** The user's latest change number, or 0 for an account that has never synced. */
+  latestRev(): Promise<number>
+  /** A table's current rows, or for tables with a `day` those from a day on. */
+  read(table: TableName, fromDay?: string): Promise<WireRow[]>
+  /** Calls back when another device may have sent something. Returns a function that stops. */
+  onRemoteChange(callback: (rev?: number) => void): () => void
+}
+
+/**
+ * Why a call failed:
+ * - `failed`       no connection, or a problem at the server. Trying again later can help
+ * - `refused`      the server can't read something in the batch
+ * - `signed_out`   the user has to sign in again
+ * - `account_gone` the account was deleted
+ */
+export type TransportProblem = 'failed' | 'refused' | 'signed_out' | 'account_gone'
+
+export class TransportError extends Error {
+  override name = 'TransportError'
+  constructor(
+    readonly problem: TransportProblem,
+    message: string,
+  ) {
+    super(message)
+  }
+}
