@@ -32,6 +32,9 @@ importers:
       '@capacitor/core':
         specifier: 9.2.1
         version: 9.2.1
+      '@capacitor/local-notifications':
+        specifier: 9.0.1
+        version: 9.0.1(@capacitor/core@9.2.1)
       '@fontsource-variable/urbanist':
         specifier: 5.3.1
         version: 5.3.1
@@ -96,6 +99,9 @@ importers:
       '@capacitor/core':
         specifier: 9.2.1
         version: 9.2.1
+      '@capacitor/local-notifications':
+        specifier: 9.0.1
+        version: 9.0.1(@capacitor/core@9.2.1)
 
   packages/ui: {}
 
@@ -245,6 +251,11 @@ packages:
 
   '@capacitor/core@9.2.1':
     resolution: {integrity: sha512-yckk7ImcP0zO3Ic9bK1SMx32YN8l86Hkfd69a5jBYtwPjfjjsEWrk37vukJLw/15jrUyKkbSvEZ5IHxbXPO8+w==}
+
+  '@capacitor/local-notifications@9.0.1':
+    resolution: {integrity: sha512-21n+SrtB7Oh19QYFgmQg3fIYhBlCqYyav2HnCNxqdpovIv4JYxAeEQK+OrXOXLLbcXuo8g2bFeZvxsAqFaY+5A==}
+    peerDependencies:
+      '@capacitor/core': '>=9.0.0'
 
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
@@ -1703,6 +1714,10 @@ snapshots:
   '@capacitor/core@9.2.1':
     dependencies:
       tslib: 2.9.1
+
+  '@capacitor/local-notifications@9.0.1(@capacitor/core@9.2.1)':
+    dependencies:
+      '@capacitor/core': 9.2.1
 
   '@date-fns/tz@1.5.0': {}
 

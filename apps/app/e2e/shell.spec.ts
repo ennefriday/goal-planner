@@ -74,3 +74,10 @@ test('nothing is wider than a small phone', async ({ page, isMobile }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   }
 })
+
+test('reminders are not offered in a browser', async ({ page }) => {
+  await page.goto('/settings')
+  await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Reminders' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Send a test reminder' })).toHaveCount(0)
+})
