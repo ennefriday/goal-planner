@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayOf, daysBetween } from './day'
+import { addDays, dayOf, daysBetween, monthOf, weekdayOf, weekOf } from './day'
 
 const at = (iso: string) => new Date(iso)
 
@@ -42,5 +42,29 @@ describe('day arithmetic', () => {
   it('counts days between two dates, across clock changes', () => {
     expect(daysBetween('2026-03-01', '2026-03-31')).toBe(30)
     expect(daysBetween('2026-12-24', '2026-12-23')).toBe(-1)
+  })
+})
+
+describe('weeks and months', () => {
+  it('knows the weekday, with Sunday as 0', () => {
+    expect(weekdayOf('2026-12-20')).toBe(0)
+    expect(weekdayOf('2026-12-23')).toBe(3)
+    expect(weekdayOf('2028-02-29')).toBe(2)
+  })
+
+  it('finds the week around a day, from either first day', () => {
+    expect(weekOf('2026-12-20', 'monday')).toEqual({ start: '2026-12-14', end: '2026-12-20' })
+    expect(weekOf('2026-12-20', 'sunday')).toEqual({ start: '2026-12-20', end: '2026-12-26' })
+    expect(weekOf('2026-12-21', 'monday')).toEqual({ start: '2026-12-21', end: '2026-12-27' })
+  })
+
+  it('keeps a week whole across a new year', () => {
+    expect(weekOf('2027-01-01', 'monday')).toEqual({ start: '2026-12-28', end: '2027-01-03' })
+  })
+
+  it('finds the month around a day', () => {
+    expect(monthOf('2026-12-31')).toEqual({ start: '2026-12-01', end: '2026-12-31' })
+    expect(monthOf('2026-02-10')).toEqual({ start: '2026-02-01', end: '2026-02-28' })
+    expect(monthOf('2028-02-10')).toEqual({ start: '2028-02-01', end: '2028-02-29' })
   })
 })
