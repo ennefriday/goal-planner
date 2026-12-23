@@ -1,6 +1,7 @@
+import { EmptyState, iconButtonClass } from '@goalwren/ui/components'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Settings } from 'lucide-react'
-import { Empty, Screen } from '../shell/screen'
+import { Screen } from '../shell/screen'
 
 export const Route = createFileRoute('/')({ component: Today })
 
@@ -12,13 +13,13 @@ function Today() {
         <Link
           to="/settings"
           aria-label="Settings"
-          className="-mr-2.5 grid size-11 place-items-center rounded-md desk:hidden"
+          className={`${iconButtonClass} -mr-2.5 desk:hidden`}
         >
           <Settings aria-hidden size={24} strokeWidth={2} />
         </Link>
       }
     >
-      <Empty>Your habits and tasks for today will be here.</Empty>
+      <EmptyState>Your habits and tasks for today will be here.</EmptyState>
     </Screen>
   )
 }

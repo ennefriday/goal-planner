@@ -5,13 +5,17 @@ import {
   reminderAccess,
   remindersSupported,
 } from '@goalwren/platform/reminders'
+import { Button, SegmentedControl } from '@goalwren/ui/components'
 import { BellOff, BellRing, Check, Clock, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { sendTest, type TestReminder, useTestLog } from './test-log'
 
-const MINUTES = [1, 5, 30]
-const QUIET = 'h-13 w-full rounded-md bg-surface px-6 font-bold text-ink'
-const PRIMARY = 'h-13 w-full rounded-md bg-primary px-6 font-bold text-on-primary'
+const MINUTES = [
+  { value: '1', label: '1 min' },
+  { value: '5', label: '5 min' },
+  { value: '30', label: '30 min' },
+] as const
+type Minutes = (typeof MINUTES)[number]['value']
 
 const time = (at: Date | string) =>
   new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -35,7 +39,7 @@ export function RemindersSection() {
 function Reminders() {
   const [access, setAccess] = useState<ReminderAccess>()
   const [problem, setProblem] = useState('')
-  const [minutes, setMinutes] = useState(1)
+  const [minutes, setMinutes] = useState<Minutes>('1')
   const [sentId, setSentId] = useState('')
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -69,7 +73,7 @@ function Reminders() {
   async function send() {
     setBusy(true)
     setSentId('')
-    const result = await sendTest(minutes, time)
+    const result = await sendTest(Number(minutes), time)
     setBusy(false)
     setNow(Date.now())
     if (result.ok) {
@@ -124,52 +128,33 @@ function Reminders() {
         </p>
       )}
       {problem && !access && (
-        <button type="button" className={QUIET} onClick={() => run(reminderAccess)}>
+        <Button variant="quiet" onClick={() => run(reminderAccess)}>
           Try again
-        </button>
+        </Button>
       )}
 
       {access?.notifications === 'ask' && (
-        <button type="button" className={PRIMARY} onClick={() => run(askForReminders)}>
+        <Button wide onClick={() => run(askForReminders)}>
           Allow notifications
-        </button>
+        </Button>
       )}
       {on && !access.exact && (
-        <button type="button" className={QUIET} onClick={() => run(openExactAlarmSettings)}>
+        <Button variant="quiet" wide onClick={() => run(openExactAlarmSettings)}>
           Allow exact time
-        </button>
+        </Button>
       )}
 
       {on && (
         <>
-          <fieldset>
-            <legend className="pb-2 font-semibold text-label text-muted">Test in</legend>
-            <div className="flex gap-1 rounded-md bg-surface p-1">
-              {MINUTES.map((option) => (
-                <label
-                  key={option}
-                  className="flex h-11 flex-1 cursor-pointer items-center justify-center rounded-sm font-semibold has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-3 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
-                >
-                  <input
-                    type="radio"
-                    name="test-minutes"
-                    checked={minutes === option}
-                    onChange={() => setMinutes(option)}
-                    className="sr-only"
-                  />
-                  {option} min
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <button
-            type="button"
-            className={`${PRIMARY} disabled:opacity-60`}
-            disabled={busy}
-            onClick={send}
-          >
+          <SegmentedControl
+            label="Test in"
+            options={MINUTES}
+            value={minutes}
+            onChange={setMinutes}
+          />
+          <Button wide loading={busy} onClick={send}>
             Send a test reminder
-          </button>
+          </Button>
           <p aria-live="polite" className="font-semibold empty:hidden">
             {sent &&
               `Arrives ${sent.exact ? 'at' : 'around'} ${time(sent.at)}. Close the app to test it.`}

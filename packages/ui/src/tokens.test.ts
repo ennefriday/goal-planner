@@ -55,6 +55,20 @@ describe('tokens match DESIGN.md', () => {
   })
 })
 
+describe('control outlines can be seen (3:1 or better)', () => {
+  const dark = block(DARK)
+  const grounds: [string, Record<string, string | undefined>][] = [
+    ['light', block(':root')],
+    ['dark', dark],
+    ['dark sheet', { ...dark, ...block(`${DARK} [data-raised]`) }],
+  ]
+  it.each(grounds)('%s', (_, t) => {
+    expect(contrast(t.control, t.bg)).toBeGreaterThanOrEqual(3)
+    expect(contrast(t.control, t.surface)).toBeGreaterThanOrEqual(3)
+    expect(contrast(t.muted, t.surface)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
 describe('text is readable (4.5:1 or better)', () => {
   it.each([':root', DARK])('page text in %s', (theme) => {
     const t = block(theme)

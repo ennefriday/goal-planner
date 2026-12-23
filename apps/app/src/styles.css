@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@goalwren/ui/tokens.css";
+@import "@goalwren/ui/components.css";
 @import "@fontsource-variable/urbanist";
 
 @layer base {
@@ -13,6 +14,12 @@
 
   body {
     min-height: 100dvh;
+    /* Messages sit above the tabs on a phone. */
+    --toast-bottom: 5rem;
+
+    @variant desk {
+      --toast-bottom: 1.5rem;
+    }
   }
 
   :focus-visible {
@@ -32,7 +39,7 @@
 
 /* Screens slide in slightly and fade. Movement and fading only. */
 .screen {
-  animation: screen-in 200ms var(--ease-out);
+  animation: screen-in var(--time-screen) var(--ease-out);
 }
 
 @keyframes screen-in {

@@ -81,3 +81,8 @@ test('reminders are not offered in a browser', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Reminders' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Send a test reminder' })).toHaveCount(0)
 })
+
+test('the component gallery is not in the built app', async ({ page }) => {
+  await page.goto('/dev/components')
+  await expect(page.getByRole('heading', { level: 1, name: 'Not found' })).toBeVisible()
+})
