@@ -17,7 +17,7 @@ Phase 0: foundation.
 | Android project and test APK | Built by GitHub, waiting for a try on a real phone |
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | The user says it worked on their phone. Model and Android version not noted yet |
 | Base components: buttons, tiles, rows, fields, sheets, toasts and more | Done. See them at `/dev/components` while developing |
-| Database, access rules and sync functions (from Phase 1) | Done on plain Postgres. Not yet on a real Supabase project |
+| Database, access rules and sync functions (from Phase 1) | Installed on the real Supabase project on 2026-12-23, through `main`. Not yet used by a signed-in user there |
 | Storage on the device and sync engine (from Phase 1) | Done, tested against the real database code |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Being built. The user said to continue on 2026-12-23 |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
@@ -37,7 +37,6 @@ Phase 0: foundation.
 | Needed | For |
 |---|---|
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
-| Supabase: the user clears the old tables from the project, then connects `main` to it | Phase 1 |
 | Google Cloud project for sign-in | Phase 0 test |
 | Two safe places to keep the Android signing key | Phase 0 |
 | New Gmail account for Goalwren, with 2-step verification and an app password | Phase 1 |
