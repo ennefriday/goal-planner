@@ -20,6 +20,7 @@ Phase 0: foundation.
 | Database, access rules and sync functions (from Phase 1) | Done on plain Postgres. Not yet on a real Supabase project |
 | Storage on the device and sync engine (from Phase 1) | Done, tested against the real database code |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Being built. The user said to continue on 2026-12-23 |
+| Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
@@ -60,5 +61,9 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Known bugs
 
-None known. Limits to solve in Phase 2: a reminder due while the phone is off is lost, and Android may
-delay reminders set within minutes of each other when the phone is asleep.
+None known. Reminder limits, explained in `NOTIFICATIONS.md`:
+
+- A reminder due while the phone is off is lost.
+- On Android 11 and older, reminders set for the same time can arrive about nine minutes apart when the phone is asleep.
+- A habit ticked on another device can still remind until Goalwren is opened on the phone.
+- Reminders stop after seven days without opening the app.
