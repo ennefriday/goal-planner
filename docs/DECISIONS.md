@@ -54,6 +54,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 46 | Radix Dialog sits under the pop-up sheets. Everything else uses the browser's own buttons and inputs. | Keyboard and screen-reader behaviour of dialogs is hard to get right. The rest needs no library, which keeps the app small | Our call |
 | 47 | Extra design tokens: an outline colour for inputs, a dimmer behind sheets, lighter sheets in the dark theme. | The first design didn't cover them, and inputs need a visible edge | Our call |
 | 48 | Tapping a paused habit offers to resume it. | A button that does nothing would confuse people | Our call |
+| 49 | Reopening an ended habit counts the gap as paused. | Coming back should not start with a broken streak | Our call |
+| 50 | Badges are given only once a device has all the data. | A half-loaded device could give wrong ones | Our call |
+| 51 | Done tiles stay in place on Today. | A list that jumps while you tap causes wrong taps | Our call |
 
 ## To recheck before release
 

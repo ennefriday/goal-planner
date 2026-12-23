@@ -55,7 +55,8 @@ pnpm --filter @goalwren/app run desktop:build    # makes the installer
 | Folder | Holds |
 |---|---|
 | `apps/app` | The app: screens, routes, Android and Windows projects |
-| `packages/domain` | Pure logic, such as dates |
+| `packages/data` | Storage on the device and sync |
+| `packages/domain` | Pure logic: dates, streaks, progress |
 | `packages/platform` | One file for each device feature |
 | `packages/ui` | Design tokens and life areas |
 | `supabase` | Database, access rules and their tests (`supabase/tests/run.sh`) |
