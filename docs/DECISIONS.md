@@ -45,6 +45,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 37 | Snooze is 10 minutes. | Long enough to finish something, short enough to remember | Our call |
 | 38 | Done and Snooze on a notification open the app, for now. | The reminder plugin can't do it in the background. Decide after the phone test whether to write our own Android code for it | Our call |
 | 39 | The Windows app can open only its own files, and has no access to files or commands on the computer. | The least access that works. Each new need is added on purpose | Our call |
+| 40 | Pausing can't rescue a week or month that was already lost. | Paused days count as "could have been done", so pausing at 0 of 3 on the last day still breaks the streak | Our call |
+| 41 | A completed milestone is 100%, even with unfinished tasks. | The user said it's done | Our call |
+| 42 | Only goals and habits can be archived. | Smaller items already have Cancelled. One idea, not two | Our call |
 
 ## To recheck before release
 
