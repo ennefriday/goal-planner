@@ -78,12 +78,7 @@ export function connect(): Promise<SupabaseClient> {
         auth: { storage: secureStorage, storageKey: SESSION, flowType: 'pkce' },
         global: { fetch: send },
       })
-      created.auth.onAuthStateChange((event, session) => {
-        // A reset code signs in before the new password is saved. `finishReset` decides when that is done.
-        if (event === 'PASSWORD_RECOVERY' || proven) return
-        if (session) adopt(session)
-        else void look()
-      })
+      created.auth.onAuthStateChange(() => void look())
       return created
     },
     (error) => {
@@ -115,6 +110,19 @@ async function send(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
   return fetch(input, { ...limited, headers })
 }
 
+/**
+ * After anything happened to the session, here or in another tab: is there still one? It is read from where it
+ * is kept, because the news may be old. A session that could only not be renewed right now is still there.
+ */
+async function look(): Promise<void> {
+  const session = await secureStorage.getItem(SESSION)
+  // A reset code brings a session before the new password is saved. `finishReset` decides when that is done.
+  if (proven) return
+  const account = readAccount()
+  const ended = account !== null && session === null
+  if (ended !== state.ended) show({ account, ended })
+}
+
 /** Takes a session as this device's. False when it is someone else's: things of two people never mix. */
 function adopt({ user }: Session): boolean {
   const known = readAccount()
@@ -133,13 +141,6 @@ function adopt({ user }: Session): boolean {
     show({ account, ended: false, problem: null })
   }
   return true
-}
-
-/** No session came. Is there really none, or could it only not be renewed right now? */
-async function look() {
-  const account = readAccount()
-  const ended = account !== null && (await secureStorage.getItem(SESSION)) === null
-  show({ account, ended })
 }
 
 /** Call it once, when the app starts. */
