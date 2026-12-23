@@ -60,8 +60,9 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/ROADMAP.md` | Phases, each with a clear "done" |
 | `docs/PROGRESS.md` | Finished, next, waiting on the user, known bugs |
 | `docs/DECISIONS.md` | What we chose and why |
+| `docs/LANDING.md` | Landing page story, words, download flow |
 
-Written when their part starts: SCREENS, ONBOARDING, NOTIFICATIONS, ANALYTICS, LANDING, TESTING,
+Written when their part starts: SCREENS, ONBOARDING, NOTIFICATIONS, ANALYTICS, TESTING,
 SECURITY, RELEASE, MIGRATION-EXPO (all in `docs/`), and README.
 
 ## Skills

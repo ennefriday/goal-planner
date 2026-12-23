@@ -11,7 +11,8 @@ Planning is approved. No app code has been written yet.
 - First round of questions answered (see `DECISIONS.md`).
 - Approved by the user on 2026-12-23: AGENTS, PRODUCT, DESIGN, DOMAIN-RULES, ARCHITECTURE, DATABASE, SYNC, ROADMAP.
 - Look chosen: Mosaic.
-- Humanizer skill added.
+- Humanizer and taste design skills added.
+- Landing page designed as a working prototype, waiting for approval. See `LANDING.md`.
 
 ## Next
 
