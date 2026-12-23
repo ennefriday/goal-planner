@@ -148,6 +148,22 @@ describe('trash', () => {
     expect(await data.trash.list()).toMatchObject([{ name: 'Early', daysLeft: 29 }])
   })
 
+  it('a list on screen follows what is deleted and restored', async () => {
+    const { data } = world
+    await data.goals.trash(await data.goals.create({ title: 'Goal' }))
+    const task = await data.tasks.create({ title: 'Task' })
+    const seen: string[][] = []
+    const watching = data
+      .watch(() => data.trash.list())
+      .subscribe({ next: (items) => seen.push(items.map(({ name }) => name)) })
+    await expect.poll(() => seen.at(-1)).toEqual(['Goal'])
+    await data.tasks.trash(task)
+    await expect.poll(() => seen.at(-1)?.toSorted()).toEqual(['Goal', 'Task'])
+    await data.trash.restore('tasks', task)
+    await expect.poll(() => seen.at(-1)).toEqual(['Goal'])
+    watching.unsubscribe()
+  })
+
   it('counts the days until an item is gone for good', async () => {
     const { data, clock } = world
     await data.tasks.trash(await data.tasks.create({ title: 'Task' }))
