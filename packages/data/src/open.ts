@@ -11,6 +11,7 @@ import { journal } from './features/journal'
 import { milestones } from './features/milestones'
 import { plans } from './features/plans'
 import { notificationSettings, profile } from './features/profile'
+import { reminderFacts } from './features/reminders'
 import { routines } from './features/routines'
 import { tasks } from './features/tasks'
 import { dayPlan } from './features/today'
@@ -57,6 +58,8 @@ export function dataOf(store: Store) {
     today: (): Promise<Day> => store.today(),
     /** Everything that is planned for a day. */
     day: (day: Day) => dayPlan(store, day),
+    /** Everything `planReminders` needs. */
+    reminders: () => reminderFacts(store),
     goals: goals(store),
     plans: plans(store),
     milestones: milestones(store),

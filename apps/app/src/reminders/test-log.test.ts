@@ -4,7 +4,6 @@ import { recordAction, sendTest, useTestLog } from './test-log'
 const scheduleReminder = vi.hoisted(() => vi.fn())
 vi.mock('@goalwren/platform/reminders', () => ({
   scheduleReminder,
-  onReminderAction: vi.fn(),
   SNOOZE_MINUTES: 10,
 }))
 
@@ -12,8 +11,8 @@ const tests = () => useTestLog.getState().tests
 const tap = (action: 'done' | 'snooze' | 'open', at = tests()[0]?.at ?? '') =>
   recordAction({
     action,
-    id: tests()[0]?.id ?? '',
-    itemId: 'test',
+    id: tests()[0]?.id ?? 0,
+    slot: null,
     title: 'Test reminder',
     body: '',
     at: new Date(at),
