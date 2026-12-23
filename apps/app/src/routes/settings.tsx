@@ -1,4 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { RemindersSection } from '../reminders/section'
 import { Screen } from '../shell/screen'
 import { THEMES, useTheme } from '../theme'
 
@@ -31,6 +32,7 @@ function SettingsScreen() {
           ))}
         </div>
       </fieldset>
+      <RemindersSection />
     </Screen>
   )
 }
