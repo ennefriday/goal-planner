@@ -8,7 +8,9 @@
     "preview": "vite preview",
     "types": "tsc -p .",
     "e2e": "playwright test",
-    "android": "vite build && cap sync android"
+    "android": "vite build && cap sync android",
+    "desktop": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",
@@ -27,6 +29,7 @@
     "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-plugin": "1.170.3",
+    "@tauri-apps/cli": "2.13.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",

@@ -36,11 +36,25 @@ pnpm --filter @goalwren/app run android
 cd apps/app/android && ./gradlew assembleDebug
 ```
 
+## Windows
+
+GitHub builds a test installer when the app changes: open the latest run under **Actions**, then
+download `goalwren-dev-windows`. It installs "Goalwren Dev" for your user only, with no admin prompt.
+The installer is not signed yet, so Windows may warn you: choose **More info**, then **Run anyway**.
+
+To build it yourself on Windows, install [Rust](https://rustup.rs) and the
+[C++ build tools](https://v2.tauri.app/start/prerequisites/#windows), then run:
+
+```bash
+pnpm --filter @goalwren/app run desktop          # opens the app, reloads as you edit
+pnpm --filter @goalwren/app run desktop:build    # makes the installer
+```
+
 ## Where things are
 
 | Folder | Holds |
 |---|---|
-| `apps/app` | The app: screens, routes, Android project |
+| `apps/app` | The app: screens, routes, Android and Windows projects |
 | `packages/domain` | Pure logic, such as dates |
 | `packages/platform` | One file for each device feature |
 | `packages/ui` | Design tokens and life areas |

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The app window may not call anything on the computer yet.",
+  "windows": ["main"],
+  "permissions": []
+}
