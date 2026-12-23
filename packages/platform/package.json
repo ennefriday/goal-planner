@@ -3,12 +3,14 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./reminders": "./src/reminders.ts",
     "./system-bars": "./src/system-bars.ts"
   },
   "scripts": {
     "types": "tsc -p ."
   },
   "dependencies": {
-    "@capacitor/core": "9.2.1"
+    "@capacitor/core": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1"
   }
 }
