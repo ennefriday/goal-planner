@@ -1,3 +1,4 @@
+import { buttonClass, EmptyState, ErrorState, Toaster } from '@goalwren/ui/components'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 import { Nav } from '../shell/nav'
 import { Screen } from '../shell/screen'
@@ -15,6 +16,7 @@ function Root() {
         <Outlet />
       </main>
       <Nav />
+      <Toaster />
     </>
   )
 }
@@ -22,13 +24,15 @@ function Root() {
 function NotFound() {
   return (
     <Screen title="Not found">
-      <p className="pb-6 text-muted">This screen doesn’t exist.</p>
-      <Link
-        to="/"
-        className="inline-flex h-13 items-center rounded-md bg-primary px-6 font-bold text-on-primary"
+      <EmptyState
+        action={
+          <Link to="/" className={buttonClass()}>
+            Go to Today
+          </Link>
+        }
       >
-        Go to Today
-      </Link>
+        This screen doesn’t exist.
+      </EmptyState>
     </Screen>
   )
 }
@@ -36,14 +40,13 @@ function NotFound() {
 function Failed() {
   return (
     <Screen title="Something broke">
-      <p className="pb-6 text-muted">This screen couldn’t open. Reloading usually fixes it.</p>
-      <button
-        type="button"
-        onClick={() => location.reload()}
-        className="h-13 rounded-md bg-primary px-6 font-bold text-on-primary"
+      <ErrorState
+        title="This screen couldn’t open"
+        onRetry={() => location.reload()}
+        retryLabel="Reload"
       >
-        Reload
-      </button>
+        Reloading usually fixes it.
+      </ErrorState>
     </Screen>
   )
 }
