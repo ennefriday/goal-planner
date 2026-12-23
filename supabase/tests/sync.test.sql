@@ -125,7 +125,7 @@ select is(tests.push_code(tests.change('tasks', 'moved', jsonb_build_object('goa
   'two_parents', 'Two parents in one change are refused');
 
 -- Fields that depend on another: ended_on with status, anchor_on with type
-select is(tests.push_code(tests.change('habits', 'h2', '{"name": "Read", "status": "ended"}')), 'missing_field',
+select is(tests.push_code(tests.change('habits', 'h2', '{"name": "Read", "status": "ended"}')), 'missing_field ended_on',
   'An ended habit needs its end date');
 select tests.push(tests.change('habits', 'h2', '{"name": "Read"}', '1 day'));
 select tests.push(tests.change('habits', 'h2', '{"status": "ended", "ended_on": "2026-12-22"}', '20 minutes'));
@@ -136,7 +136,7 @@ select is(tests.push_code(tests.change('habits', 'h2', '{"status": "ended", "end
   'An earlier ending that arrives late');
 select is(tests.row('habits', 'h2') ->> 'status' || coalesce(tests.row('habits', 'h2') ->> 'ended_on', ''), 'active', 'changes nothing');
 select is(tests.push_code(tests.change('habit_schedules', 's1', jsonb_build_object('habit_id', tests.id('h2'),
-  'starts_on', '2026-12-01', 'type', 'every_n_days', 'every_n_days', 3))), 'missing_field', 'Every N days needs its first day');
+  'starts_on', '2026-12-01', 'type', 'every_n_days', 'every_n_days', 3))), 'missing_field anchor_on', 'Every N days needs its first day');
 select is(tests.push_code(tests.change('habit_schedules', 's1', jsonb_build_object('habit_id', tests.id('h2'),
   'starts_on', '2026-12-01', 'type', 'every_n_days', 'every_n_days', 3, 'anchor_on', '2026-11-30'), '5 minutes')), 'ok', 'and has it');
 select tests.push(tests.change('habit_schedules', 's1', '{"type": "daily"}'));
@@ -156,12 +156,103 @@ select is(tests.push_code(tests.change('habit_schedules', 'h1 2026-12-23', '{"st
 
 -- The same words as packages/domain
 select is(tests.push_code(tests.change('habit_schedules', 'type ' || n, jsonb_build_object('habit_id', tests.id('h2'),
-  'starts_on', '2025-01-0' || n, 'type', t, 'anchor_on', case t when 'every_n_days' then '2025-01-01' end))),
+  'starts_on', '2025-01-0' || n, 'type', t) || (case t when 'weekdays' then '{"weekdays": [6]}' when 'every_n_days' then
+    '{"every_n_days": 3, "anchor_on": "2025-01-01"}' when 'daily' then '{}' else '{"times_per_period": 2}' end)::jsonb)),
   case when n <= 5 then 'ok' else 'bad_value type' end, 'Schedule type: ' || t)
   from unnest('{daily,weekdays,weekly,monthly,every_n_days,times_a_week}'::text[]) with ordinality x (t, n);
 select is(tests.push_code(tests.change('habit_schedules', 'h1 2026-12-23', d)), 'bad_value ' || (select jsonb_object_keys(d)),
-  'Not a day of the week: ' || d::text) from unnest(array['{"weekdays": [7]}', '{"weekdays": []}', '{"week_start": 1}',
+  'Not a day of the week: ' || d::text) from unnest(array['{"weekdays": [7]}', '{"weekdays": [1, 1]}', '{"weekdays": [-1]}', '{"week_start": 1}',
   '{"week_start": "tuesday"}']::jsonb[]) d;
+
+-- A schedule is never incomplete, in habit_schedules or in routines
+create function pg_temp.schedule(tbl text, name text, fields jsonb, ago interval default '0') returns jsonb
+language sql as $$
+  select tests.change(tbl, name, fields || case tbl when 'routines' then '{"name": "Routine"}'
+    else jsonb_build_object('habit_id', tests.id('h2'),
+      'starts_on', date '2024-01-01' + length(name)) end, ago) -- one schedule a day, so each name has its day
+$$;
+create function pg_temp.schedule_is(tbl text, name text) returns text language sql as $$
+  select concat_ws(' ', r ->> 'type', r ->> 'times_per_period', r ->> 'weekdays', r ->> 'every_n_days', r ->> 'anchor_on')
+  from tests.row(tbl, name) r
+$$;
+create function pg_temp.check_schedules(tbl text) returns setof text language plpgsql as $$
+declare
+  c record;
+begin
+  for c in select * from (values
+    ('{"type": "weekly"}'::jsonb, 'missing_field times_per_period'),
+    ('{"type": "monthly", "times_per_period": null}', 'missing_field times_per_period'),
+    ('{"type": "weekdays"}', 'missing_field weekdays'),
+    ('{"type": "weekdays", "weekdays": []}', 'missing_field weekdays'),
+    ('{"type": "weekdays", "weekdays": [1, 1]}', 'bad_value weekdays'),
+    ('{"type": "weekdays", "weekdays": [1, 7]}', 'bad_value weekdays'),
+    ('{"type": "every_n_days", "anchor_on": "2024-01-01"}', 'missing_field every_n_days'),
+    ('{"type": "every_n_days", "every_n_days": 2}', 'missing_field anchor_on')) v (fields, answer)
+  loop
+    return next is(tests.push_code(pg_temp.schedule(tbl, tbl || ' bad', c.fields)), c.answer, tbl || ': ' || c.fields);
+  end loop;
+  return next is(tests.push_code(pg_temp.schedule(tbl, tbl, '{"type": "weekly", "times_per_period": 3}', '1 day')), 'ok',
+    tbl || ': a complete one is saved');
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"times_per_period": null}')), 'missing_field times_per_period',
+    tbl || ': a needed detail can''t be emptied');
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"type": "monthly"}')), 'missing_field times_per_period',
+    tbl || ': a new type always brings its details, so this never depends on what other devices did');
+
+  -- Two honest edits from the same start, "3 a week": to every day, and to 5 a week
+  perform tests.push(tests.change(tbl, tbl, '{"type": "daily"}', '50 minutes'));
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"times_per_period": 5}', '40 minutes')), 'ok', tbl || ': new number, type changed elsewhere');
+  return next is(pg_temp.schedule_is(tbl, tbl), 'daily', tbl || ': the type stays, without a leftover number');
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"type": "monthly", "times_per_period": 2}', '45 minutes')), 'ok', tbl || ': then a third device');
+  return next is(pg_temp.schedule_is(tbl, tbl), 'monthly 2', tbl || ': whose later type is complete');
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"type": "weekdays", "weekdays": [0, 3]}', '48 minutes')), 'ok', tbl || ': an earlier type arriving late');
+  return next is(pg_temp.schedule_is(tbl, tbl), 'monthly 2', tbl || ': changes nothing');
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"type": "every_n_days", "every_n_days": 3, "anchor_on": "2026-12-01"}', '30 minutes')), 'ok', tbl || ': every 3 days');
+  return next is(tests.push_code(tests.change(tbl, tbl, '{"times_per_period": 4}', '20 minutes')), 'ok', tbl || ': a later number for the old type');
+  return next is(pg_temp.schedule_is(tbl, tbl), 'every_n_days 3 2026-12-01', tbl || ': does not mix in');
+
+  -- The number changed on one device, week to month on another. Both arrival orders end the same.
+  perform tests.push(pg_temp.schedule(tbl, tbl || ' bad', '{"type": "weekly", "times_per_period": 3}', '1 day'));
+  perform tests.push(tests.change(tbl, tbl || ' bad', '{"times_per_period": 5}', '10 minutes'));
+  perform tests.push(tests.change(tbl, tbl || ' bad', '{"type": "monthly", "times_per_period": 2}', '20 minutes'));
+  return next is(pg_temp.schedule_is(tbl, tbl || ' bad'), 'monthly 5', tbl || ': the later number stays when the type arrives last');
+  perform tests.push(tests.change(tbl, tbl || ' bad', '{"type": "weekly", "times_per_period": 3}', '9 minutes'));
+  perform tests.push(tests.change(tbl, tbl || ' bad', '{"type": "monthly", "times_per_period": 2}', '8 minutes'));
+  perform tests.push(tests.change(tbl, tbl || ' bad', '{"times_per_period": 5}', '7 minutes'));
+  return next is(pg_temp.schedule_is(tbl, tbl || ' bad'), 'monthly 5', tbl || ': and when it arrives first');
+end
+$$;
+select pg_temp.check_schedules('habit_schedules');
+select pg_temp.check_schedules('routines');
+
+-- Five valid edits made offline from "3 a week", arriving in each of the 120 possible orders
+create function pg_temp.refused_orders() returns int language plpgsql as $$
+declare
+  edits jsonb[] := array['{"times_per_period": 5}', '{"type": "daily"}', '{"type": "monthly", "times_per_period": 2}',
+    '{"type": "weekdays", "weekdays": [1, 5], "times_per_period": null}',
+    '{"type": "every_n_days", "every_n_days": 3, "anchor_on": "2026-12-01"}'];
+  p int[];
+  i int;
+  bad int := 0;
+begin
+  for p in
+    with recursive orders (p) as (
+      select '{}'::int[] union all
+      select orders.p || n from orders, generate_series(1, 5) n where n <> all (orders.p))
+    select orders.p from orders where cardinality(orders.p) = 5
+  loop
+    perform tests.push(tests.change('routines', 'order ' || p::text,
+      '{"name": "x", "type": "weekly", "times_per_period": 3}', '1 day'));
+    foreach i in array p loop
+      if tests.push_code(tests.change('routines', 'order ' || p::text, edits[i], make_interval(mins => i))) <> 'ok' then
+        bad := bad + 1;
+      end if;
+    end loop;
+  end loop;
+  return bad;
+end
+$$;
+select is(pg_temp.refused_orders(), 0, 'Valid edits are never refused, whatever order they arrive in');
+select is((select count(*) from routines where name = 'x'), 120::bigint, 'and all orders were tried');
 
 -- Trash: the later action wins
 select tests.push(tests.change('tasks', 'd', '{"title": "Trash me"}', '1 hour'),

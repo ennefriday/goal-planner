@@ -74,8 +74,10 @@ wrote, so it is safe in a crash report.
   others. `docs/DATABASE.md` lists what each id is built from, under "Fixed ids".
 - The parent columns (`goal_id`, `plan_id`, `milestone_id`, `task_id`) are one value. Send the new one.
   The server empties the others.
-- Send `ended_on` with `status: "ended"`, and `anchor_on` with `type: "every_n_days"`. The server empties
-  them for any other status or type.
+- A change of `status` to `ended`, or of a schedule's `type`, always brings the details it needs, even if they
+  did not change (see "Complete schedules" in `docs/DATABASE.md`). Without them the answer is
+  `missing_field` with the field's name. The server empties details that no longer apply. Empty them on the
+  device too.
 - Journal text: send `title`, `body` and `plain_text` together. `base` is the `text_change_id` the entry had
   before this edit. On the device, set `text_change_id` to the new change id after each text edit.
 - Times come back in Postgres style: `06:00:00`, and `+00:00` instead of `Z`. Compare them as times, not
