@@ -1,7 +1,7 @@
 /** Random work on several devices with a bad connection. In the end nobody may have lost or doubled anything. */
 import { expect } from 'vitest'
 import { InputError } from '../input'
-import { expectSame, moment, TestDevice, type TestServer } from './harness'
+import { expectSame, pause, TestDevice, type TestServer } from './harness'
 
 /** Always the same numbers for one seed (mulberry32). */
 function randomFrom(seed: number) {
@@ -162,7 +162,7 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     } catch (error) {
       allowRefusal(error)
     }
-    await moment()
+    await pause(3) // no more, there are many steps: CLOCK_ERROR allows for edits this close
   }
 
   for (const device of devices) {
