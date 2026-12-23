@@ -67,7 +67,7 @@ SECURITY, RELEASE, MIGRATION-EXPO (all in `docs/`), and README.
 ## Skills
 
 - Interface work: `impeccable`, then `web-design-guidelines` as a check.
-- Onboarding: `onboarding`. Landing page words: `copywriting`.
+- Onboarding: `onboarding`. Landing page words: `copywriting`, then `humanizer` as a final pass.
 - Logic, dates, streaks and sync: `test-driven-development`.
 - Bugs: `systematic-debugging`. Before saying "done": `verification-before-completion`.
 
