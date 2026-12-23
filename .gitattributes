@@ -1,0 +1,2 @@
+# Skill scripts must keep LF line endings to run on Linux cloud machines.
+.claude/** text=auto eol=lf
