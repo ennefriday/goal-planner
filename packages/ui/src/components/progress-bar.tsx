@@ -1,11 +1,13 @@
 import type { Area } from '../areas'
+import { cx } from './cx'
 
 type ProgressBarProps = {
   /** What is being measured. Read aloud, not shown. */
   label: string
   /** 0 to 100, or null when there is nothing to measure yet. */
   value: number | null
-  area: Area
+  /** Left out for a total, which is ink. */
+  area?: Area
   /** Shown beside the bar in place of the percentage, such as "12 of 24 books". */
   text?: string
 }
@@ -30,10 +32,16 @@ export function ProgressBar({ label, value, area, text }: ProgressBarProps) {
         aria-valuemax={100}
         aria-valuenow={now}
         aria-valuetext={words}
-        className="h-2 min-w-24 flex-1 overflow-hidden rounded-full bg-area-tint"
+        className={cx(
+          'h-2 min-w-24 flex-1 overflow-hidden rounded-full',
+          area ? 'bg-area-tint' : 'bg-surface',
+        )}
       >
         <div
-          className="fill h-full rounded-full bg-area transition-transform duration-(--time-sheet) ease-out"
+          className={cx(
+            'fill h-full rounded-full transition-transform duration-(--time-sheet) ease-out',
+            area ? 'bg-area' : 'bg-ink',
+          )}
           style={{ transform: `translateX(${now - 100}%)` }}
         />
       </div>

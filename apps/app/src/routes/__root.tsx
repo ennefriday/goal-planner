@@ -13,12 +13,12 @@ export const Route = createRootRoute({
 function Root() {
   return (
     <>
-      <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] desk:pb-0 desk:pl-60">
-        <SignedIn>
+      <SignedIn>
+        <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] desk:pb-0 desk:pl-60">
           <Outlet />
-        </SignedIn>
-      </main>
-      <Nav />
+        </main>
+        <Nav />
+      </SignedIn>
       <Toaster />
     </>
   )
