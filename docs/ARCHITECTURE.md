@@ -1,0 +1,114 @@
+# Architecture
+
+## The idea in one paragraph
+
+The app reads and writes to a database on the device, so it is instant and works offline. A sync
+engine sends changes to Supabase and brings back changes from the user's other devices. Supabase
+keeps each user's data private. A small Cloudflare Worker does jobs that need secret keys.
+
+```
+Screen → storage layer → Dexie (on device) → outbox → Supabase
+   ↑                          ↑                          │
+   └── updates live ──────────┴──── pull new changes ◄───┘
+                                          ▲
+                     Realtime says "something changed"
+```
+
+## Folders
+
+```
+apps/
+  app/            React app: screens, routes, components
+    android/      Capacitor project
+    src-tauri/    Windows project
+  site/           Astro landing page
+  worker/         Cloudflare Worker (Hono)
+packages/
+  domain/         Pure logic: dates, schedules, streaks, progress, badges. No React, no storage.
+  data/           Storage layer: Dexie, sync, search, and the hooks screens use
+  platform/       One file each: login, reminders, push, secure storage, haptics
+  ui/             Design tokens and components shared by the app and the site
+supabase/
+  migrations/     Database changes, in order
+  tests/          pgTAP access tests
+docs/
+```
+
+Imports go one way: `app → data → domain`. `domain` imports nothing from the project. A CI check
+fails the build if a screen imports Dexie or Supabase.
+
+## Who does what
+
+| Service | Job | Never does |
+|---|---|---|
+| Dexie | Holds the user's data on the device | – |
+| Supabase Auth | Google and email login, password reset | – |
+| Supabase Postgres | Main copy of the data, access rules, applying changes | Decide streaks or show logic |
+| Supabase Realtime | Tells other devices to fetch | Carry the data itself |
+| Cloudflare Worker | Push sending, scheduled jobs, emails, version check | Serve everyday reads or writes |
+| Cloudflare R2 | APK, Windows installer, database backups | Hold user files |
+| Cloudflare static hosting | Landing page and web version | – |
+| Firebase Cloud Messaging | Delivers push to Android and the iPhone web version | – |
+| Gmail, later Resend | Sends login emails through Supabase | – |
+| Web3Forms | Landing page contact form | Login emails (it can't) |
+| Sentry | Crash reports, with journal and personal text removed | – |
+
+## One app, three packages
+
+| | Android | Windows | iPhone and browser |
+|---|---|---|---|
+| Built with | Capacitor | Tauri | Vite build on Cloudflare |
+| Installed from | APK on the landing page | Installer on the landing page | Web address, add to home screen |
+| Offline | Yes | Yes | Yes, after the first visit |
+| Timed reminders | On the device, offline | On the device while Achieva runs, tray included | Push from the server, needs internet |
+| Login storage | Secure storage | Windows credential store | Browser storage |
+
+Only the web version uses a service worker.
+
+## Login
+
+- Google: Google blocks its sign-in page inside app web views. Android uses the native Google account
+  picker. Windows opens the normal browser and returns to the app. Web uses the usual redirect.
+- Email and password: Supabase sends confirmation and reset emails through a Gmail account made for
+  Achieva. When there is a domain, Resend replaces it in Supabase's settings, with no app change.
+- After the first sign-in the app opens offline. If a session expires offline, the user keeps working
+  and signs in again when back online. Nothing is lost.
+
+## Reminders
+
+- **Android** schedules reminders on the phone for a rolling 7 days, and refills when the app opens or syncs.
+  Follow-ups (up to 2 by default) are cancelled as soon as the item is done.
+- Android limits exact alarms. The user is asked for permission with a clear reason. If they refuse,
+  reminders still come but may be a few minutes late.
+- Some low-cost phones stop background apps. Settings includes a "Reminders not arriving?" check.
+- **Web version:** the Worker checks every minute for due reminders and sends push.
+- Times, limits and quiet hours will be set out in `docs/NOTIFICATIONS.md`.
+
+## Android signing key
+
+Made once in Phase 0. Google sign-in and every future update depend on it, so losing it means users must
+uninstall and start again. It is kept as a GitHub Actions secret, with two private copies held by the user.
+It is never in the repo. Until the landing page exists, test APKs come from GitHub Actions.
+
+## Built to grow
+
+- Everyday reads happen on the device, so server load comes only from changes.
+- Every table is indexed by user and change number, so pulls stay fast at any size.
+- The Worker processes users in batches through a queue-shaped job, not one long loop.
+- Growing means a larger Supabase plan, not new code.
+
+## Keeping the Expo move small
+
+`domain` and the types and sync rules in `data` move as they are. Screens and `platform` are replaced,
+and Dexie is swapped for a native database behind the same storage layer. `docs/MIGRATION-EXPO.md`
+will list each step.
+
+## To prove first (Phase 0 and 1)
+
+These are the risky parts. Each gets a small real test on a phone before we build on it:
+
+1. Native Google sign-in inside Capacitor, with Supabase.
+2. A reminder that arrives on time on a low-cost Android phone with the app closed.
+3. Marking a habit done from the notification itself.
+4. Offline edits on two devices that settle correctly.
+5. Google sign-in on Windows returning to the app.
