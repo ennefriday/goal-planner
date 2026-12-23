@@ -61,6 +61,11 @@ jobs:
           cache: gradle
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @goalwren/app run android
+      # Same throwaway key for every test build, so a new one installs over the old one.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: android-test-key-v1
       - run: ./gradlew assembleDebug --console=plain
         working-directory: apps/app/android
       - uses: actions/upload-artifact@v7
