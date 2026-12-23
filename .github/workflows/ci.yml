@@ -35,7 +35,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-pgtap
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: supabase/tests/run.sh
+      # The sync engine against the real database functions
+      - run: pnpm --filter @goalwren/data test:db
 
   screens:
     runs-on: ubuntu-latest

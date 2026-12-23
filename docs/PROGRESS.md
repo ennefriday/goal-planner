@@ -18,6 +18,8 @@ Phase 0: foundation.
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | Built, needs a real phone |
 | Base components: buttons, tiles, rows, fields, sheets, toasts and more | Done. See them at `/dev/components` while developing |
 | Database, access rules and sync functions (from Phase 1) | Done on plain Postgres. Not yet on a real Supabase project |
+| Storage on the device and sync engine (from Phase 1) | Done, tested against the real database code |
+| Screen plan for Phases 1 and 2 (`SCREENS.md`) | Waiting for approval |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
@@ -43,6 +45,13 @@ Phase 0: foundation.
 | Model and Android version of the test phone | Phase 0 |
 
 Steps for each will be given when its phase starts. Never paste keys or passwords into chat or the repo.
+
+## Next for the sync engine
+
+- Let the user discard a change the server refused.
+- A journal tag that was removed, then added again after 30 days, is lost. Needs a fix in the database.
+- Journal search, and registering a phone for push.
+- Try it on a real Supabase project, and in several browser tabs.
 
 ## Known bugs
 
