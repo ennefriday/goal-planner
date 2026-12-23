@@ -282,6 +282,17 @@ begin
   end if;
   times := coalesce(cur -> 'field_times', '{}');
 
+  -- A status or schedule type must bring what it needs, even if the row happens to have it already.
+  -- Then whichever edit wins is complete by itself, and no merge can end up incomplete.
+  for f in select * from private.synced_fields where table_name = t.table_name and only_with is not null
+  loop
+    if fields ? f.only_with and given ->> f.only_with = any (f.only_when)
+      and given -> f.column_name in ('null', '[]')
+    then
+      perform private.fail('missing_field', f.column_name);
+    end if;
+  end loop;
+
   -- 4. Latest edit wins, field by field
   for f in select * from private.synced_fields where table_name = t.table_name and fields ? column_name
   loop
@@ -298,7 +309,9 @@ begin
     if f.only_with is null then
       continue when at < (times ->> k)::timestamptz;
     elsif fields ? f.only_with then
-      continue when at < (times ->> f.only_with)::timestamptz; -- wins or loses together with it
+      -- It loses with the column it goes with. It wins with it too, except against a later edit of its own.
+      continue when at < (times ->> f.only_with)::timestamptz;
+      continue when at < (times ->> k)::timestamptz and cur ->> k is not null;
     else
       continue when at < greatest((times ->> k)::timestamptz, (times ->> f.only_with)::timestamptz);
     end if;
@@ -339,13 +352,16 @@ begin
     win_times := win_times || jsonb_build_object(k, at_iso);
   end loop;
 
-  -- A column that only goes with a certain value of another is emptied when that value is not there:
-  -- resuming a habit on one device clears the end date another device set.
+  -- And it is emptied when the other column holds something else: resuming a habit on one device clears
+  -- the end date another device set.
   for f in select * from private.synced_fields where table_name = t.table_name and only_with is not null
   loop
-    if (coalesce(cur, '{}') || win) ->> f.only_with is distinct from f.only_when
-      and (coalesce(cur, '{}') || win) ->> f.column_name is not null
-    then
+    target_row := coalesce(cur, '{}') || win;
+    if coalesce(target_row ->> f.only_with = any (f.only_when), false) then
+      if coalesce(target_row ->> f.column_name, '[]') = '[]' then
+        perform private.fail('missing_field', f.column_name);
+      end if;
+    elsif target_row ->> f.column_name is not null then
       win := win || jsonb_build_object(f.column_name, null);
     end if;
   end loop;
@@ -554,6 +570,8 @@ begin
         end;
         if err_constraint like '%\_check' then
           err_field := substr(left(err_constraint, -6), length(err_table) + 2);
+        elsif err_constraint like '%\_required' then
+          err_field := substr(left(err_constraint, -9), length(err_table) + 2); -- '' for "<table>_required"
         end if;
         failed := failed || private.failure(n, change, err_code, err_field);
       end;

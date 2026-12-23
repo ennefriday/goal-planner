@@ -1,5 +1,49 @@
 -- Deletion: the 30-day rules in docs/DOMAIN-RULES.md, deleting an account, and who may call what.
 
+-- Gives the life area of these goals to every task and habit under them that has none, so nothing changes
+-- colour when the goal goes. field_times stay as they were: an area the user chose while offline still wins.
+create function private.keep_areas(p_user uuid, p_goals uuid[], p_now timestamptz, p_rev bigint)
+returns bigint
+language plpgsql set search_path = ''
+as $$
+declare
+  n bigint;
+begin
+  with recursive items (tbl, id, parent_tbl, parent_id, has_area) as (
+    select 'plans', id, 'goals', goal_id, true from public.plans where user_id = p_user and purged_at is null
+    union all
+    select 'milestones', id, case when plan_id is null then 'goals' else 'plans' end,
+      coalesce(plan_id, goal_id), true
+    from public.milestones where user_id = p_user and purged_at is null
+    union all
+    select 'tasks', id, case when milestone_id is not null then 'milestones' when plan_id is not null then 'plans'
+      else 'goals' end, coalesce(milestone_id, plan_id, goal_id), category_id is not null
+    from public.tasks where user_id = p_user and purged_at is null
+    union all
+    select 'habits', id, case when task_id is not null then 'tasks' when milestone_id is not null then 'milestones'
+      when plan_id is not null then 'plans' else 'goals' end,
+      coalesce(task_id, milestone_id, plan_id, goal_id), category_id is not null
+    from public.habits where user_id = p_user and purged_at is null
+  ), below (tbl, id, has_area, area) as (
+    select 'goals', id, true, category_id from public.goals
+      where user_id = p_user and id = any (p_goals) and category_id is not null
+    union all
+    select i.tbl, i.id, i.has_area, b.area
+    from below b join items i on i.parent_tbl = b.tbl and i.parent_id = b.id
+  ), given as (
+    select tbl, id, area, row_number() over (order by tbl, id) as n from below where not has_area
+  ), tasks as (
+    update public.tasks t set category_id = g.area, updated_at = p_now, rev = p_rev + g.n
+      from given g where g.tbl = 'tasks' and t.user_id = p_user and t.id = g.id returning 1
+  ), habits as (
+    update public.habits t set category_id = g.area, updated_at = p_now, rev = p_rev + g.n
+      from given g where g.tbl = 'habits' and t.user_id = p_user and t.id = g.id returning 1
+  )
+  select count(*) into n from (select from tasks union all select from habits) x;
+  return p_rev + n;
+end
+$$;
+
 -- Purges one table's expired rows for one user, after settling everything linked to them.
 create function private.purge_table(
   p_user uuid, p_table text, p_cutoff timestamptz, p_now timestamptz, p_rev bigint
@@ -17,6 +61,9 @@ begin
     where user_id = $1 and deleted_at < $2 and purged_at is null', p_table) into ids using p_user, p_cutoff;
   if ids is null then
     return p_rev;
+  end if;
+  if p_table = 'goals' then
+    p_rev := private.keep_areas(p_user, ids, p_now, p_rev);
   end if;
 
   for l in
