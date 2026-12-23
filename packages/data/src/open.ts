@@ -85,7 +85,10 @@ export function dataOf(store: Store) {
     todayReady: async (): Promise<boolean> =>
       (await store.db.state.get('sync'))?.todayReady ?? false,
     /** Runs a read now, and again whenever something it read has changed, in any tab. */
-    watch: <T>(read: () => Promise<T>): Watched<T> => liveQuery(read),
+    watch: <T>(read: () => Promise<T>): Watched<T> =>
+      // Dexie only follows every read of an `async` function. Behind a plain one, reads after a few awaits are
+      // not noticed, and the screen stops following them.
+      liveQuery(async () => read()),
     /** Starts syncing. Call it once per app start, after signing in. */
     startSync: (transport: Transport, options?: SyncOptions): Sync =>
       startSync(store, transport, options),
