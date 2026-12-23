@@ -36,5 +36,5 @@ for file in "$supabase"/migrations/*.sql; do
   PGUSER=postgres run --single-transaction -o /dev/null -f "$file"
 done
 
-cd "$here"
-npx vitest run --config "$here/vitest.config.ts" "$@"
+cd "$here/.."
+npx vitest run --config test-db/vitest.config.ts "$@"

@@ -109,7 +109,7 @@ function waitingLine() {
   }
 }
 
-export interface Batch {
+interface Batch {
   changes: Change[]
   /** Entries that had never been sent before this batch. */
   fresh: Set<number>
@@ -173,13 +173,18 @@ export function confirm(db: Database, results: ChangeResult[]): Promise<number> 
       rows.set(`${table}:${id}`, { table, id })
       if (status === 'gone') await forget(db, table, id)
       const known = await db.server_rows.get([table, id])
-      // The answer to a repeat doesn't say whether it won the first time. It did, unless this device
-      // knows of a later edit. An edit it doesn't know of comes with the next pull.
-      const won =
-        status === 'applied' ||
-        (status === 'repeat' && known && known.row.updatedAt <= entry.change.edited_at)
-      if (known && won) {
+      if (!known) continue
+      if (status === 'applied') {
         await db.server_rows.put({ ...known, row: overlay(known.row, entry.change) })
+      }
+      // The answer to a repeat doesn't say whether it won the first time. It did, unless this device knows of
+      // a later edit. Either way the next pull brings the truth, so don't claim a newer time than we know.
+      const { updatedAt } = known.row
+      if (status === 'repeat' && updatedAt <= entry.change.edited_at) {
+        await db.server_rows.put({
+          ...known,
+          row: { ...overlay(known.row, entry.change), updatedAt },
+        })
       }
     }
     for (const { table, id } of rows.values()) await settle(db, table, id)

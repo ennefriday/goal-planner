@@ -5,7 +5,7 @@
 import type { Day, Schedule, Weekday, WeekStart } from '@goalwren/domain'
 
 /** On every row. `updatedAt` is the time of its latest edit. `rev` is 0 until the server has numbered it. */
-export interface Base {
+interface Base {
   id: string
   createdAt: string
   updatedAt: string

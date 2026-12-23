@@ -162,3 +162,20 @@ export async function expectSame(
     expect(await store.db.server_rows.toArray()).toEqual([])
   }
 }
+
+/** Data on one device that never syncs, with a clock the test sets. Everything has been downloaded already. */
+export async function offlineData(startsAt: string, timeZone = 'Africa/Lagos') {
+  Object.assign(Dexie.dependencies, { indexedDB: new IDBFactory() })
+  const clock = { now: startsAt, timeZone }
+  const store = await openStore(crypto.randomUUID(), {
+    now: () => Date.parse(clock.now),
+    timeZone: () => clock.timeZone,
+  })
+  await store.db.state.update('sync', { complete: true })
+  /** What waits in the outbox for a table. */
+  const queued = async (table: TableName) =>
+    (await store.db.outbox.orderBy('seq').toArray())
+      .filter((entry) => entry.table === table)
+      .map((entry) => entry.change.fields)
+  return { clock, store, data: dataOf(store), queued }
+}

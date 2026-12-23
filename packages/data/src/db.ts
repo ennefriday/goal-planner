@@ -20,7 +20,7 @@ export interface Entry {
 }
 
 /** A row as the server last had it, kept while the device holds unsent changes to it. */
-export interface ServerRow {
+interface ServerRow {
   table: TableName
   id: string
   row: Row<TableName>

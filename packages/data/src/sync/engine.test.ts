@@ -1,0 +1,290 @@
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
+import { IDBFactory } from 'fake-indexeddb'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { openStore } from '../open'
+import type { Store } from '../store'
+import { fakeServer } from '../testing/harness'
+import { type SyncOptions, startSync } from './engine'
+import { type Transport, TransportError, type TransportProblem } from './transport'
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const DAY = 24 * 60 * MINUTE
+
+let store: Store
+let transport: Transport
+let online: boolean
+let changed: () => void
+let remote: (rev?: number) => void
+/** The one planned sync, and every wait there has been. */
+let timer: (() => void) | undefined
+let waits: number[]
+let clock: number
+
+const start = (options: SyncOptions = {}) =>
+  startSync(store, transport, {
+    signals: {
+      isOnline: () => online,
+      onChange: (callback) => {
+        changed = callback
+        return () => {}
+      },
+    },
+    locks: null,
+    random: () => 0.5,
+    after: (ms, run) => {
+      waits.push(ms)
+      timer = run
+      return () => {
+        if (timer === run) timer = undefined
+      }
+    },
+    ...options,
+  })
+
+beforeEach(async () => {
+  Object.assign(Dexie.dependencies, { indexedDB: new IDBFactory() })
+  clock = 0
+  online = true
+  waits = []
+  timer = undefined
+  const server = fakeServer()
+  const user = await server.newUser()
+  store = await openStore(user, { now: () => Date.now() + clock, timeZone: () => 'UTC' })
+  const real = server.transport(user)
+  transport = {
+    ...real,
+    apply: vi.fn(real.apply),
+    pull: vi.fn(real.pull),
+    onRemoteChange: (callback) => {
+      remote = callback
+      return () => {}
+    },
+  }
+})
+
+const addTask = (title = 'Task') => store.write((writer) => writer.create('tasks', { title }))
+const fail = (problem: TransportProblem) => async () => {
+  throw new TransportError(problem, problem)
+}
+
+describe('when it syncs', () => {
+  it('at the start, a second after a change, and every five minutes', async () => {
+    const sync = start()
+    expect(waits).toEqual([0])
+    timer?.()
+    await expect.poll(() => waits.at(-1)).toBe(5 * MINUTE)
+    expect(sync.status()).toMatchObject({ phase: 'idle', failing: false, download: null })
+    await addTask()
+    await expect.poll(() => waits.at(-1)).toBe(SECOND)
+    // More changes don't push it back.
+    const planned = waits.length
+    await addTask()
+    await expect.poll(() => sync.status().waiting).toBe(2)
+    expect(waits).toHaveLength(planned)
+    sync.stop()
+  })
+
+  it('soon after a sync during which something changed', async () => {
+    const sync = start()
+    await sync.now()
+    const { pull } = transport
+    transport.pull = async (...args) => {
+      await addTask('Too late for this one')
+      await expect.poll(() => sync.status().waiting).toBe(1)
+      return pull(...args)
+    }
+    await sync.now()
+    expect(waits.at(-1)).toBe(SECOND)
+    expect(sync.status().waiting).toBe(1)
+    sync.stop()
+  })
+
+  it('when another device sent something, but not for its own echo', async () => {
+    const sync = start()
+    await addTask()
+    await sync.now()
+    const { rev } = (await store.db.state.get('sync')) ?? { rev: 0 }
+    remote(rev)
+    await new Promise((done) => setTimeout(done, 20))
+    expect(waits.at(-1)).toBe(5 * MINUTE)
+    remote(rev + 1)
+    await expect.poll(() => waits.at(-1)).toBe(SECOND)
+    sync.stop()
+  })
+
+  it('does not keep trying because of a change that was set aside', async () => {
+    await store.write((writer) => writer.create('tasks', { title: 'Bad', priority: 9 }))
+    const sync = start()
+    await sync.now()
+    expect(sync.status().problems).toHaveLength(1)
+    await sync.now()
+    expect(waits.at(-1)).toBe(5 * MINUTE)
+    sync.stop()
+  })
+
+  it('waits longer after each failure, a little at random, and starts over when back online', async () => {
+    transport.pull = fail('failed')
+    const sync = start()
+    waits = []
+    for (let n = 0; n < 6; n++) await sync.now()
+    expect(waits.map((ms) => ms / SECOND)).toEqual([2, 5, 15, 60, 300, 300])
+    expect(sync.status()).toMatchObject({ phase: 'idle', failing: true })
+    // A change doesn't cut the wait short.
+    await addTask()
+    await expect.poll(() => sync.status().waiting).toBe(1)
+    expect(waits).toHaveLength(6)
+
+    online = false
+    changed()
+    expect(sync.status().phase).toBe('offline')
+    online = true
+    changed()
+    expect(waits.at(-1)).toBe(0)
+    await sync.now()
+    expect(waits.at(-1)).toBe(2 * SECOND)
+    sync.stop()
+
+    const early = start({ random: () => 0 })
+    await early.now()
+    expect(waits.at(-1)).toBe(1.6 * SECOND)
+    early.stop()
+  })
+
+  it('not while offline, unless the user asks', async () => {
+    online = false
+    const sync = start()
+    timer?.()
+    expect(sync.status().phase).toBe('offline')
+    expect(transport.pull).not.toHaveBeenCalled()
+    await sync.now()
+    expect(sync.status()).toMatchObject({ phase: 'idle', failing: false })
+    sync.stop()
+  })
+
+  it('one at a time, also with another tab', async () => {
+    const waiting: (() => void)[] = []
+    let taken = false
+    const locks = {
+      request: async (_: string, __: unknown, run: (lock: object | null) => Promise<void>) => {
+        if (taken) return run(null)
+        taken = true
+        await run({})
+        taken = false
+      },
+    } as unknown as SyncOptions['locks']
+    const { pull } = transport
+    transport.pull = async (...args) => {
+      await new Promise<void>((done) => waiting.push(done))
+      return pull(...args)
+    }
+    const [one, two] = [start({ locks }), start({ locks })]
+    const first = one.now()
+    await expect.poll(() => waiting.length).toBe(1)
+    await two.now()
+    expect(waiting).toHaveLength(1)
+    expect(waits.at(-1)).toBe(2 * SECOND)
+    waiting[0]?.()
+    await first
+    expect(one.status().failing).toBe(false)
+    one.stop()
+    two.stop()
+  })
+})
+
+describe('what it tells', () => {
+  it.each(['signed_out', 'account_gone'] as const)(
+    '%s, and keeps every change',
+    async (problem) => {
+      transport.apply = fail(problem)
+      const sync = start()
+      await addTask()
+      await sync.now()
+      expect(sync.status()).toMatchObject({ phase: problem, failing: true, waiting: 1 })
+      sync.stop()
+    },
+  )
+
+  it('an answer that makes no sense is a failure, not an endless loop', async () => {
+    transport.apply = async () => ({ ok: false, server_time: new Date().toISOString(), failed: [] })
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const sync = start()
+    await addTask()
+    await sync.now()
+    expect(sync.status()).toMatchObject({ failing: true, waiting: 1 })
+    expect(errors).toHaveBeenCalledOnce()
+    errors.mockRestore()
+    sync.stop()
+  })
+})
+
+describe('clocks', () => {
+  it('checks the clock before sending only when the last check is old', async () => {
+    const sync = start()
+    await sync.now()
+    await addTask()
+    await sync.now()
+    expect(transport.pull).toHaveBeenCalledTimes(2)
+    clock = 2 * DAY
+    await addTask()
+    await sync.now()
+    expect(transport.pull).toHaveBeenCalledTimes(4)
+    const [change] = vi.mocked(transport.apply).mock.lastCall?.[0] ?? []
+    expect(Math.abs(Date.parse(change?.edited_at ?? '') - Date.now())).toBeLessThan(5 * SECOND)
+    sync.stop()
+  })
+})
+
+describe('starting over', () => {
+  it('a device away for over 180 days sends its changes, then downloads everything', async () => {
+    const sync = start()
+    await sync.now()
+    await addTask()
+    clock = 181 * DAY
+    vi.mocked(transport.pull).mockClear()
+    await sync.now()
+    expect(transport.apply).toHaveBeenCalledOnce()
+    // The first call only compares clocks.
+    expect(vi.mocked(transport.pull).mock.calls[1]?.[0]).toBe(0)
+    expect((await store.db.state.get('sync'))?.rev).toBeGreaterThan(0)
+    sync.stop()
+  })
+
+  it('after a restored backup it downloads again, and deletes nothing', async () => {
+    const sync = start()
+    const task = await addTask()
+    await sync.now()
+    await store.db.state.update('sync', { rev: 999 })
+    vi.mocked(transport.pull).mockClear()
+    await sync.now()
+    expect(vi.mocked(transport.pull).mock.calls.map(([since]) => since)).toEqual([999, 0])
+    expect(sync.status()).toMatchObject({ failing: false, download: null })
+    expect(await store.db.tasks.get(task)).toBeDefined()
+    expect((await store.db.state.get('sync'))?.rev).toBeLessThan(999)
+    sync.stop()
+  })
+})
+
+describe('signing out', () => {
+  it('leaves nothing on the device, and a late answer brings nothing back', async () => {
+    const sync = start()
+    await addTask()
+    await sync.now()
+    let answer = () => {}
+    const { pull } = transport
+    transport.pull = async (...args) => {
+      await new Promise<void>((done) => {
+        answer = done
+      })
+      return pull(...args)
+    }
+    const late = sync.now()
+    await addTask('Unsent')
+    expect(await sync.signOut({ discard: true })).toEqual({ signedOut: true, unsent: 1 })
+    answer()
+    await late
+    expect(await Dexie.exists(store.db.name)).toBe(false)
+    await expect(addTask()).rejects.toThrow()
+  })
+})
