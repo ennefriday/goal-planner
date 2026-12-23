@@ -61,7 +61,7 @@ fails the build if a screen imports Dexie or Supabase.
 | Installed from | APK on the landing page | Installer on the landing page | Web address, add to home screen |
 | Offline | Yes | Yes | Yes, after the first visit |
 | Timed reminders | On the device, offline | On the device while Goalwren runs, tray included | Push from the server, needs internet |
-| Login storage | Secure storage | Windows credential store | Browser storage |
+| Login storage | Encrypted with a key in the phone's Keystore | Browser storage in the app's private folder | Browser storage |
 
 Only the web version uses a service worker.
 
@@ -73,6 +73,12 @@ Only the web version uses a service worker.
   Goalwren. When there is a domain, Resend replaces it in Supabase's settings, with no app change.
 - After the first sign-in the app opens offline. If a session expires offline, the user keeps working
   and signs in again when back online. Nothing is lost.
+- Two things are kept apart. The **account** (whose things are on this device) is known at once and only goes
+  away by signing out. The **session** (the right to reach the server) can end at any time. While it is over,
+  the app keeps working and asks to sign in again. Only the same account can: another one has to sign out first.
+- The server's address, public key and Google client id are in `packages/platform/src/config.ts`. The Windows
+  app's security policy names the same address, and a test compares the two.
+- What the owner sets up in Supabase and Google is in `docs/setup/sign-in.md`.
 
 ## Reminders
 
