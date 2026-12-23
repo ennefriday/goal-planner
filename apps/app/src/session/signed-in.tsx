@@ -14,6 +14,7 @@ import { removeReminders } from '../reminders/replan'
 import { SignIn } from '../sign-in/sign-in'
 import { type Session, SessionContext } from './context'
 import { GettingReady } from './getting-ready'
+import { useMark } from './sync-mark'
 
 /** Shows the sign-in screens, or opens the user's data and gives it to every screen inside. */
 export function SignedIn({ children }: { children: ReactNode }) {
@@ -100,6 +101,7 @@ type RunningProps = { account: Account; data: Data; sync: Sync; children: ReactN
 function Running({ account, data, sync, children }: RunningProps) {
   const auth = useSyncExternalStore(onAuthState, authState)
   const { phase } = useSyncStatus(sync)
+  const mark = useMark(sync)
   const navigate = useNavigate()
   const [again, setAgain] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -109,6 +111,7 @@ function Running({ account, data, sync, children }: RunningProps) {
     () => ({
       account,
       sync,
+      mark,
       ended,
       signInAgain: () => setAgain(true),
       signOut: async (options) => {
@@ -129,7 +132,7 @@ function Running({ account, data, sync, children }: RunningProps) {
         setLeaving(false)
       },
     }),
-    [account, sync, ended, navigate],
+    [account, sync, mark, ended, navigate],
   )
 
   if (leaving) return <Opening />

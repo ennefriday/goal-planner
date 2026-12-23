@@ -18,6 +18,8 @@ export class FakeSupabase {
   readonly data = new FakeServer()
   /** No request arrives. */
   down = false
+  /** The user's account was deleted. */
+  gone = false
   /** Changes to these tables are refused. */
   readonly refusing = new Set<string>()
   /** Holds back the answers for the user's data until this is resolved. */
@@ -74,6 +76,7 @@ export class FakeSupabase {
   private rest(request: FakeRequest): { status: number; body: unknown; headers?: undefined } {
     const user = this.auth.userOf(request)
     if (!user) return { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } }
+    if (this.gone) return { status: 403, body: { code: '28000', message: 'account_gone' } }
     const { pathname, searchParams } = new URL(request.url)
     const what = pathname.replace('/rest/v1/', '')
     const args = JSON.parse(request.body || '{}')

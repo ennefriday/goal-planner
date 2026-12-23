@@ -1,10 +1,12 @@
 import type { Sync } from '@goalwren/data'
 import type { Account } from '@goalwren/platform/auth'
 import { createContext, useContext } from 'react'
+import type { Mark } from './sync-mark'
 
 export interface Session {
   account: Account
   sync: Sync
+  mark: Mark
   /** This device can't sync until the user signs in again. */
   ended: boolean
   /** Opens the sign-in screen for this account. Its things stay open behind it. */

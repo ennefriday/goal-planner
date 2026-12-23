@@ -38,7 +38,7 @@ export function SessionNotice() {
 
 const Notice = ({ action, children }: { action: ReactNode; children: ReactNode }) => (
   <section
-    aria-label="Account"
+    aria-label="Account notice"
     className="mb-5 flex flex-col items-start gap-4 rounded-lg bg-surface p-pad-md desk:flex-row desk:items-center"
   >
     <p role="status" className="flex min-w-0 flex-1 gap-3 font-semibold">

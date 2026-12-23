@@ -1,5 +1,5 @@
 import type { Sync, SyncProblem } from '@goalwren/data'
-import { Button, ConfirmSheet, toast } from '@goalwren/ui/components'
+import { Button, ConfirmSheet, dismissToast, toast } from '@goalwren/ui/components'
 import { CircleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { wordsOf } from './problem-words'
@@ -45,6 +45,7 @@ export function Problems({ problems, sync, busy }: ProblemsProps) {
                   type="button"
                   aria-label={`Discard the change to ${item}`}
                   onClick={() => {
+                    dismissToast() // it would cover the buttons
                     setAsking(problem)
                     setOpen(true)
                   }}

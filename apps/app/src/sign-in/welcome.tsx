@@ -24,19 +24,22 @@ export function Welcome({
     <main className="screen mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between gap-10 px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:justify-center">
       <title>Goalwren</title>
       <div>
-        <div aria-hidden className="grid grid-cols-5 gap-2.5">
+        <div aria-hidden className="grid grid-cols-5 gap-[10px]">
           {AREAS.map((area) => (
             <span
               key={area}
               data-area={area}
-              className={`grid aspect-square place-items-center rounded-md ${DONE.has(area) ? 'bg-area text-on-area' : 'bg-area-tint text-ink'}`}
+              className={`grid aspect-square place-items-center rounded-md [&>svg]:size-2/5 ${DONE.has(area) ? 'bg-area text-on-area' : 'bg-area-tint text-ink'}`}
             >
               <AreaIcon area={area} />
             </span>
           ))}
         </div>
-        <h1 className="pt-10 font-extrabold text-display leading-[1.1]">Goalwren</h1>
-        <p className="pt-2 text-muted text-title leading-snug">
+        {/* One long word. It stops growing where it would no longer fit. */}
+        <h1 className="pt-10 font-extrabold text-[length:min(2rem,13vw)] leading-[1.1]">
+          Goalwren
+        </h1>
+        <p className="text-balance pt-2 text-muted text-title leading-snug">
           Set your goals. Keep the habits that get you there.
         </p>
       </div>

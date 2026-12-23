@@ -8,7 +8,7 @@ export function GettingReady() {
   const { sync, ended, signOut } = useSession()
   const { phase, failing, download } = useSyncStatus(sync)
   const offline = phase === 'offline'
-  const stuck = offline || failing
+  const stuck = offline || failing || ended
   const percent = download ? (download.done / download.total) * 100 : 0
   return (
     <main className="screen mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-4 py-10">
@@ -23,13 +23,15 @@ export function GettingReady() {
             ? 'No connection. This goes on by itself when you’re back online.'
             : failing
               ? 'This is taking a while. It goes on by itself.'
-              : 'Only this once on this device.'}
+              : 'This happens once on each device.'}
         </p>
       )}
-      <div className={stuck && !ended ? 'flex flex-col gap-3' : 'invisible flex flex-col gap-3'}>
-        <Button wide loading={phase === 'syncing'} onClick={() => sync.now()}>
-          Try again
-        </Button>
+      <div className={stuck ? 'flex flex-col gap-3' : 'invisible flex flex-col gap-3'}>
+        {!ended && (
+          <Button wide loading={phase === 'syncing'} onClick={() => sync.now()}>
+            Try again
+          </Button>
+        )}
         <Button wide variant="quiet" onClick={() => signOut({ discard: true })}>
           Sign out
         </Button>
