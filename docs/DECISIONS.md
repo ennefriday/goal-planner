@@ -48,6 +48,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 40 | Pausing can't rescue a week or month that was already lost. | Paused days count as "could have been done", so pausing at 0 of 3 on the last day still breaks the streak | Our call |
 | 41 | A completed milestone is 100%, even with unfinished tasks. | The user said it's done | Our call |
 | 42 | Only goals and habits can be archived. | Smaller items already have Cancelled. One idea, not two | Our call |
+| 43 | A new user's life areas and profile are made on first sync, not when the login is created. | An error at that moment would block sign-up itself | Our call |
+| 44 | The background Worker can read the database but not write to it. | A direct write would get no change number, so devices would miss it | Our call |
+| 45 | A standalone habit or task can have its own life area. | It needs a colour even without a goal | Our call |
 
 ## To recheck before release
 
