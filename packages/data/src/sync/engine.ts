@@ -1,0 +1,391 @@
+import { addDays } from '@goalwren/domain'
+import { liveQuery } from 'dexie'
+import { type Database, NEW_STATE } from '../db'
+import { type Incoming, saveIncoming } from '../incoming'
+import { confirm, type Failure, reject, retryFailed, takeBatch } from '../outbox'
+import type { Store } from '../store'
+import type { TableName } from '../tables'
+import { type Transport, TransportError } from './transport'
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const AFTER_CHANGE = SECOND
+const REGULARLY = 5 * MINUTE
+const RETRY_AFTER = [2, 5, 15, 60, 300].map((seconds) => seconds * SECOND)
+const MAX_CHANGES = 500
+const MAX_ROWS = 1000
+/** A call that hangs this long has failed. If it did arrive, sending it again does no harm. */
+const GIVE_UP_AFTER = MINUTE
+/** After this long, repeats may no longer be recognised, so everything is downloaded again. */
+const AWAY_TOO_LONG = 180 * 24 * 60 * MINUTE
+
+/** What Today needs, downloaded first on a new device. Logs go back far enough for this month's count. */
+const TODAY_TABLES: TableName[] = [
+  'profiles',
+  'categories',
+  'goals',
+  'plans',
+  'milestones',
+  'tasks',
+  'checklist_items',
+  'habits',
+  'habit_schedules',
+  'habit_times',
+  'habit_pauses',
+  'routines',
+  'routine_steps',
+]
+const TODAY_DATED: TableName[] = ['habit_logs', 'check_ins', 'routine_runs']
+const RECENT_DAYS = 35
+
+export interface SyncProblem {
+  table: TableName
+  rowId: string
+  /** The codes are in supabase/README.md. */
+  code: string
+  field: string | null
+}
+
+export interface SyncStatus {
+  /** `signed_out`: the user has to sign in again. Nothing is lost. */
+  phase: 'idle' | 'syncing' | 'offline' | 'signed_out' | 'account_gone'
+  /** Did the last try fail? It is tried again by itself. */
+  failing: boolean
+  /** Changes on this device that the server doesn't have yet, without the ones in `problems`. */
+  waiting: number
+  /** Changes the server refused. They stay on this device until `retry` works. */
+  problems: SyncProblem[]
+  lastSyncAt: string | null
+  /** Set while a new device downloads for the first time. */
+  download: { todayReady: boolean; done: number; total: number } | null
+}
+
+export interface Signals {
+  isOnline(): boolean
+  /** Calls back when the connection comes or goes, or the app comes to the front. Returns a function that stops. */
+  onChange(callback: () => void): () => void
+}
+
+export interface SyncOptions {
+  signals?: Signals
+  /** Keeps two tabs from syncing at once. Null where there is only ever one. */
+  locks?: Pick<LockManager, 'request'> | null
+  /** Runs something later. Returns a function that cancels it. */
+  after?: (ms: number, run: () => void) => () => void
+  random?: () => number
+}
+
+export interface Sync {
+  status(): SyncStatus
+  /** Calls back whenever `status` changes. Returns a function that stops. */
+  subscribe(callback: () => void): () => void
+  /** Syncs now, also if the device thinks it is offline. Resolves when done, whether or not it worked. */
+  now(): Promise<void>
+  /** Sends the refused changes again. */
+  retry(): Promise<void>
+  /**
+   * Clears this account from the device. With unsent changes it does nothing and says how many there are,
+   * unless `discard` is set.
+   */
+  signOut(options?: { discard?: boolean }): Promise<{ signedOut: boolean; unsent: number }>
+  stop(): void
+}
+
+class Stopped extends Error {}
+
+export function startSync(store: Store, transport: Transport, options: SyncOptions = {}): Sync {
+  const { db, device } = store
+  const {
+    signals = browserSignals,
+    locks = globalThis.navigator?.locks,
+    after = afterTimeout,
+    random = Math.random,
+  } = options
+
+  let stopped = false
+  let running: Promise<void> | null = null
+  let failures = 0
+  let cancelTimer = () => {}
+  let waitingFor = Number.POSITIVE_INFINITY
+  /** Something changed while a sync was running, perhaps too late for it. */
+  let again = false
+  let total = 0
+  let status: SyncStatus = {
+    phase: signals.isOnline() ? 'idle' : 'offline',
+    failing: false,
+    waiting: 0,
+    problems: [],
+    lastSyncAt: null,
+    download: null,
+  }
+  const listeners = new Set<() => void>()
+  const show = (changes: Partial<SyncStatus>) => {
+    if (stopped) return
+    status = { ...status, ...changes }
+    for (const listener of listeners) listener()
+  }
+
+  /** Waits for the server. If this engine was stopped meanwhile, nothing may be written any more. */
+  const reach = async <T>(call: Promise<T>): Promise<T> => {
+    let giveUp = () => {}
+    const tooLate = new Promise<never>((_, fail) => {
+      giveUp = afterTimeout(GIVE_UP_AFTER, () =>
+        fail(new TransportError('failed', 'The server took too long')),
+      )
+    })
+    const answer = await Promise.race([call, tooLate]).finally(giveUp)
+    if (stopped) throw new Stopped()
+    return answer
+  }
+
+  const state = async () => (await db.state.get('sync')) ?? NEW_STATE
+
+  /** Learns how far the device's clock is off, from an answer and when it was asked for. */
+  const compareClocks = (askedAt: number, serverTime: string) => {
+    const now = device.now()
+    const offset = Math.round(Date.parse(serverTime) - (askedAt + now) / 2)
+    return { offset, measuredAt: now }
+  }
+
+  const push = async () => {
+    let limit = MAX_CHANGES
+    for (;;) {
+      if ((await db.outbox.filter((entry) => !entry.failed).count()) === 0) return
+      let { rev, offset, measuredAt } = await state()
+      if (offset === null || Math.abs(device.now() - measuredAt) > REGULARLY) {
+        // The clock may have changed since. Check it first, so no edit goes out with a wrong time.
+        const askedAt = device.now()
+        const { server_time } = await reach(transport.pull(rev, 1))
+        const clock = compareClocks(askedAt, server_time)
+        await db.state.update('sync', clock)
+        offset = clock.offset
+      }
+
+      const batch = await takeBatch(db, limit, { serverNow: device.now() + offset, offset })
+      if (batch.changes.length === 0) return
+      const askedAt = device.now()
+      try {
+        const answer = await reach(transport.apply(batch.changes))
+        await db.state.update('sync', compareClocks(askedAt, answer.server_time))
+        const settled = answer.ok
+          ? await confirm(db, answer.results)
+          : await reject(db, answer.failed, batch.fresh)
+        // Without this, an answer that names none of our changes would be asked for again and again.
+        if (settled === 0) throw new Error('The answer does not match what was sent')
+      } catch (error) {
+        if (!(error instanceof TransportError) || error.problem !== 'refused') throw error
+        // Something in the batch can't even be read. Halve it until that one change is alone.
+        if (batch.changes.length > 1) limit = Math.ceil(batch.changes.length / 2)
+        else {
+          const only = batch.changes.map(
+            ({ id }): Failure => ({ change_id: id, code: 'refused', field: null }),
+          )
+          await reject(db, only, batch.fresh)
+          limit = MAX_CHANGES
+        }
+      }
+    }
+  }
+
+  const readToday = async () => {
+    const fromDay = addDays(await store.today(), -RECENT_DAYS)
+    const read = async (table: TableName, from?: string): Promise<Incoming[]> =>
+      (await transport.read(table, from)).map((row) => ({ table, row }))
+    const parts = await reach(
+      Promise.all([
+        ...TODAY_TABLES.map((table) => read(table)),
+        ...TODAY_DATED.map((table) => read(table, fromDay)),
+      ]),
+    )
+    await saveIncoming(db, parts.flat(), { todayReady: true })
+  }
+
+  const pull = async () => {
+    const { lastSyncAt, complete, todayReady, rev } = await state()
+    if (lastSyncAt && device.now() - Date.parse(lastSyncAt) > AWAY_TOO_LONG) {
+      await db.state.update('sync', { rev: 0 })
+    }
+    if (!complete) {
+      total = await reach(transport.latestRev())
+      show({ download: { todayReady, done: rev, total } })
+      // A new account has nothing yet. Its first pull makes the profile and life areas.
+      if (!todayReady && total > 0) await readToday()
+    }
+    for (;;) {
+      const before = await state()
+      const askedAt = device.now()
+      const answer = await reach(transport.pull(before.rev, MAX_ROWS))
+      // On a `reset`, `rev` is 0 and there is more: the loop downloads everything over what is here.
+      await saveIncoming(db, answer.rows, {
+        rev: answer.rev,
+        ...compareClocks(askedAt, answer.server_time),
+        ...(!answer.more && {
+          complete: true,
+          todayReady: true,
+          lastSyncAt: new Date(device.now()).toISOString(),
+        }),
+      })
+      if (!answer.more) return
+    }
+  }
+
+  /** What is waiting and how far we are. Read from the database, so it also follows what other tabs do. */
+  const readProgress = async () => ({
+    entries: await db.outbox.orderBy('seq').toArray(),
+    state: await state(),
+  })
+  let newest = 0
+  const showProgress = ({ entries, state }: Awaited<ReturnType<typeof readProgress>>) => {
+    const problems = entries.flatMap(({ table, rowId, failed }) =>
+      failed ? [{ table, rowId, ...failed }] : [],
+    )
+    const waiting = entries.length - problems.length
+    const last = entries.at(-1)?.seq ?? 0
+    const isNew = last > newest || waiting > status.waiting
+    newest = Math.max(newest, last)
+    const { lastSyncAt, complete, todayReady, rev } = state
+    const download = complete ? null : { todayReady, done: rev, total }
+    show({ waiting, problems, lastSyncAt, download })
+    if (isNew) soon()
+  }
+
+  const run = async () => {
+    again = false
+    show({ phase: 'syncing' })
+    try {
+      await push()
+      await pull()
+      failures = 0
+      showProgress(await readProgress())
+      show({ phase: 'idle', failing: false })
+      schedule(again ? AFTER_CHANGE : REGULARLY)
+    } catch (error) {
+      if (stopped || error instanceof Stopped) return
+      failures++
+      await readProgress().then(showProgress, () => {})
+      const problem = error instanceof TransportError ? error.problem : 'failed'
+      if (!(error instanceof TransportError)) console.error('Sync', error)
+      const known = problem === 'signed_out' || problem === 'account_gone' ? problem : null
+      show({ phase: known ?? (signals.isOnline() ? 'idle' : 'offline'), failing: true })
+      const wait = RETRY_AFTER[Math.min(failures, RETRY_AFTER.length) - 1] ?? REGULARLY
+      // A little random, so many devices don't all come back in the same second.
+      schedule(wait * (0.8 + 0.4 * random()))
+    }
+  }
+
+  /** One sync at a time, here and across tabs. */
+  const syncOnce = (): Promise<void> => {
+    cancelTimer()
+    waitingFor = Number.POSITIVE_INFINITY
+    running ??= (async () => {
+      if (!locks) return run()
+      await locks.request(`${db.name}-sync`, { ifAvailable: true }, async (lock) => {
+        if (lock) await run()
+        else schedule(RETRY_AFTER[0] ?? SECOND) // another tab is at it
+      })
+    })().finally(() => {
+      running = null
+    })
+    return running
+  }
+
+  const schedule = (ms: number) => {
+    cancelTimer()
+    if (stopped) return
+    waitingFor = ms
+    cancelTimer = after(ms, () => {
+      if (signals.isOnline()) return void syncOnce()
+      show({ phase: 'offline' })
+      schedule(REGULARLY)
+    })
+  }
+
+  /** After a change here or elsewhere. While syncs fail, only their own waiting time counts. */
+  const soon = () => {
+    if (running) again = true
+    else if (failures === 0 && waitingFor > AFTER_CHANGE) schedule(AFTER_CHANGE)
+  }
+
+  const watching = liveQuery(readProgress).subscribe({
+    next: showProgress,
+    error: (error) => {
+      if (!stopped) console.error('Sync', error)
+    },
+  })
+
+  const stopSignals = signals.onChange(() => {
+    if (!signals.isOnline()) return show({ phase: 'offline' })
+    failures = 0
+    if (!running) schedule(0)
+  })
+  const stopListening = transport.onRemoteChange(async (rev) => {
+    if (stopped) return
+    if (rev === undefined || rev > (await state()).rev) soon()
+  })
+  schedule(0)
+
+  const stop = () => {
+    stopped = true
+    cancelTimer()
+    watching.unsubscribe()
+    stopSignals()
+    stopListening()
+    listeners.clear()
+  }
+
+  return {
+    status: () => status,
+    subscribe: (callback) => {
+      listeners.add(callback)
+      return () => listeners.delete(callback)
+    },
+    now: async () => {
+      await running
+      await syncOnce()
+    },
+    retry: async () => {
+      await retryFailed(db)
+      await running
+      await syncOnce()
+    },
+    signOut: async ({ discard = false } = {}) => {
+      const unsent = await clearUnlessUnsent(db, discard)
+      if (unsent > 0 && !discard) return { signedOut: false, unsent }
+      stop()
+      await db.delete()
+      return { signedOut: true, unsent }
+    },
+    stop,
+  }
+}
+
+/** Counts and clears in one step, so a change made in between is never lost unseen. */
+function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
+  return db.transaction('rw', db.tables, async () => {
+    const unsent = await db.outbox.count()
+    if (unsent === 0 || discard) await Promise.all(db.tables.map((table) => table.clear()))
+    return unsent
+  })
+}
+
+const afterTimeout = (ms: number, run: () => void) => {
+  const timer = setTimeout(run, ms)
+  return () => clearTimeout(timer)
+}
+
+const browserSignals: Signals = {
+  isOnline: () => navigator.onLine,
+  onChange: (callback) => {
+    const visible = () => {
+      if (document.visibilityState === 'visible') callback()
+    }
+    addEventListener('online', callback)
+    addEventListener('offline', callback)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      removeEventListener('online', callback)
+      removeEventListener('offline', callback)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  },
+}
