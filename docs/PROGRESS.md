@@ -4,19 +4,27 @@ Last updated: 2026-12-23
 
 ## Now
 
-Planning is approved. No app code has been written yet.
+Phase 0: foundation.
+
+| Phase 0 work | State |
+|---|---|
+| Next.js removed, new workspace set up | Done |
+| Design tokens in both themes, tested against `DESIGN.md` | Done |
+| App shell: tabs, sidebar, theme setting | Done |
+| Date rules (local day, late-night day end), tested in three time zones | Done |
+| Automatic checks on GitHub | Done |
+| Android project and test APK | Built by GitHub, waiting for a try on a real phone |
+| Base components: button, sheet, tile, form fields | Next |
+| Windows app | Next |
+| Android signing key | Needs the user |
+| Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
 
 ## Finished
 
-- First round of questions answered (see `DECISIONS.md`).
-- Approved by the user on 2026-12-23: AGENTS, PRODUCT, DESIGN, DOMAIN-RULES, ARCHITECTURE, DATABASE, SYNC, ROADMAP.
-- Look chosen: Mosaic.
+- Planning docs approved by the user on 2026-12-23.
+- Look chosen: Mosaic. Name chosen: Goalwren.
 - Humanizer and taste design skills added.
-- Landing page designed as a working prototype, waiting for approval. See `LANDING.md`.
-
-## Next
-
-1. Phase 0.
+- Landing page designed as a working prototype. See `LANDING.md`.
 
 ## Waiting on the user
 
@@ -35,4 +43,4 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Known bugs
 
-None. Nothing is built yet.
+None known.

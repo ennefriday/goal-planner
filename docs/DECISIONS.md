@@ -37,6 +37,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 29 | The landing page is one story: the visitor's own "One day I'll…" carried through a day, a missed day and a year. | The user asked for unique and story-driven. It also shows the real product rules | Our call |
 | 30 | The taste skills are the author's light build, without its automatic script. | 2 MB instead of 122 MB in the repo, and nothing runs by itself | Our call |
 | 31 | The product is called Goalwren. | The user's choice. Two web searches found nobody using it | Asked |
+| 32 | Android 8 and newer (API 26). | It is the lowest version Capacitor 9 supports | Our call |
+| 33 | Node 24. | Capacitor 9 requires it | Our call |
+| 34 | Test builds are a separate app, "Goalwren Dev" (`app.goalwren.mobile.dev`). | They never touch the permanent package name, and can sit beside the real app | Our call |
+| 35 | Android's automatic backup is off. | It would copy private data to Google and restore broken logins. Our own sync does this job | Our call |
+| 36 | The app icon is four coloured tiles for now. | It keeps the Android app recognisable until there is a real logo | Our call |
 
 ## To recheck before release
 
