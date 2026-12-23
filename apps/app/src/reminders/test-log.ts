@@ -1,17 +1,14 @@
 /** What became of each test reminder, kept on this phone. */
-import {
-  onReminderAction,
-  type ReminderAction,
-  SNOOZE_MINUTES,
-  scheduleReminder,
-} from '@goalwren/platform/reminders'
+import { reminderId } from '@goalwren/domain'
+import { type ReminderAction, SNOOZE_MINUTES, scheduleReminder } from '@goalwren/platform/reminders'
 import { create } from 'zustand'
+import { readNote, saveNote } from './phone-store'
 
 const KEY = 'goalwren.reminder-tests'
 const KEEP = 5
 
 export type TestReminder = {
-  id: string
+  id: number
   /** When it is due, as an ISO time. */
   at: string
   exact: boolean
@@ -19,35 +16,22 @@ export type TestReminder = {
   outcome?: { kind: 'done' | 'opened' | 'snooze-failed'; at: string }
 }
 
-function read(): TestReminder[] {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(saved) ? saved : []
-  } catch {
-    return []
-  }
-}
-
-export const useTestLog = create<{ tests: TestReminder[] }>(() => ({ tests: read() }))
+export const useTestLog = create<{ tests: TestReminder[] }>(() => ({ tests: readNote(KEY, []) }))
 
 function save(tests: TestReminder[]) {
   useTestLog.setState({ tests })
-  try {
-    localStorage.setItem(KEY, JSON.stringify(tests))
-  } catch {
-    // Storage is blocked. The list still works until the app closes.
-  }
+  saveNote(KEY, tests)
 }
 
-const change = (id: string, patch: Partial<TestReminder>) =>
+const change = (id: number, patch: Partial<TestReminder>) =>
   save(useTestLog.getState().tests.map((test) => (test.id === id ? { ...test, ...patch } : test)))
 
 export async function sendTest(minutes: number, time: (at: Date) => string) {
-  const id = crypto.randomUUID()
+  const id = reminderId(crypto.randomUUID())
   const at = new Date(Date.now() + minutes * 60_000)
   const result = await scheduleReminder({
     id,
-    itemId: 'test',
+    slot: null,
     title: 'Test reminder',
     body: `Set for ${time(at)}`,
     at,
@@ -78,9 +62,4 @@ export async function recordAction({ action, at, ...reminder }: ReminderAction) 
   else change(test.id, { outcome: { kind: 'snooze-failed', at: now.toISOString() } })
 }
 
-/** Run once as the app starts, so a tap that opened the app is not lost. */
-export function startReminderTests() {
-  onReminderAction((action) => {
-    recordAction(action).catch((error) => console.error('Reminders', error))
-  })
-}
+export const forgetTests = () => save([])

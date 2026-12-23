@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@capacitor/core": "9.2.1",
-    "@capacitor/local-notifications": "9.0.1"
+    "@capacitor/local-notifications": "9.0.1",
+    "@goalwren/domain": "workspace:*"
   }
 }

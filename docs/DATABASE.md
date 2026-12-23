@@ -27,7 +27,7 @@ to 6 (Saturday).
 | Table | Main columns |
 |---|---|
 | `profiles` | display_name, theme, week_start, day_ends_at, time_zone, onboarding_step, onboarding_done_at |
-| `notification_settings` | one row per type: enabled, time, follow_ups, channels. The row of type `all` is the main switch and holds the quiet hours: quiet_from, quiet_to |
+| `notification_settings` | one row per type: enabled, time, follow_ups, channels. The row of type `all` is the main switch and holds the quiet hours: quiet_from, quiet_to. The row `habits` holds the general habit reminder's time and the usual follow-ups |
 | `devices` | platform, push_token, app_version, last_seen_at |
 | `user_sync` | rev (the user's latest change number). Not synced itself |
 

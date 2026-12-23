@@ -154,6 +154,9 @@ importers:
       '@capacitor/local-notifications':
         specifier: 9.0.1
         version: 9.0.1(@capacitor/core@9.2.1)
+      '@goalwren/domain':
+        specifier: workspace:*
+        version: link:../domain
 
   packages/ui:
     dependencies:
