@@ -16,6 +16,10 @@ Postgres on Supabase. The device keeps the same tables in Dexie.
 
 Tables below list only their own columns.
 
+Fixed values are the same words and numbers as in `packages/domain`: schedule types are `daily`, `weekdays`,
+`weekly`, `monthly` and `every_n_days`, weeks start on `monday` or `sunday`, and weekdays run from 0 (Sunday)
+to 6 (Saturday).
+
 ## Tables
 
 **Account**
@@ -23,7 +27,7 @@ Tables below list only their own columns.
 | Table | Main columns |
 |---|---|
 | `profiles` | display_name, theme, week_start, day_ends_at, time_zone, onboarding_step, onboarding_done_at |
-| `notification_settings` | one row per type: enabled, time, follow_ups, channels; plus quiet hours |
+| `notification_settings` | one row per type: enabled, time, follow_ups, channels. The row of type `all` is the main switch and holds the quiet hours: quiet_from, quiet_to |
 | `devices` | platform, push_token, app_version, last_seen_at |
 | `user_sync` | rev (the user's latest change number). Not synced itself |
 
@@ -37,14 +41,14 @@ Tables below list only their own columns.
 | `goal_progress_days` | goal_id, day, percent (one per goal per day) |
 | `plans` | goal_id, title, notes, status, start_date, end_date, sort |
 | `milestones` | goal_id or plan_id, title, status, due_date, manual_progress, completed_at, sort |
-| `tasks` | goal_id, plan_id or milestone_id, title, notes, status, priority, due_date, due_time, duration_min, reminder_at, completed_at, completed_day, sort |
+| `tasks` | goal_id, plan_id or milestone_id, category_id, title, notes, status, priority, due_date, due_time, duration_min, reminder_at, completed_at, completed_day, sort |
 | `checklist_items` | task_id, title, done, sort |
 
 **Habits**
 
 | Table | Main columns |
 |---|---|
-| `habits` | goal_id, plan_id, milestone_id or task_id, name, icon, color, kind, unit, status, ended_on, archived_at, sort |
+| `habits` | goal_id, plan_id, milestone_id or task_id, category_id, name, icon, kind, unit, status, ended_on, archived_at, sort |
 | `habit_schedules` | habit_id, starts_on, type, weekdays, times_per_period, every_n_days, anchor_on (where an every-N-days cycle counts from), target_amount, week_start |
 | `habit_times` | habit_id, time, follow_ups |
 | `habit_pauses` | habit_id, starts_on, ends_on |
@@ -58,7 +62,7 @@ Tables below list only their own columns.
 | Table | Main columns |
 |---|---|
 | `check_ins` | day, mood, win, improve, top_task_ids, morning_at, evening_at |
-| `journal_entries` | day, kind, title, body (Tiptap JSON), plain_text, mood, goal_id, conflict_of |
+| `journal_entries` | day, kind, title, body (Tiptap JSON), plain_text, mood, goal_id, conflict_of, text_change_id |
 | `tags`, `journal_entry_tags` | name; entry_id, tag_id |
 
 **History and rewards**
@@ -74,29 +78,59 @@ Tables below list only their own columns.
 - A row has at most one parent set. A database check enforces it.
 - Links use the pair `(user_id, id)`, so an item can't be linked to another user's item even if the
   app has a bug.
+- `category_id` on a task or habit is the life area of a standalone item. When the item belongs to a goal,
+  the goal's area is used and this one is ignored. The colour always comes from the area.
 
-## One row per day
+## Fixed ids
 
-`habit_logs`, `check_ins`, `routine_runs` and `goal_progress_days` build their `id` from the parent id
-and the day. Two offline devices ticking the same habit on the same day create the same row, not two.
+Some things may exist only once. Their `id` is built from what makes them unique, so two offline devices
+create the same row, not two, and the latest edit wins. The database refuses a second one under another id.
+
+| Table | Id is built from |
+|---|---|
+| `habit_logs` | habit and day |
+| `habit_schedules` | habit and starts_on |
+| `routine_runs` | routine and day |
+| `goal_progress_days` | goal and day |
+| `check_ins` | user and day |
+| `notification_settings` | user and type |
+| `badges_earned` | user and badge_key |
+| `journal_entry_tags` | entry and tag |
+| `profiles` | the user's id itself |
+
+## Journal text
+
+`title`, `body` and `plain_text` are one text. `text_change_id` is the change that wrote it. A device sends it
+back with its next edit, so the server can tell whether another device changed the text in between, and
+keep both versions if so (see `SYNC.md`).
 
 ## History that stays true
 
-- A schedule change adds a `habit_schedules` row. Old rows are not edited.
+- A schedule change adds a `habit_schedules` row. Only a second change with the same start edits that row.
 - `goal_progress_days` keeps past progress after later edits.
 - `activity` keeps the item's name at that moment.
 
 ## Access rules
 
-- Row Level Security is on for every table. A user can read and write only rows with their own `user_id`.
+- Row Level Security is on for every table. A user can read only rows with their own `user_id`.
 - People who are not signed in can reach nothing.
 - The app uses only the public key. The secret service key exists only in the Worker.
+- The Worker can read, but not write. A direct write would have no `rev`, and devices would miss it. When it
+  needs to add something, such as a notification, it gets a database function for that.
 - The app may read its rows directly, but can write only through `apply_changes`. This way every change gets
   a `rev`, and no device can miss it.
 - `field_times`, `rev`, `purged_at` and `user_id` are set inside database functions. The app sends an edit time,
   and the function checks it first (see `SYNC.md`).
 - pgTAP tests run in CI for every table: user B can't read, add, change, delete or link to user A's rows.
   CI fails if a new table has no such test.
+
+## The private schema
+
+`private` holds the inner parts: helper functions, the list of tables and fields `apply_changes` accepts, and
+`applied_changes`. The API never exposes it.
+
+`applied_changes` keeps the id of every handled change for 200 days, a little longer than a device may stay
+away. That is how a repeat is recognised when the first answer was lost.
 
 ## Database functions
 
@@ -106,6 +140,9 @@ and the day. Two offline devices ticking the same habit on the same day create t
 | `pull_changes(since, limit)` | Returns the user's rows changed after a number |
 | `purge_trash()` | Daily: applies the 30-day rules in `DOMAIN-RULES.md` |
 | `delete_account()` | Removes everything for the signed-in user |
+
+The profile and the ten life areas are made on the user's first sync. The exact format of each function is
+in `supabase/README.md`.
 
 ## Changing the database
 
