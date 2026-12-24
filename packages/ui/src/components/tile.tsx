@@ -1,4 +1,4 @@
-import { ClockAlert, type LucideIcon, Pause, Plus } from 'lucide-react'
+import { ClockAlert, type LucideIcon, Pause, Plus, Star } from 'lucide-react'
 import { Children, memo, type ReactNode } from 'react'
 import { AREA_NAMES, type Area } from '../areas'
 import { AreaIcon } from './area-icon'
@@ -169,6 +169,11 @@ export const Tile = memo(function Tile({
   )
 })
 
+type RowProps = ItemProps & {
+  /** One of the few that matter today. */
+  starred?: boolean
+}
+
 /** The tile as a line in a list, for long days and large text. */
 export const Row = memo(function Row({
   area,
@@ -180,7 +185,8 @@ export const Row = memo(function Row({
   onToggle,
   adds,
   more,
-}: ItemProps) {
+  starred,
+}: RowProps) {
   const line = [time, detail].filter(Boolean).join(' · ')
   return (
     <ItemButton
@@ -199,7 +205,17 @@ export const Row = memo(function Row({
           more && 'item-room',
         )}
       >
-        <span className="line-clamp-2 break-words font-bold text-body leading-tight">{name}</span>
+        <span className="line-clamp-2 break-words font-bold text-body leading-tight">
+          {starred && (
+            <Star
+              aria-hidden
+              className="mr-1.5 inline size-4 fill-current align-[-0.1em]"
+              strokeWidth={2.4}
+            />
+          )}
+          {name}
+        </span>
+        {starred && <span className="sr-only">Matters today</span>}
         <Detail state={state}>{line}</Detail>
       </span>
       <span className="order-1">
