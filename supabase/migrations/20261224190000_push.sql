@@ -192,7 +192,7 @@ begin
     raise exception 'bad_device' using errcode = '22023';
   elsif jsonb_typeof(items) is distinct from 'array' then
     raise exception 'bad_items' using errcode = '22023';
-  elsif jsonb_array_length(items) > 200 or octet_length(items::text) > 100000 then
+  elsif jsonb_array_length(items) > 200 or octet_length(items::text) > 200000 then
     raise exception 'too_large' using errcode = '22023';
   end if;
   select coalesce(jsonb_agg(private.push_item(value)), '[]') into plan from jsonb_array_elements(items);

@@ -1,0 +1,17 @@
+{
+  "name": "@goalwren/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "types": "tsc -p .",
+    "test:db": "TEST_PACKAGE=$PWD bash ../../packages/data/test-db/run.sh"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
+    "wrangler": "4.177.0"
+  }
+}

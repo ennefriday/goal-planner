@@ -147,7 +147,7 @@ select tests.login('a');
 select is(pg_temp.refusal((select jsonb_agg(pg_temp.item(n, '8 days')) from generate_series(1, 200) n)), 'ok', '200 fit');
 select is(pg_temp.refusal((select jsonb_agg(pg_temp.item(n, '8 days')) from generate_series(1, 201) n)), 'too_large',
   '201 do not');
-select is(pg_temp.refusal(jsonb_build_array(pg_temp.item(1, '8 days') || jsonb_build_object('body', repeat('x', 100000)))),
+select is(pg_temp.refusal(jsonb_build_array(pg_temp.item(1, '8 days') || jsonb_build_object('body', repeat('x', 200000)))),
   'too_large', 'nor does too much text');
 select is(pg_temp.refusal(jsonb_build_array(pg_temp.item(1, '8 days') || jsonb_build_object('title', repeat('t', 300),
   'body', repeat('b', 2000), 'extra', 'x', 'buttons', 'reminder', 'slots', (select jsonb_agg(pg_temp.slot('h' || n)

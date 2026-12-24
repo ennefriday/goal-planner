@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "goalwren",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  // It only wakes by the clock. No web address leads to it.
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+  "send_metrics": false,
+  // Both are public, and the same as in packages/platform/src/config.ts. PUSH_SECRET and FCM_SERVICE_ACCOUNT are
+  // secrets: they are set in Cloudflare and never written down here.
+  "vars": {
+    "SUPABASE_URL": "https://krrwpkmmqfmaapamixvf.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_LUkbmmG3_JbqZIxUJ6yXRg_386V0sl1",
+    // Pushes in one minute. The free plan allows 50 outside requests each time, and 4 of them are needed for the rest.
+    // The paid plan allows 10,000: then this can be 2000.
+    "SENDS_PER_RUN": "40"
+  }
+}

@@ -2,6 +2,7 @@
 # Runs the sync engine against the real SQL, on a throwaway Postgres.
 # Needs the Postgres server: apt-get install postgresql-16
 # The setup is the one of supabase/tests/run.sh, without its own tests.
+# TEST_PACKAGE: another package that has its own test-db folder.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 supabase=$here/../../../supabase
@@ -35,5 +36,5 @@ for file in "$supabase"/migrations/*.sql; do
   PGUSER=postgres run --single-transaction -o /dev/null -f "$file"
 done
 
-cd "$here/.."
+cd "${TEST_PACKAGE:-$here/..}"
 npx vitest run --config test-db/vitest.config.ts "$@"
