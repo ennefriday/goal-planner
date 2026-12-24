@@ -4,6 +4,7 @@ import {
   card,
   expect,
   go,
+  PIN,
   paper,
   type SeedEntry,
   settled,
@@ -23,7 +24,6 @@ const ENTRIES: SeedEntry[] = [
     ago: 400,
   },
 ]
-const PIN = '4826'
 
 async function problems(page: Page) {
   // Colours are measured once nothing is fading any more.
@@ -35,7 +35,7 @@ async function problems(page: Page) {
 }
 const tooWide = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-const setPin = async (page: Page) => {
+const startPin = async (page: Page) => {
   await page.getByRole('button', { name: 'Set a PIN' }).click()
   await typePin(page, PIN)
 }
@@ -83,7 +83,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Filters (1)' }).click()
     expect(await problems(page), 'filters').toEqual([])
     await go(page, '/journal')
-    await setPin(page)
+    await startPin(page)
     expect(await problems(page), 'new PIN').toEqual([])
     await page.getByRole('button', { name: 'Next' }).click()
     await typePin(page, PIN)
@@ -131,7 +131,7 @@ test('nothing is cut off on a small phone or with text twice as large', async ({
     expect(await sheet.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
   }
   await go(page, '/journal')
-  await setPin(page)
+  await startPin(page)
   await enlarge('200%')
   const sheet = page.getByRole('dialog')
   expect(await sheet.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)

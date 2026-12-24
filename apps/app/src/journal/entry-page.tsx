@@ -219,10 +219,7 @@ function Sitting({ id, item, today, mood, onMade }: SittingProps) {
       status={saving === 'saving' ? 'Saving…' : saving === 'saved' ? 'Saved' : ''}
       menu={
         exists && (
-          <Menu
-            label="Entry actions"
-            items={[{ ...DELETE, onSelect: () => void remove() }]}
-          />
+          <Menu label="Entry actions" items={[{ ...DELETE, onSelect: () => void remove() }]} />
         )
       }
     >
