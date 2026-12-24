@@ -12,7 +12,7 @@ const tap = (action: 'done' | 'snooze' | 'open', at = tests()[0]?.at ?? '') =>
   recordAction({
     action,
     id: tests()[0]?.id ?? 0,
-    slot: null,
+    slots: [],
     title: 'Test reminder',
     body: '',
     at: new Date(at),

@@ -1,9 +1,9 @@
 /**
- * Taps on the reminders of habits and routines. A tap can arrive before the user's data is open, and Android can hand over the same
- * one again days later, when it rebuilds the app from recent apps. So taps are kept until they are dealt with,
- * and remembered after that.
+ * Taps on notifications. A tap can arrive before the user's data is open, and Android can hand over the same one again
+ * days later, when it rebuilds the app from recent apps. So taps are kept until they are dealt with, and remembered
+ * after that.
  */
-import { isSameSlot, type ReminderSlot, type Snooze } from '@goalwren/domain'
+import { isSameSlot, type ReminderSlot, readSlots, type Snooze } from '@goalwren/domain'
 import { type ReminderAction, SNOOZE_MINUTES } from '@goalwren/platform/reminders'
 import { create } from 'zustand'
 import { readNote, saveNote } from './phone-store'
@@ -13,8 +13,14 @@ const REMEMBERED = 100
 /** A little longer than a missed day can still be ticked. */
 const KEEP_SNOOZE = 4 * 24 * 60 * 60_000
 
-type Tap = { action: 'done' | 'open'; slot: ReminderSlot }
-type SavedSnooze = ReminderSlot & { until: string }
+export type Tap = {
+  action: 'done' | 'open'
+  slots: readonly ReminderSlot[]
+  /** When the notification came, and when it was tapped, as ISO times. */
+  at: string
+  tapped: string
+}
+type SavedSnooze = { slots: readonly ReminderSlot[]; until: string }
 type Taps = {
   waiting: Tap[]
   /** Which reminders were answered. */
@@ -24,7 +30,27 @@ type Taps = {
 
 const NONE: Taps = { waiting: [], seen: [], snoozes: [] }
 
-export const useTaps = create<Taps>(() => ({ ...NONE, ...readNote<Partial<Taps>>(KEY, {}) }))
+type Old = { slots?: unknown; slot?: unknown }
+/** Also what an older version kept: one `slot` for a tap, and a snooze that was the slot itself. */
+function load(): Taps {
+  const saved = readNote<Partial<Taps>>(KEY, {})
+  const now = new Date().toISOString()
+  return {
+    seen: saved.seen ?? [],
+    waiting: (saved.waiting ?? []).map((tap: Tap & Old) => ({
+      action: tap.action,
+      slots: readSlots(tap.slots ?? tap.slot),
+      at: tap.at ?? now,
+      tapped: tap.tapped ?? now,
+    })),
+    snoozes: (saved.snoozes ?? []).map((snooze: SavedSnooze & Old) => ({
+      slots: readSlots(snooze.slots ?? snooze),
+      until: snooze.until,
+    })),
+  }
+}
+
+export const useTaps = create<Taps>(load)
 
 function save(change: Partial<Taps>) {
   useTaps.setState(change)
@@ -32,22 +58,24 @@ function save(change: Partial<Taps>) {
   saveNote(KEY, { waiting, seen, snoozes })
 }
 
-export function recordTap({ id, at, slot, action }: ReminderAction) {
-  if (!slot) return
+export function recordTap({ id, at, slots, action }: ReminderAction) {
   const { waiting, seen, snoozes } = useTaps.getState()
   const mark = `${id} ${at.toISOString()}`
   if (seen.includes(mark)) return
   save({ seen: [...seen, mark].slice(-REMEMBERED) })
   if (action !== 'snooze') {
-    save({ waiting: [...waiting, { action, slot }] })
+    const tapped = new Date().toISOString()
+    save({ waiting: [...waiting, { action, slots, at: at.toISOString(), tapped }] })
     return
   }
   const now = Date.now()
   const until = new Date(now + SNOOZE_MINUTES * 60_000).toISOString()
-  const others = snoozes.filter(
-    (each) => !isSameSlot(each, slot) && Date.parse(each.until) > now - KEEP_SNOOZE,
-  )
-  save({ snoozes: [...others, { ...slot, until }] })
+  const isSnoozedNow = (slot: ReminderSlot) => slots.some((each) => isSameSlot(each, slot))
+  const others = snoozes
+    .filter((each) => Date.parse(each.until) > now - KEEP_SNOOZE)
+    .map((each) => ({ ...each, slots: each.slots.filter((slot) => !isSnoozedNow(slot)) }))
+    .filter((each) => each.slots.length > 0)
+  save({ snoozes: [...others, { slots, until }] })
 }
 
 export const currentSnoozes = (): Snooze[] =>

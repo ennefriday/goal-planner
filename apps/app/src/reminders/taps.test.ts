@@ -1,3 +1,4 @@
+import type { ReminderSlot } from '@goalwren/domain'
 import type { ReminderAction } from '@goalwren/platform/reminders'
 import { beforeEach, expect, it, vi } from 'vitest'
 
@@ -6,14 +7,14 @@ vi.stubGlobal('localStorage', {
   getItem: (key: string) => notes.get(key) ?? null,
   setItem: (key: string, value: string) => notes.set(key, value),
 })
-const slot = { habitId: 'h1', day: '2026-12-23', time: '06:00' }
+const slot: ReminderSlot = { type: 'habit', id: 'h1', day: '2026-12-23', time: '06:00' }
 const tap = (action: ReminderAction['action'], change: Partial<ReminderAction> = {}) => ({
   action,
   id: 7,
   title: 'Pray',
   body: '',
   at: new Date('2026-12-23T05:00:00Z'),
-  slot,
+  slots: [slot],
   ...change,
 })
 
@@ -34,7 +35,16 @@ it('keeps a tap until someone can handle it, also over a restart', async () => {
   await restart()
   const handle = vi.fn(async () => {})
   await taps.handleTaps(handle)
-  expect(handle.mock.calls).toEqual([[{ action: 'done', slot }]])
+  expect(handle.mock.calls).toEqual([
+    [
+      {
+        action: 'done',
+        slots: [slot],
+        at: '2026-12-23T05:00:00.000Z',
+        tapped: '2026-12-23T05:01:00.000Z',
+      },
+    ],
+  ])
   await taps.handleTaps(handle)
   expect(handle).toHaveBeenCalledOnce()
 })
@@ -73,17 +83,49 @@ it('snoozes for ten minutes from the tap, once per tap, and a new snooze replace
   taps.recordTap(tap('snooze'))
   vi.setSystemTime(new Date('2026-12-23T05:05:00Z'))
   taps.recordTap(tap('snooze'))
-  expect(taps.currentSnoozes()).toEqual([{ ...slot, until: new Date('2026-12-23T05:11:00Z') }])
+  expect(taps.currentSnoozes()).toEqual([
+    { slots: [slot], until: new Date('2026-12-23T05:11:00Z') },
+  ])
   await restart()
   taps.recordTap(tap('snooze', { id: 9, at: new Date('2026-12-23T05:11:00Z') }))
-  expect(taps.currentSnoozes()).toEqual([{ ...slot, until: new Date('2026-12-23T05:15:00Z') }])
+  expect(taps.currentSnoozes()).toEqual([
+    { slots: [slot], until: new Date('2026-12-23T05:15:00Z') },
+  ])
 })
 
 it('forgets snoozes of days that can no longer be ticked', () => {
   taps.recordTap(tap('snooze'))
   vi.setSystemTime(new Date('2026-12-28T05:00:00Z'))
-  taps.recordTap(tap('snooze', { id: 9, slot: { ...slot, day: '2026-12-28' } }))
+  taps.recordTap(tap('snooze', { id: 9, slots: [{ ...slot, day: '2026-12-28' }] }))
   expect(taps.currentSnoozes()).toHaveLength(1)
+})
+
+it('snoozes everything a notification stood for as one, and moves what was snoozed before', () => {
+  const evening: ReminderSlot = { type: 'evening', day: '2026-12-23', time: '20:00' }
+  const general: ReminderSlot = { ...evening, type: 'general' }
+  taps.recordTap(tap('snooze', { slots: [slot] }))
+  taps.recordTap(tap('snooze', { id: 8, slots: [general, evening] }))
+  expect(taps.currentSnoozes().map(({ slots }) => slots)).toEqual([[slot], [general, evening]])
+  vi.setSystemTime(new Date('2026-12-23T05:03:00Z'))
+  taps.recordTap(tap('snooze', { id: 9, slots: [general] }))
+  expect(taps.currentSnoozes().map(({ slots }) => slots)).toEqual([[slot], [evening], [general]])
+})
+
+it('understands what an older version of the app kept', async () => {
+  const time = { day: '2026-12-23', time: '06:00' }
+  const old = {
+    waiting: [{ action: 'done', slot: { habitId: 'h1', ...time } }],
+    seen: ['7 2026-12-23T05:00:00.000Z'],
+    snoozes: [{ habitId: null, routineId: 'r1', ...time, until: '2026-12-23T05:11:00.000Z' }],
+  }
+  notes.set('goalwren.reminder-taps', JSON.stringify(old))
+  await restart()
+  expect(taps.currentSnoozes()).toEqual([
+    { slots: [{ type: 'routine', id: 'r1', ...time }], until: new Date('2026-12-23T05:11:00Z') },
+  ])
+  const handle = vi.fn(async () => {})
+  await taps.handleTaps(handle)
+  expect(handle).toHaveBeenCalledWith(expect.objectContaining({ action: 'done', slots: [slot] }))
 })
 
 it('leaves nothing behind after signing out', async () => {

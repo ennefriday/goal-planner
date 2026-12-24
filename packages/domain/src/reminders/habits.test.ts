@@ -1,81 +1,54 @@
 import { describe, expect, it } from 'vitest'
+import type { Schedule } from '../schedule'
+import type { ReminderFacts, ReminderHabit, ReminderRoutine } from './facts'
+import { isReminderNeeded } from './plan'
+import type { ReminderSlot } from './slots'
 import {
-  isReminderNeeded,
-  planReminders,
-  type ReminderFacts,
-  type ReminderHabit,
-  type ReminderMoment,
-  type ReminderRoutine,
-} from './reminders'
-import type { Schedule } from './schedule'
+  at,
+  EARLY,
+  facts as factsOf,
+  type HabitOptions,
+  habit,
+  only,
+  plan as planOf,
+  TODAY,
+} from './testing'
 
-// 2026-12-23 is a Wednesday.
-const TODAY = '2026-12-23'
-const at = (iso: string) => new Date(iso)
-/** 05:30 in Lagos, one hour ahead of UTC. */
-const EARLY: ReminderMoment = {
-  now: at('2026-12-23T04:30:00Z'),
-  timeZone: 'Africa/Lagos',
-  snoozes: [],
-}
+const HABITS = only(['habits'])
+const facts = (habits: ReminderHabit[], change: Partial<ReminderFacts> = {}): ReminderFacts =>
+  factsOf({ habits, settings: HABITS, ...change })
 
-type HabitOptions = {
-  id?: string
-  name?: string
-  schedule?: Schedule
-  startsOn?: string
-  times?: string[]
-  followUps?: number | null
-  done?: string[]
-  pauses?: { startsOn: string; endsOn: string | null }[]
-  endedOn?: string
-}
-
-const habit = ({
-  id = 'pray',
-  name = 'Pray',
-  schedule = { type: 'daily' },
-  startsOn = '2026-01-01',
-  times = ['06:00'],
-  followUps = null,
-  done = [],
-  pauses = [],
-  endedOn,
-}: HabitOptions = {}): ReminderHabit => ({
-  id,
-  name,
-  times: times.map((time) => ({ time, followUps })),
-  history: {
-    firstDay: startsOn,
-    versions: [{ ...schedule, startsOn, weekStart: 'monday' }],
-    pauses,
-    endedOn,
-    logs: done.map((day) => ({ day, done: true })),
-  },
-})
-
-const facts = (habits: ReminderHabit[], change: Partial<ReminderFacts> = {}): ReminderFacts => ({
-  habits,
-  routines: [],
-  settings: { enabled: true, generalTime: '20:00', followUps: 2 },
-  dayEndsAt: 0,
-  ...change,
-})
-
+/** Each stands for one thing here, so that is put beside its time. */
 const plan = (habits: ReminderHabit[], moment = EARLY, change: Partial<ReminderFacts> = {}) =>
-  planReminders(facts(habits, change), moment)
+  planOf({ habits, settings: HABITS, ...change }, moment).flatMap(({ parts, ...reminder }) =>
+    parts.map((part) => ({ ...reminder, ...part, reminder: reminder.id })),
+  )
 /** The reminders of one day, as times in UTC. */
 const on = (reminders: ReturnType<typeof plan>, day = TODAY) =>
   reminders.filter((each) => each.day === day).map((each) => each.at.toISOString().slice(11, 16))
 const days = (reminders: ReturnType<typeof plan>) => [...new Set(reminders.map((r) => r.day))]
 
+const GENERAL: ReminderSlot = { type: 'general', day: TODAY, time: '20:00' }
+
 describe('a habit with a set time', () => {
   it('reminds at the time, then after 15 and 45 minutes', () => {
     const today = plan([habit()]).filter((each) => each.day === TODAY)
     expect(today).toMatchObject([
-      { at: at('2026-12-23T05:00:00Z'), kind: 'first', habitId: 'pray', time: '06:00' },
-      { at: at('2026-12-23T05:15:00Z'), kind: 'follow_up', habitId: 'pray', time: '06:00' },
-      { at: at('2026-12-23T05:45:00Z'), kind: 'follow_up', habitId: 'pray', time: '06:00' },
+      { at: at('2026-12-23T05:00:00Z'), kind: 'first', type: 'habit', id: 'pray', time: '06:00' },
+      {
+        at: at('2026-12-23T05:15:00Z'),
+        kind: 'follow_up',
+        type: 'habit',
+        id: 'pray',
+        time: '06:00',
+      },
+      {
+        at: at('2026-12-23T05:45:00Z'),
+        kind: 'follow_up',
+        type: 'habit',
+        id: 'pray',
+        time: '06:00',
+      },
     ])
     expect(today[0]?.names).toEqual(['Pray'])
   })
@@ -86,7 +59,7 @@ describe('a habit with a set time', () => {
     [2, 3],
     [10, 3],
   ])('its own number of follow-ups wins over the general one: %i', (followUps, count) => {
-    const change = { settings: { enabled: true, generalTime: '20:00', followUps: 1 } }
+    const change = { settings: only(['habits'], { habits: { followUps: 1 } }) }
     expect(on(plan([habit({ followUps })], EARLY, change))).toHaveLength(count)
     expect(on(plan([habit()], EARLY, change))).toHaveLength(2)
   })
@@ -115,8 +88,8 @@ describe('a habit with a set time', () => {
   it('gives two habits at the same time their own reminder', () => {
     const both = plan([habit({ followUps: 0 }), habit({ id: 'read', name: 'Read', followUps: 0 })])
     const today = both.filter((each) => each.day === TODAY)
-    expect(today.map((each) => each.habitId)).toEqual(['pray', 'read'])
-    expect(new Set(today.map((each) => each.id)).size).toBe(2)
+    expect(today.map((each) => each.id)).toEqual(['pray', 'read'])
+    expect(new Set(today.map((each) => each.reminder)).size).toBe(2)
   })
 })
 
@@ -147,7 +120,7 @@ describe('when nothing is sent', () => {
   })
 
   it('while reminders are switched off', () => {
-    const settings = { enabled: false, generalTime: '20:00', followUps: 2 }
+    const settings = only(['habits'], { enabled: false })
     expect(plan([habit(), habit({ times: [] })], EARLY, { settings })).toEqual([])
   })
 })
@@ -183,11 +156,12 @@ describe('the general reminder', () => {
 
   it('is sent once a day, naming only what is open', () => {
     const all = plan([quiet('Read'), quiet('Walk', { done: [TODAY] }), quiet('Stretch'), habit()])
-    const general = all.filter((each) => each.kind === 'general')
-    expect(general).toHaveLength(7)
+    const general = all.filter((each) => each.type === 'general')
+    // On the seventh evening comes the last one instead, which says that it is.
+    expect(general).toHaveLength(6)
     expect(general[0]).toMatchObject({
       at: at('2026-12-23T19:00:00Z'),
-      habitId: null,
+      type: 'general',
       names: ['Read', 'Stretch'],
       day: TODAY,
       time: '20:00',
@@ -197,7 +171,7 @@ describe('the general reminder', () => {
 
   it('is not sent when nothing is open, or when every habit has a time', () => {
     expect(days(plan([quiet('Read', { done: [TODAY] })]))[0]).toBe('2026-12-24')
-    expect(plan([habit()]).every((each) => each.kind !== 'general')).toBe(true)
+    expect(plan([habit()]).every((each) => each.type !== 'general')).toBe(true)
   })
 })
 
@@ -243,11 +217,11 @@ describe('clocks and places', () => {
 })
 
 describe('snoozing', () => {
-  const slot = { habitId: 'pray', day: TODAY, time: '06:00' }
+  const slot: ReminderSlot = { type: 'habit', id: 'pray', day: TODAY, time: '06:00' }
   const snoozed = {
     ...EARLY,
     now: at('2026-12-23T05:02:00Z'),
-    snoozes: [{ ...slot, until: at('2026-12-23T05:12:00Z') }],
+    snoozes: [{ slots: [slot], until: at('2026-12-23T05:12:00Z') }],
   }
 
   it('replaces the follow-ups of that time only', () => {
@@ -269,7 +243,7 @@ describe('snoozing', () => {
     const moment = {
       ...EARLY,
       now: at('2026-12-23T23:01:00Z'), // 00:01 on the 24th
-      snoozes: [{ ...slot, time: '23:50', until: at('2026-12-23T23:05:00Z') }],
+      snoozes: [{ slots: [{ ...slot, time: '23:50' }], until: at('2026-12-23T23:05:00Z') }],
     }
     expect(on(plan([habit({ times: ['23:50'] })], moment))).toEqual(['23:05'])
   })
@@ -278,11 +252,11 @@ describe('snoozing', () => {
     const moment = {
       ...EARLY,
       now: at('2026-12-23T19:01:00Z'),
-      snoozes: [{ habitId: null, day: TODAY, time: '20:00', until: at('2026-12-23T19:11:00Z') }],
+      snoozes: [{ slots: [GENERAL], until: at('2026-12-23T19:11:00Z') }],
     }
     expect(plan([habit({ times: [] })], moment)[0]).toMatchObject({
       kind: 'snooze',
-      habitId: null,
+      type: 'general',
       names: ['Pray'],
     })
     expect(on(plan([habit({ times: [], done: [TODAY] })], moment))).toEqual([])
@@ -301,15 +275,16 @@ describe('ids', () => {
       ...EARLY,
       now: at('2026-12-23T05:01:00Z'),
     })
-    const ids = later.filter((each) => each.habitId === 'pray').map((each) => each.id)
-    expect(alone.map((each) => each.id)).toEqual(expect.arrayContaining(ids.slice(0, 18)))
+    const ids = later.filter((each) => each.id === 'pray').map((each) => each.reminder)
+    expect(alone.map((each) => each.reminder)).toEqual(expect.arrayContaining(ids.slice(0, 18)))
   })
 
   it('fit in 32 bits and never repeat, with at most 250 kept, nearest first', () => {
     const all = plan(many)
-    const ids = all.map((each) => each.id)
-    expect(all).toHaveLength(250)
-    expect(new Set(ids).size).toBe(250)
+    const ids = all.map((each) => each.reminder)
+    // The 250th says that it is the last.
+    expect(all).toHaveLength(249)
+    expect(new Set(ids).size).toBe(249)
     expect(ids.every((id) => Number.isInteger(id) && id > 0 && id <= 0x7fffffff)).toBe(true)
     // 40 habits with 6 reminders each fill today, so nothing of today is lost.
     expect(all.filter((each) => each.day === TODAY)).toHaveLength(240)
@@ -317,11 +292,9 @@ describe('ids', () => {
 })
 
 describe('is a reminder on screen still needed?', () => {
-  const slot = { habitId: 'pray', day: TODAY, time: '06:00' }
-  const needed = (
-    habits: ReminderHabit[],
-    which = slot as Parameters<typeof isReminderNeeded>[2],
-  ) => isReminderNeeded(facts(habits), { ...EARLY, now: at('2026-12-23T12:00:00Z') }, which)
+  const slot: ReminderSlot = { type: 'habit', id: 'pray', day: TODAY, time: '06:00' }
+  const needed = (habits: ReminderHabit[], which = slot) =>
+    isReminderNeeded(facts(habits), { ...EARLY, now: at('2026-12-23T12:00:00Z') }, [which])
 
   it('until the habit is done, paused or gone', () => {
     expect(needed([habit()])).toBe(true)
@@ -344,18 +317,17 @@ describe('is a reminder on screen still needed?', () => {
     const moment = {
       ...EARLY,
       now: at('2026-12-23T05:02:00Z'),
-      snoozes: [{ ...slot, until: at('2026-12-23T05:12:00Z') }],
+      snoozes: [{ slots: [slot], until: at('2026-12-23T05:12:00Z') }],
     }
-    expect(isReminderNeeded(facts([habit()]), moment, slot)).toBe(false)
-    const settings = { enabled: false, generalTime: '20:00', followUps: 2 }
-    expect(isReminderNeeded(facts([habit()], { settings }), EARLY, slot)).toBe(false)
+    expect(isReminderNeeded(facts([habit()]), moment, [slot])).toBe(false)
+    const settings = only(['habits'], { enabled: false })
+    expect(isReminderNeeded(facts([habit()], { settings }), EARLY, [slot])).toBe(false)
   })
 
   it('for the general one, while any habit without a time is open', () => {
-    const general = { habitId: null, day: TODAY, time: '20:00' }
     const read = (done: string[]) => habit({ id: 'read', times: [], done })
-    expect(needed([habit(), read([])], general)).toBe(true)
-    expect(needed([habit(), read([TODAY])], general)).toBe(false)
+    expect(needed([habit(), read([])], GENERAL)).toBe(true)
+    expect(needed([habit(), read([TODAY])], GENERAL)).toBe(false)
   })
 })
 
@@ -386,7 +358,7 @@ describe('a routine with a time', () => {
     reminders
       .filter((each) => each.day === day && each.kind !== 'follow_up')
       .map((each) => `${each.time} ${each.names.join()}`)
-  const slot = { habitId: null, routineId: 'morning', day: TODAY, time: '07:00' }
+  const slot: ReminderSlot = { type: 'routine', id: 'morning', day: TODAY, time: '07:00' }
 
   it('reminds once at its time, with the usual follow-ups', () => {
     const today = withRoutine().filter((each) => each.day === TODAY)
@@ -409,9 +381,8 @@ describe('a routine with a time', () => {
   it('takes them out of the general reminder too', () => {
     const habits = [habit({ times: [] }), habit({ id: 'read', name: 'Read', times: [] })]
     expect(read(withRoutine({}, habits))).toEqual(['07:00 Morning', '20:00 Read'])
-    const general = { habitId: null, day: TODAY, time: '20:00' }
-    const only = facts([habit({ times: [] })], { routines: [routine()] })
-    expect(isReminderNeeded(only, EARLY, general)).toBe(false)
+    const routed = facts([habit({ times: [] })], { routines: [routine()] })
+    expect(isReminderNeeded(routed, EARLY, [GENERAL])).toBe(false)
   })
 
   it('is silent once complete, and so is a habit that was skipped in it', () => {
@@ -419,8 +390,8 @@ describe('a routine with a time', () => {
     expect(read(all)).toEqual([])
     expect(read(all, '2026-12-24')).toEqual(['07:00 Morning'])
     const done = facts([habit()], { routines: [routine({ done: [TODAY] })] })
-    expect(isReminderNeeded(done, EARLY, slot)).toBe(false)
-    expect(isReminderNeeded(facts([habit()], { routines: [routine()] }), EARLY, slot)).toBe(true)
+    expect(isReminderNeeded(done, EARLY, [slot])).toBe(false)
+    expect(isReminderNeeded(facts([habit()], { routines: [routine()] }), EARLY, [slot])).toBe(true)
   })
 
   it('leaves its habits to their own times once its week is full', () => {
@@ -441,7 +412,7 @@ describe('a routine with a time', () => {
   })
 
   it('snoozes like a habit, and other slots at that time stay', () => {
-    const moment = { ...EARLY, snoozes: [{ ...slot, until: at('2026-12-23T06:10:00Z') }] }
+    const moment = { ...EARLY, snoozes: [{ slots: [slot], until: at('2026-12-23T06:10:00Z') }] }
     const reading = habit({ id: 'read', name: 'Read', times: ['07:00'], followUps: 0 })
     const today = withRoutine({}, [reading], moment).filter((each) => each.day === TODAY)
     expect(today.map(({ kind, names }) => [kind, names[0]])).toEqual([
@@ -458,14 +429,14 @@ describe('a routine with a time', () => {
   })
 
   it('keeps its numbers from one plan to the next, apart from those of habits', () => {
-    const ids = (all: ReturnType<typeof plan>) => all.map((each) => each.id)
+    const ids = (all: ReturnType<typeof plan>) => all.map((each) => each.reminder)
     const all = withRoutine({}, [habit({ id: 'read', times: ['07:00'] })])
     expect(ids(withRoutine({}, [habit({ id: 'read', times: ['07:00'] })]))).toEqual(ids(all))
     expect(new Set(ids(all)).size).toBe(all.length)
   })
 
   it('is off with the main switch', () => {
-    const settings = { enabled: false, generalTime: '20:00', followUps: 2 }
+    const settings = only(['habits'], { enabled: false })
     expect(withRoutine({}, [habit()], EARLY, { settings })).toEqual([])
   })
 })
