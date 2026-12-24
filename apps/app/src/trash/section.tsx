@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { useRef } from 'react'
 import { useJournalLock } from '../lock/use-journal-lock'
+import { SubHeading } from '../settings/sub-heading'
 
 const KINDS: Record<TrashTable, { name: string; Icon: LucideIcon }> = {
   goals: { name: 'Goal', Icon: Flag },
@@ -61,14 +62,9 @@ export function TrashSection() {
   }
   return (
     <section aria-labelledby="trash-title" className="flex flex-col gap-3 pt-7">
-      <h3
-        id="trash-title"
-        ref={heading}
-        tabIndex={-1}
-        className="font-bold text-title outline-none"
-      >
+      <SubHeading id="trash-title" ref={heading}>
         Trash
-      </h3>
+      </SubHeading>
       {error ? (
         <p role="alert" className="text-muted">
           The trash couldn’t open. Reloading usually fixes it.

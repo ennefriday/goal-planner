@@ -8,6 +8,7 @@ import { areaOf } from '../habits/area'
 import { GripButton, Movers } from '../tasks/move-buttons'
 import { SortableList } from '../tasks/sortable-list'
 import { AreaSheet } from './area-sheet'
+import { SubHeading } from './sub-heading'
 
 type Area = Row<'categories'>
 
@@ -40,7 +41,7 @@ export function Areas() {
   const own = areas.filter((area) => !area.isDefault)
   return (
     <>
-      <h3 className="font-bold">Yours</h3>
+      <SubHeading>Yours</SubHeading>
       {own.length === 0 ? (
         <p className="text-muted">None yet. Add one, such as Music.</p>
       ) : (
@@ -95,7 +96,9 @@ export function Areas() {
         New area
       </Button>
 
-      <h3 className="pt-4 font-bold">Always there</h3>
+      <div className="pt-4">
+        <SubHeading>Always there</SubHeading>
+      </div>
       <ul
         aria-label="Always there"
         className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3"

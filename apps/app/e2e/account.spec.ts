@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import type { FakeSupabase } from './fake-supabase'
+import { openPage } from './settings/open'
 import { expect, goTo, signIn, test } from './signed-in'
 
 const button = (page: Page, name: string | RegExp) =>
@@ -50,8 +51,8 @@ test('after signing in the app opens offline at once, also when the session is o
   server.auth.tokenLife = -60
   await signIn(page, server, me)
   await goOffline(page, server)
-  await page.goto('/settings')
-  await expect(title(page, 'Settings')).toBeVisible({ timeout: 2000 })
+  await page.goto('/settings/account')
+  await expect(page.getByRole('region', { name: 'Account' })).toBeVisible({ timeout: 2000 })
   await expect(page.getByText('Offline', { exact: true })).toBeVisible()
   await expect(page.getByText('You were signed out')).toHaveCount(0)
   await button(page, 'Sync now').click()
@@ -60,7 +61,7 @@ test('after signing in the app opens offline at once, also when the session is o
 
 test('the marks for syncing and offline move nothing', async ({ page, server, context }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/settings')
+  await page.goto('/settings/account')
   await expect(waiting(page)).toHaveText('Nothing')
   const heading = page.getByRole('heading', { name: 'Account' })
   const before = await heading.boundingBox()
@@ -104,7 +105,7 @@ test('a session that is over asks to sign in again, and loses nothing', async ({
   me,
 }) => {
   const task = deletedTask(server, me, 'Call home')
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(button(page, 'Restore Call home')).toBeVisible()
   server.auth.revoke(me)
   await button(page, 'Restore Call home').click()
@@ -131,8 +132,9 @@ test('signing out clears this device, and the next person starts with nothing', 
   me,
 }) => {
   deletedTask(server, me, 'Mine')
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(page.getByText('Mine')).toBeVisible()
+  await openPage(page, 'Account')
   await button(page, 'Sign out').click()
   await expect(title(page, 'Goalwren')).toBeVisible()
   await expect(page).toHaveURL('/')
@@ -149,18 +151,20 @@ test('signing out clears this device, and the next person starts with nothing', 
   await page.getByRole('textbox', { name: 'Password' }).fill('other words')
   await button(page, 'Sign in').click()
   await expect(title(page, 'Today')).toBeVisible()
-  await page.goto('/settings')
+  await page.goto('/settings/account')
   await expect(page.getByText('other@example.com')).toBeVisible()
+  await openPage(page, 'Your data')
   await expect(page.getByText('Nothing in the trash.')).toBeVisible()
 })
 
 test('signing out with unsent changes warns first', async ({ page, server, me }) => {
   const task = deletedTask(server, me, 'Call home')
   const lost = deletedTask(server, me, 'Lost')
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(button(page, 'Restore Call home')).toBeVisible()
   server.down = true
   await button(page, 'Restore Call home').click()
+  await openPage(page, 'Account')
   await expect(waiting(page)).toHaveText('2 changes')
   await button(page, 'Sign out').click()
   const sheet = page.getByRole('dialog')
@@ -168,7 +172,7 @@ test('signing out with unsent changes warns first', async ({ page, server, me })
   await button(page, 'Sync, then sign out').click()
   await expect(sheet).toContainText('Not everything could sync.')
   await button(page, 'Close').click()
-  await expect(title(page, 'Settings')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Account' })).toBeVisible()
 
   await button(page, 'Sign out').click()
   server.down = false
@@ -177,10 +181,11 @@ test('signing out with unsent changes warns first', async ({ page, server, me })
   expect(rowOf(server, me, task)?.deleted_at).toBeNull()
 
   await signIn(page, server, me)
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(button(page, 'Restore Lost')).toBeVisible()
   server.down = true
   await button(page, 'Restore Lost').click()
+  await openPage(page, 'Account')
   await expect(waiting(page)).toHaveText('2 changes')
   await button(page, 'Sign out').click()
   await button(page, 'Sign out and delete them').click()
@@ -190,13 +195,14 @@ test('signing out with unsent changes warns first', async ({ page, server, me })
 
 test('a refused change can be tried again or discarded', async ({ page, server, me }) => {
   const task = deletedTask(server, me, 'Call home')
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(button(page, 'Restore Call home')).toBeVisible()
   server.refusing.add('tasks')
   await button(page, 'Restore Call home').click()
+  await expect(page.getByText('Nothing in the trash.')).toBeVisible()
+  await openPage(page, 'Account')
   await expect(page.getByText('1 change couldn’t sync')).toBeVisible()
   await expect(page.getByText('Call home (task)')).toBeVisible()
-  await expect(page.getByText('Nothing in the trash.')).toBeVisible()
   await button(page, 'Retry this change').click()
   await expect(page.getByText('Still couldn’t sync')).toBeVisible()
 
@@ -205,11 +211,13 @@ test('a refused change can be tried again or discarded', async ({ page, server, 
   await button(page, 'Discard change').click()
   await expect(page.getByText('1 change couldn’t sync')).toHaveCount(0)
   // Back where the server has it.
+  await openPage(page, 'Your data')
   await expect(button(page, 'Restore Call home')).toBeVisible()
 
   server.refusing.clear()
   await button(page, 'Restore Call home').click()
   await expect.poll(() => rowOf(server, me, task)?.deleted_at).toBeNull()
+  await openPage(page, 'Account')
   await expect(waiting(page)).toHaveText('Nothing')
 })
 
@@ -219,7 +227,7 @@ test('restoring from the trash', async ({ page, server, me }) => {
   // As if it was deleted twenty days ago.
   const row = server.data.account(me.id).get('goals', goal)
   Object.assign(row ?? {}, { deleted_at: old })
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(page.getByText('Goal · 10 days left')).toBeVisible()
   await button(page, 'Restore Run 10 km').click()
   await expect(page.getByText('Restored Run 10 km')).toBeVisible()
@@ -233,7 +241,7 @@ test('an account that was deleted can be cleared from this device', async ({
   server,
   me,
 }) => {
-  await page.goto('/settings')
+  await page.goto('/settings/account')
   await expect(waiting(page)).toHaveText('Nothing')
   server.gone = true
   await button(page, 'Sync now').click()
@@ -249,7 +257,7 @@ test('signing out in one tab closes the other', async ({ page, server, me, conte
   await expect(title(page, 'Today')).toBeVisible()
   const other = await context.newPage()
   await server.serve(other)
-  await other.goto('/settings')
+  await other.goto('/settings/account')
   await expect(other.getByText(me.email)).toBeVisible()
   await button(other, 'Sign out').click()
   await expect(title(other, 'Goalwren')).toBeVisible()
@@ -295,11 +303,12 @@ for (const theme of ['light', 'dark'] as const) {
     }
     deletedTask(server, me, 'Call home')
     deletedTask(server, me, 'Buy shoes')
-    await page.goto('/settings')
+    await page.goto('/settings/data')
     await expect(button(page, 'Restore Call home')).toBeVisible()
     await check()
     server.refusing.add('tasks')
     await button(page, 'Restore Call home').click()
+    await openPage(page, 'Account')
     await expect(page.getByText('1 change couldn’t sync')).toBeVisible()
     server.auth.revoke(me)
     await button(page, 'Sync now').click()
