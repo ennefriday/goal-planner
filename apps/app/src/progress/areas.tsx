@@ -29,7 +29,7 @@ export function AreasBlock({ span, today }: BlockProps) {
   )
 }
 
-const nameOf = ({ area }: AreaShare) => (area ? areaOf(area).areaName : 'No area')
+const nameOf = ({ area }: AreaShare) => areaOf(area).areaName
 
 const wordsOn = ({ items }: { items: AreaShare[] }) =>
   items.length > 1 ? `${items.length} more` : items.map(nameOf).join()
@@ -126,7 +126,7 @@ const Wall = memo(function Wall({ areas }: { areas: AreaShare[] }) {
                   <span
                     className={cx(
                       'grid size-10 shrink-0 place-items-center rounded-sm',
-                      item.area ? 'bg-area text-on-area' : 'bg-area-tint',
+                      'bg-area text-on-area',
                     )}
                   >
                     <AreaIcon area={area} icon={areaIcon} />
@@ -179,7 +179,7 @@ function AreaTile({ tile, layout, onList }: AreaTileProps) {
       style={round}
       className={cx(
         'fill size-full',
-        category && items.length === 1 ? 'bg-area text-on-area' : 'bg-area-tint text-ink',
+        items.length === 1 ? 'bg-area text-on-area' : 'bg-area-tint text-ink',
       )}
     >
       {layout ? (

@@ -4,15 +4,17 @@ import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-/** Leaves the run for the screen it was opened from. */
-export function useLeave() {
+type Home = '/routines' | '/progress'
+
+/** Leaves for the screen it was opened from, or for `home` when there is none. */
+export function useLeave(home: Home = '/routines') {
   const router = useRouter()
   const canGoBack = useCanGoBack()
   const navigate = useNavigate()
   return () => {
     // Each step that was passed has an entry of its own in the history.
     if (canGoBack) router.history.go(-1 - addedEntries())
-    else void navigate({ to: '/routines', replace: true })
+    else void navigate({ to: home, replace: true })
   }
 }
 
@@ -23,12 +25,14 @@ type RunFrameProps = {
   /** The life area that gives the screen its colour. */
   area?: Area
   className?: string
+  /** Where Close leads when nothing was open before. */
+  home?: Home
   children: ReactNode
 }
 
 /** A whole screen for one thing. The menu is gone, so Close is always there. */
-export function RunFrame({ title, aside, area, className, children }: RunFrameProps) {
-  const leave = useLeave()
+export function RunFrame({ title, aside, area, className, home, children }: RunFrameProps) {
+  const leave = useLeave(home)
   return (
     <div
       data-area={area}

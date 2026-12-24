@@ -32,11 +32,11 @@ hand.
 | **Coming up** | Due dates of goals and milestones that are still open, soonest first |
 | **Mood** | The mood of each evening check-in. Days without one are gaps, not zeros. No average is shown, because faces are not numbers |
 | **Check-ins** | Days with a mood ÷ days that have ended |
-| **Life areas** | What is in "Done", by the area of the item, its goal's area if it has none itself |
+| **Life areas** | What is in "Done", by the area of the item, its goal's area if it has none itself, or Others |
 
 ## The year
 
-One small tile a day, 53 weeks wide. Its shade is the share of that day's planned habits that were done, in four steps:
+One small tile a day, 53 weeks in a row. On a narrow screen the row folds into two or three lines. Its shade is the share of that day's planned habits that were done, in four steps:
 none, up to half, more than half, all. A day with nothing planned stays blank, which is not the same as none done. With
 one habit chosen, the tiles take its colour: done, or not.
 

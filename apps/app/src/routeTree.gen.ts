@@ -14,6 +14,7 @@ import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ProgressRouteImport } from './routes/progress'
+import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WelcomeRouteImport } from './routes/welcome'
@@ -61,6 +62,11 @@ const JournalRoute = JournalRouteImport.update({
 const ProgressRoute = ProgressRouteImport.update({
   id: '/progress',
   path: '/progress',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReviewRoute = ReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRouteWithChildren
   '/progress': typeof ProgressRoute
+  '/review': typeof ReviewRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/calendar': typeof CalendarRoute
   '/habits': typeof HabitsRouteWithChildren
   '/progress': typeof ProgressRoute
+  '/review': typeof ReviewRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRouteWithChildren
   '/progress': typeof ProgressRoute
+  '/review': typeof ReviewRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
@@ -277,6 +286,7 @@ export interface FileRouteTypes {
     | '/habits'
     | '/journal'
     | '/progress'
+    | '/review'
     | '/search'
     | '/settings'
     | '/welcome'
@@ -306,6 +316,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/habits'
     | '/progress'
+    | '/review'
     | '/search'
     | '/settings'
     | '/welcome'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/habits'
     | '/journal'
     | '/progress'
+    | '/review'
     | '/search'
     | '/settings'
     | '/welcome'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   HabitsRoute: typeof HabitsRouteWithChildren
   JournalRoute: typeof JournalRouteWithChildren
   ProgressRoute: typeof ProgressRoute
+  ReviewRoute: typeof ReviewRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
@@ -414,6 +427,13 @@ declare module '@tanstack/react-router' {
       path: '/progress'
       fullPath: '/progress'
       preLoaderRoute: typeof ProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/review': {
+      id: '/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof ReviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -640,6 +660,7 @@ const rootRouteChildren: RootRouteChildren = {
   HabitsRoute: HabitsRouteWithChildren,
   JournalRoute: JournalRouteWithChildren,
   ProgressRoute: ProgressRoute,
+  ReviewRoute: ReviewRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRouteWithChildren,
   WelcomeRoute: WelcomeRoute,

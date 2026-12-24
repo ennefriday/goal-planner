@@ -25,6 +25,8 @@ export type {
   HabitsProgress,
   YearWall,
 } from './features/progress'
+export type { ComingUp, GoalOver, Moods, TaskCounts } from './features/progress-work'
+export type { DueItem, WeekReview, WeekSummary } from './features/review'
 export type { RoutineDetails, RoutineOnDay, RoutineStep } from './features/routines'
 export type { Find, Found, FoundType, Marked } from './features/search'
 export type { MilestoneNode, PlanNode, StepNodes, StepParent, StepTask } from './features/steps'

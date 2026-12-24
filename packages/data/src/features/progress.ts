@@ -64,7 +64,7 @@ export interface HabitsProgress extends About {
 }
 
 export interface AreaShare {
-  /** Null for what has no area. */
+  /** Null for what has no area, on a device that doesn't know Others yet. */
   area: Category | null
   value: number
 }
@@ -204,8 +204,13 @@ export function progress(store: Store) {
 
     /** What was done, by life area, in the user's order. */
     areas: async (span: Span): Promise<About & { areas: AreaShare[] }> => {
+      // Without an area, an item is under Others, as in the forms.
+      const others = live(await db.categories.toArray()).find(
+        ({ isDefault, color }) => isDefault && color === 'others',
+      )
       const areas = new Map<string | null, AreaShare>()
-      for (const { area } of await doneIn(store, span)) {
+      for (const item of await doneIn(store, span)) {
+        const area = item.area ?? others ?? null
         const share = areas.get(area?.id ?? null) ?? { area, value: 0 }
         share.value++
         areas.set(area?.id ?? null, share)

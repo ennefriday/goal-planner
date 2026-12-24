@@ -20,11 +20,15 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { BadgesBlock } from '../badges/section'
+import { ReviewOnProgress } from '../review/card'
 import { Screen } from '../shell/screen'
 import { AreasBlock } from './areas'
 import type { BlockProps } from './blocks'
 import { DoneBlock } from './done'
+import { GoalsBlock } from './goals'
 import { HabitsBlock } from './habits'
+import { MoodBlock } from './mood'
+import { TasksBlock } from './tasks'
 import { YearBlock } from './year'
 
 const UNITS: { value: SpanUnit; label: string }[] = [
@@ -88,6 +92,7 @@ export function ProgressPage() {
   const block: BlockProps = { span, today, weekStart }
   return (
     <Screen title="Progress">
+      <ReviewOnProgress today={today} />
       <div className="flex max-w-md flex-col gap-3 pb-8">
         <SegmentedControl
           label="Time"
@@ -122,6 +127,9 @@ export function ProgressPage() {
             <DoneBlock {...block} />
             <YearBlock {...block} />
             <HabitsBlock {...block} />
+            <GoalsBlock {...block} />
+            <TasksBlock {...block} />
+            <MoodBlock {...block} />
             <AreasBlock {...block} />
             <ReadAhead />
           </>
