@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import { openPage } from './settings/open'
 import { expect, goTo, signedOutTest as test } from './signed-in'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -49,6 +50,7 @@ test('creating an account with a code from the email', async ({ page, server }) 
   await page.keyboard.press('Enter')
   await expect(title(page, 'Today')).toBeVisible()
   await goTo(page, 'Settings')
+  await openPage(page, 'Account')
   await expect(page.getByText('new@example.com')).toBeVisible()
 })
 

@@ -182,7 +182,7 @@ type LineProps = Omit<LinesProps, 'habits' | 'ordering'> & {
 }
 
 export function HabitLine({ item, today, weekStart, brief }: LineProps) {
-  const { area, areaName } = areaOf(item.area)
+  const { area, areaName, areaIcon } = areaOf(item.area)
   return (
     <Link
       to="/habits/$id"
@@ -194,7 +194,7 @@ export function HabitLine({ item, today, weekStart, brief }: LineProps) {
       )}
     >
       <span className="grid size-10 shrink-0 place-items-center self-start rounded-sm bg-area-tint [grid-area:icon]">
-        <AreaIcon area={area} label={areaName} />
+        <AreaIcon area={area} icon={areaIcon} label={areaName} />
       </span>
       <span className="min-w-0 [grid-area:name]">
         <span className="line-clamp-2 break-words font-bold leading-tight">{item.habit.name}</span>

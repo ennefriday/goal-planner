@@ -56,7 +56,8 @@ export interface Place {
 export async function placer(db: Database): Promise<(item: Parented) => Promise<Place>> {
   const [goals, categories] = await Promise.all([db.goals.toArray(), db.categories.toArray()])
   const goalById = new Map(goals.map((goal) => [goal.id, goal]))
-  const areaById = new Map(live(categories).map((category) => [category.id, category]))
+  // A deleted area too: what is in it keeps its colour.
+  const areaById = new Map(categories.map((category) => [category.id, category]))
   return async (item) => {
     const goal = goalById.get((await goalIdOf(db, item)) ?? '')
     const area = areaById.get((goal ? goal.categoryId : item.categoryId) ?? '') ?? null

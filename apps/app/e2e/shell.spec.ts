@@ -45,7 +45,7 @@ test('tabs sit at the bottom on a phone and at the side on a desktop', async ({
 
 test('the theme choice applies at once and survives a restart', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/settings')
+  await page.goto('/settings/look')
   const root = page.locator('html')
   await expect(root).toHaveAttribute('data-theme', 'light')
   await page.getByRole('radio', { name: 'Dark' }).check()
@@ -92,7 +92,8 @@ test('an unknown address offers a way back', async ({ page }) => {
 test('nothing is wider than a small phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only')
   await page.setViewportSize({ width: 320, height: 640 })
-  for (const path of ['/', '/goals', '/settings']) {
+  const pages = ['account', 'look', 'day', 'reminders', 'lock', 'areas', 'data', 'about']
+  for (const path of ['/', '/goals', '/settings', ...pages.map((name) => `/settings/${name}`)]) {
     await page.goto(path)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   }

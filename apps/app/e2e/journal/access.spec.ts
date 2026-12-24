@@ -92,8 +92,10 @@ for (const theme of ['light', 'dark'] as const) {
     for (let n = 0; n < 5; n++) await typePin(page, '1111')
     await expect(page.getByText(/Too many tries/)).toBeVisible()
     expect(await problems(page), 'locked').toEqual([])
-    await go(page, '/settings')
-    expect(await problems(page), 'settings').toEqual([])
+    for (const name of ['account', 'lock']) {
+      await go(page, `/settings/${name}`)
+      expect(await problems(page), name).toEqual([])
+    }
   })
 }
 
@@ -114,6 +116,8 @@ test('nothing is cut off on a small phone or with text twice as large', async ({
       `/journal/${first}`,
       '/journal/search?kind=daily',
       '/settings',
+      '/settings/account',
+      '/settings/lock',
     ]) {
       await go(page, path)
       await enlarge(size)

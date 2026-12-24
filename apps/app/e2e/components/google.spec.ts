@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openPage } from '../settings/open'
 import { expect, signedOutTest as test } from '../signed-in'
 
 /**
@@ -48,12 +49,13 @@ test('signing in and out works while every effect runs twice', async ({ page, se
   server.auth.addUser('me@example.com', 'secret words')
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await page.getByRole('button', { name: 'Use email' }).click()
   await page.getByLabel('Email').fill('me@example.com')
   await page.getByRole('textbox', { name: 'Password' }).fill('secret words')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByText('Nothing in the trash.')).toBeVisible()
+  await openPage(page, 'Account')
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Goalwren' })).toBeVisible()
   expect(errors).toEqual([])

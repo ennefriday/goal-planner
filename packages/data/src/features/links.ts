@@ -39,7 +39,7 @@ export const links = (store: Store) => ({
     for (let id = chosen; id; id = all.get(id)?.parent ?? null) line.add(id)
     const nodes = [...all.values()].filter(({ row }) => isOpen(row) || line.has(row.id))
     const shown = new Set(nodes.map(({ row }) => row.id))
-    const areas = new Map(live(await store.db.categories.toArray()).map((area) => [area.id, area]))
+    const areas = new Map((await store.db.categories.toArray()).map((area) => [area.id, area]))
 
     const under = (parent: string | null, inherited: Category | null): LinkOption[] =>
       nodes
