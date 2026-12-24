@@ -14,6 +14,16 @@ export const SUPABASE_KEY: string =
 /** The *web* client id of the Google Cloud project, also on Android. While it is empty, Google is not offered. */
 export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
 
+/** What a browser needs for push. All of it is public. How the owner gets it is in docs/setup/push.md, part 3. */
+export interface WebPushKeys {
+  firebase: { apiKey: string; appId: string; messagingSenderId: string; projectId: string }
+  /** The public half of Firebase's web push certificate. */
+  certificate: string
+}
+
+/** While it is null, reminders come only on Android, and the app says so. */
+export const WEB_PUSH: WebPushKeys | null = JSON.parse(import.meta.env.VITE_WEB_PUSH || 'null')
+
 /**
  * Where the Android app is downloaded. While it is empty, a phone with Android opens the web version without being
  * shown an app that nobody can get yet.

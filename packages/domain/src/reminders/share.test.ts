@@ -50,6 +50,18 @@ describe('the plan for the phone and the server', () => {
     expect(server.slice(0, -1).some(isPaused) || phone.some(isPaused)).toBe(false)
   })
 
+  it('for an iPhone the server has all of it, from the first minute on', () => {
+    const given = { habits: [habit()], settings: only(['habits']) }
+    const all = shareReminders(facts(given), EARLY, undefined, true)
+    const { phone, server } = share(given)
+    expect(all.phone).toEqual([])
+    expect(all.until).toEqual(EARLY.now)
+    expect(sent(all.server)).toEqual(sent([...phone, ...server]))
+    // Tomorrow its list still says what is planned then, as far as it goes.
+    const tomorrow = shareReminders(facts(given), later(1), undefined, true)
+    expect(covers(all, tomorrow)).toBe(true)
+  })
+
   it('says nothing about an end when nothing comes after it', () => {
     const { phone, server } = share({ tasks: [task('Call', '2027-01-04', '15:00')], settings: ALL })
     expect(server.some(isPaused)).toBe(true) // the evenings go on

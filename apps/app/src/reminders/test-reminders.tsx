@@ -1,3 +1,4 @@
+import { isPushOnly } from '@goalwren/platform/push'
 import { Button, Disclosure, SegmentedControl } from '@goalwren/ui/components'
 import { BellRing, Check, CircleAlert, Clock, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -20,7 +21,8 @@ function statusOf({ at, exact, snoozed, outcome }: TestReminder, now: number) {
   if (outcome?.kind === 'snooze-failed')
     return { Icon: TriangleAlert, text: `Couldn’t snooze at ${time(outcome.at)}` }
   if (new Date(at).getTime() <= now)
-    return { Icon: Clock, text: `Due ${time(at)}, not marked done` }
+    // An iPhone's notifications have no Done.
+    return { Icon: Clock, text: `Due ${time(at)}${isPushOnly() ? '' : ', not marked done'}` }
   if (snoozed) return { Icon: Clock, text: `Snoozed to ${time(at)}` }
   return { Icon: Clock, text: `Arrives ${exact ? 'at' : 'around'} ${time(at)}` }
 }
@@ -34,7 +36,7 @@ export function TestReminders({ onFailed }: { onFailed: () => void }) {
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(Date.now)
   const tests = useTestLog((state) => state.tests)
-  const canPush = usePushToken((state) => state.token !== undefined)
+  const hasAddress = usePushToken((state) => state.token !== undefined)
 
   useEffect(() => {
     const look = () => setNow(Date.now())
@@ -64,25 +66,40 @@ export function TestReminders({ onFailed }: { onFailed: () => void }) {
   return (
     <Disclosure label="Send a test" value="" open={open} onToggle={() => setOpen(!open)}>
       <div className="flex flex-col gap-3">
-        <SegmentedControl
-          label="When"
-          hideLabel
-          options={MINUTES}
-          value={minutes}
-          onChange={setMinutes}
-        />
-        <Button variant="quiet" wide loading={busy === 'phone'} onClick={() => send('phone')}>
-          Send a test reminder
-        </Button>
-        {canPush && (
+        {isPushOnly() ? (
           <Button variant="quiet" wide loading={busy === 'server'} onClick={() => send('server')}>
-            Test over the internet
+            Send a test reminder
           </Button>
+        ) : (
+          <>
+            <SegmentedControl
+              label="When"
+              hideLabel
+              options={MINUTES}
+              value={minutes}
+              onChange={setMinutes}
+            />
+            <Button variant="quiet" wide loading={busy === 'phone'} onClick={() => send('phone')}>
+              Send a test reminder
+            </Button>
+            {hasAddress && (
+              <Button
+                variant="quiet"
+                wide
+                loading={busy === 'server'}
+                onClick={() => send('server')}
+              >
+                Test over the internet
+              </Button>
+            )}
+          </>
         )}
         {failed && (
           <p role="alert" className="flex gap-2 font-semibold">
             <CircleAlert aria-hidden className="size-6 shrink-0" />
-            Couldn’t send the test. Try again.
+            {isPushOnly() && !hasAddress
+              ? 'Couldn’t send the test. Check the connection, then try again.'
+              : 'Couldn’t send the test. Try again.'}
           </p>
         )}
         <p aria-live="polite" className="font-semibold empty:hidden">

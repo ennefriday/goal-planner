@@ -5,6 +5,7 @@ import {
   type ReminderFacts,
   type ReminderMoment,
 } from '@goalwren/domain'
+import { isPushOnly } from '@goalwren/platform/push'
 import {
   applyReminders,
   askForReminders,
@@ -13,7 +14,13 @@ import {
   type ReminderAccess,
   reminderAccess,
 } from '@goalwren/platform/reminders'
-import { askForAddress, saveForServer, serverPart, showServersAfter } from '../push/saving'
+import {
+  askForAddress,
+  saveForServer,
+  saveSoon,
+  serverPart,
+  showServersAfter,
+} from '../push/saving'
 import { useLookedAt } from '../review/looked-at'
 import { readNote, saveNote } from './phone-store'
 import { currentSnoozes, forgetTaps } from './taps'
@@ -54,6 +61,12 @@ async function pass() {
     reviewed: useLookedAt.getState().start,
   }
   const shared = await serverPart(current, moment)
+  if (isPushOnly()) {
+    // Whose pushes are shown is settled before there can be any.
+    await showServersAfter(undefined)
+    saveSoon()
+    return applyReminders([], (slots) => isReminderNeeded(current, moment, slots))
+  }
   const plan = (shared?.phone ?? planReminders(current, moment)).map((one) => toReminder(one))
   await applyReminders(plan, (slots) => isReminderNeeded(current, moment, slots))
   await showServersAfter(shared?.until)
@@ -109,6 +122,8 @@ export async function allowExactTime(): Promise<ReminderAccess> {
  * first time only. After that, Settings is the place.
  */
 export async function offerReminders() {
+  // An iPhone only asks after a tap that is about just that.
+  if (isPushOnly()) return
   try {
     if (readNote(ASKED, false) || (await reminderAccess()).notifications !== 'ask') return
     await allowReminders()

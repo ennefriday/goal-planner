@@ -16,5 +16,6 @@ export default defineConfig({
   use: { trace: 'off' },
   projects: process.env.WEBKIT
     ? [{ name: 'webkit', testMatch: 'safari.spec.ts', use: iPhone }]
-    : [{ name: 'chromium', use: { ...iPhone, browserName: 'chromium' } }],
+    : // The whole browser: the smaller one that tests get otherwise shows no notifications.
+      [{ name: 'chromium', use: { ...iPhone, browserName: 'chromium', channel: 'chromium' } }],
 })

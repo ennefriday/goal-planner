@@ -1,8 +1,13 @@
 /**
- * The one file for push, on Android only. It is our own small plugin, in apps/app/android. What arrives is shown by the
- * native service there, also while the app is closed, so nothing of it passes through here.
+ * The one file for push. On Android it is our own small plugin, in apps/app/android. What arrives is shown by the
+ * native service there, also while the app is closed, so nothing of it passes through here. On an iPhone it is the web
+ * version's service worker, and web-push.ts.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
+import { savePushNote, takePushNote } from './push-notes'
+import { leaveWebPush, webAddress, webPush } from './web-push'
+
+export { type WebPush, webPush } from './web-push'
 
 interface PushPlugin {
   /** Asks Firebase to reach this phone. The address comes to `token`. Fails without Google Play services. */
@@ -21,23 +26,39 @@ interface PushPlugin {
 
 const Push = registerPlugin<PushPlugin>('Push')
 
-export const pushSupported = (): boolean =>
-  Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('Push')
+const onAndroid = () => Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('Push')
+
+/** The server sends every reminder, because this device can't set any itself: an iPhone. */
+export const isPushOnly = (): boolean => webPush() === 'ready'
+
+export const pushSupported = (): boolean => onAndroid() || isPushOnly()
+
+let hearAddress: ((token: string) => void) | undefined
 
 /** The callback may come again whenever Firebase gives this phone a new address. Returns a function that stops. */
 export function onPushToken(callback: (token: string) => void): () => void {
-  if (!pushSupported()) return () => {}
+  if (isPushOnly()) {
+    hearAddress = callback
+    return () => {
+      hearAddress = undefined
+    }
+  }
+  if (!onAndroid()) return () => {}
   const listener = Push.addListener('token', ({ token }) => callback(token))
   return () => {
     listener.then((handle) => handle.remove()).catch((error) => console.error('Push', error))
   }
 }
 
-/** Asks for this phone's address. False when it can't have one now, such as without Google Play services. */
+/**
+ * Asks for this phone's address. False when it can't have one now, such as without Google Play services or, on an
+ * iPhone, without a connection.
+ */
 export async function registerForPush(): Promise<boolean> {
   if (!pushSupported()) return false
   try {
-    await Push.register()
+    if (isPushOnly()) hearAddress?.(await webAddress())
+    else await Push.register()
     return true
   } catch (error) {
     console.warn('Push', error)
@@ -48,19 +69,22 @@ export async function registerForPush(): Promise<boolean> {
 /**
  * Whose pushes this phone hears. What the server planned for a moment after `showAfter` is shown. Without it nothing
  * is, because the phone sets everything itself or the server's list is out of date. What was done elsewhere is always
- * taken away.
+ * taken away. An iPhone has only the server's, so it shows all of them.
  */
 export async function followPush(user: string, showAfter: Date | null): Promise<void> {
-  if (!pushSupported()) return
+  if (isPushOnly()) await savePushNote('user', user)
+  if (!onAndroid()) return
   await Push.follow({ user, ...(showAfter && { after: showAfter.getTime() }) })
 }
 
 /** For signing out. Works at once and offline: whatever still arrives is ignored. */
 export async function forgetPush(): Promise<void> {
-  if (pushSupported()) await Push.forget()
+  if (isPushOnly()) await Promise.all([takePushNote('user'), takePushNote('taps')])
+  if (onAndroid()) await Push.forget()
 }
 
-/** Gives the address back. Without a connection the native service does it when the next push arrives. */
+/** Gives the address back. Without a connection it happens on the phone when the next push arrives. */
 export async function unregisterFromPush(): Promise<void> {
-  if (pushSupported()) await Push.unregister()
+  if (isPushOnly()) await leaveWebPush()
+  if (onAndroid()) await Push.unregister()
 }

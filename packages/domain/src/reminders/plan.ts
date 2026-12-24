@@ -42,18 +42,20 @@ export interface SharedPlan {
 }
 
 /**
- * The same plan for 21 days, shared between the phone and the server. Nothing is in both, nothing is left out between
+ * The same plan for 21 days, shared between the phone and the server. With `serverOnly`, for a phone that can't set any
+ * itself, the server has all of it. Nothing is in both, nothing is left out between
  * them, and only the server's part can end with the one that says the reminders are over.
  */
 export function shareReminders(
   facts: ReminderFacts,
   moment: ReminderMoment,
   mostOnServer = MOST_ON_SERVER,
+  serverOnly = false,
 ): SharedPlan {
   if (!facts.settings.enabled) return { phone: [], server: [], until: moment.now }
   const ahead = lookAhead(facts, moment, SERVER_DAYS)
   const { drafts } = ahead
-  const lastEvening = ahead.lastEvening(PHONE_DAYS)
+  const lastEvening = serverOnly ? moment.now : ahead.lastEvening(PHONE_DAYS)
   let onPhone = drafts.filter(({ at }) => at <= lastEvening).length
   const isFull = onPhone > MOST_ON_PHONE
   if (isFull) {

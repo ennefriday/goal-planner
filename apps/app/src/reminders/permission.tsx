@@ -1,3 +1,4 @@
+import { isPushOnly } from '@goalwren/platform/push'
 import type { ReminderAccess } from '@goalwren/platform/reminders'
 import { Button } from '@goalwren/ui/components'
 import { BellOff, CircleAlert, Clock, type LucideIcon } from 'lucide-react'
@@ -36,8 +37,9 @@ export function Permission({ access, failed, run, look }: PhoneAccess) {
   if (access?.notifications === 'off') {
     return (
       <Status icon={BellOff} text="Blocked on this phone.">
-        Open the phone’s Settings, then Apps, Goalwren, Notifications. Switch on notifications, and
-        each kind you want in the list below. Then come back here.
+        {isPushOnly()
+          ? 'Open the iPhone’s Settings, then Notifications, Goalwren. Allow notifications. Then come back here.'
+          : 'Open the phone’s Settings, then Apps, Goalwren, Notifications. Switch on notifications, and each kind you want in the list below. Then come back here.'}
       </Status>
     )
   }
@@ -61,7 +63,7 @@ export const isFine = (access?: ReminderAccess) => access?.notifications === 'on
 
 type StatusProps = { icon: LucideIcon; text: string; children?: ReactNode; action?: ReactNode }
 
-function Status({ icon: Icon, text, children, action }: StatusProps) {
+export function Status({ icon: Icon, text, children, action }: StatusProps) {
   return (
     <div className="flex animate-unfold flex-col gap-4 border-line border-t py-4">
       <div role="status" className="flex gap-3">

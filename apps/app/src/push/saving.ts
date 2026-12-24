@@ -1,6 +1,9 @@
 /**
  * Leaves with the server what comes after the phone's own seven days, and knows whether it still has the right thing.
  * That knowledge decides where "Reminders are paused" stands. Nothing here ever waits for the network but the saving.
+ *
+ * An iPhone sets none itself, so the server has everything from the first minute on. There the list goes out soon after
+ * each change, and not only as the app is put away: a tick has to take its reminder back.
  */
 import type { PushItem, PushServer } from '@goalwren/data'
 import {
@@ -13,6 +16,7 @@ import {
 import {
   followPush,
   forgetPush,
+  isPushOnly,
   onPushToken,
   registerForPush,
   unregisterFromPush,
@@ -21,6 +25,7 @@ import { prepareForPush, reminderAccess } from '@goalwren/platform/reminders'
 import { create } from 'zustand'
 import { readNote, saveNote } from '../reminders/phone-store'
 import { deviceId, forgetDevice } from './device'
+import { lately, waitToSave } from './pace'
 import { planForServer, type ServerPlan } from './server-plan'
 
 const KEY = 'goalwren.push'
@@ -29,6 +34,8 @@ const HOUR = 60 * 60_000
 const LONGEST = 24 * HOUR
 /** Signing out waits this long for the server and for Firebase, each. */
 const PATIENCE = 3000
+/** After a save that failed, on an iPhone. */
+const AGAIN = 60_000
 
 type Note = {
   /** What the server took last. */
@@ -36,6 +43,8 @@ type Note = {
   /** What it will never take, so it isn't sent again. */
   refused?: SavedList
   notBefore?: number
+  /** When lists were sent in the last hour. Only on an iPhone. */
+  sent?: number[]
 }
 const read = () => readNote<Note>(KEY, {})
 
@@ -47,6 +56,9 @@ let following: Following | undefined
 let latest: ServerPlan | undefined
 let saving = false
 let shownAfter: string | undefined
+let timer: ReturnType<typeof setTimeout> | undefined
+/** On its way through the server, for the test in Settings. A list that is saved meanwhile must not lose it. */
+let test: PushItem | undefined
 
 /** This phone's address. Undefined until Firebase has given one, and always without Google Play services. */
 export const usePushToken = create<{ token?: string }>(() => ({}))
@@ -56,6 +68,8 @@ const token = () => usePushToken.getState().token
 export function startPush(options: Following): () => void {
   following = options
   shownAfter = undefined
+  // An iPhone keeps its address for good, and without a connection there is no other way to know it.
+  if (isPushOnly()) usePushToken.setState({ token: savedHere()?.token })
   const stopHearing = onPushToken((token) => {
     if (token === usePushToken.getState().token) return
     usePushToken.setState({ token })
@@ -63,9 +77,16 @@ export function startPush(options: Following): () => void {
   })
   void askForAddress()
   document.addEventListener('visibilitychange', askForAddress)
+  const onOnline = () => {
+    void askForAddress()
+    options.onChange()
+  }
+  if (isPushOnly()) addEventListener('online', onOnline)
   return () => {
     stopHearing()
+    clearTimeout(timer)
     document.removeEventListener('visibilitychange', askForAddress)
+    removeEventListener('online', onOnline)
     if (following === options) following = undefined
     latest = undefined
   }
@@ -73,9 +94,12 @@ export function startPush(options: Following): () => void {
 
 /** Firebase hears of this phone once notifications are allowed. Offline it is asked again when the app comes back. */
 export async function askForAddress(): Promise<void> {
-  if (!following || token() || document.visibilityState !== 'visible') return
+  if (!following || document.visibilityState !== 'visible') return
+  if (token() && !isPushOnly()) return
   try {
     const isOn = (await reminderAccess()).notifications === 'on'
+    // Without permission an iPhone gets no address. Its list is emptied with the one it had.
+    if (isPushOnly() && !isOn) return
     // A list that the server already has must be taken back, also when they are no longer allowed.
     if (isOn || savedHere()) await registerForPush()
   } catch (error) {
@@ -101,7 +125,7 @@ export async function serverPart(
   const isOn = access.notifications === 'on'
   // Where notifications aren't allowed the list is empty, as with the main switch off.
   const allowed = isOn ? facts : { ...facts, settings: { ...facts.settings, enabled: false } }
-  const plan = planForServer(allowed, moment, access.silenced)
+  const plan = planForServer(allowed, moment, access.silenced, { serverOnly: isPushOnly() })
   latest = plan
   const saved = savedHere()
   return isOn && saved && isCovered(saved.list, plan.list, plan.until) ? plan : undefined
@@ -124,24 +148,38 @@ function isDue(now: number, plan: ServerPlan): boolean {
   const saved = savedHere()
   if (!saved || saved.token !== token()) return true
   const age = Math.abs(now - saved.at)
+  // What is over by now makes no difference to the rest.
+  if (isPushOnly()) return age >= LONGEST || !isCovered(saved.list, plan.list, new Date(now))
   return age >= HOUR && (age >= LONGEST || !isSameList(saved.list, plan.list))
+}
+
+/** On an iPhone, after each plan. Several changes go together. */
+export function saveSoon(): void {
+  clearTimeout(timer)
+  const now = Date.now()
+  if (latest && isDue(now, latest)) {
+    timer = setTimeout(saveForServer, waitToSave(read().sent ?? [], now))
+  }
 }
 
 /** For when the app is put away. Saves if anything changed, at most once an hour. Offline it waits for the next time. */
 export async function saveForServer(): Promise<void> {
+  clearTimeout(timer)
   if (latest && isDue(Date.now(), latest)) await send(latest)
 }
 
 /** Sends the list with one more notification, whatever the hour. For the test in Settings. */
 export async function sendThroughServer(item: PushItem): Promise<boolean> {
-  return latest !== undefined && (await send(latest, [item]))
+  test = item
+  return latest !== undefined && (await send(latest))
 }
 
-async function send({ items, list }: ServerPlan, more: PushItem[] = []): Promise<boolean> {
+async function send({ items, list }: ServerPlan): Promise<boolean> {
   const to = token()
   const mine = following
   if (!mine || !to || saving) return false
   const { user, server, onChange } = mine
+  const more = test && Date.parse(test.at) > Date.now() ? [test] : []
   saving = true
   try {
     if (items.length + more.length > 0) await prepareForPush()
@@ -149,12 +187,14 @@ async function send({ items, list }: ServerPlan, more: PushItem[] = []): Promise
     // Someone may have signed out meanwhile.
     if (following !== mine) return false
     const now = Date.now()
-    if (answer === 'done') saveNote(KEY, { saved: { user, token: to, at: now, list } })
+    const sent = isPushOnly() && { sent: [...lately(read().sent ?? [], now), now] }
+    if (answer === 'done') saveNote(KEY, { saved: { user, token: to, at: now, list }, ...sent })
     else if (answer !== 'failed') {
       const refused = answer === 'refused' && more.length === 0 ? list : undefined
       saveNote(KEY, { ...read(), notBefore: now + HOUR, ...(refused && { refused }) })
     }
     if (answer === 'done') onChange()
+    if (answer === 'failed' && isPushOnly()) timer = setTimeout(saveForServer, AGAIN)
     return answer === 'done'
   } catch (error) {
     console.error('Push', error)
@@ -169,6 +209,8 @@ export async function stopHearing(): Promise<void> {
   following = undefined
   latest = undefined
   shownAfter = undefined
+  test = undefined
+  clearTimeout(timer)
   await forgetPush().catch((error) => console.error('Push', error))
 }
 
