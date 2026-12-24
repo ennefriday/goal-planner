@@ -100,6 +100,14 @@ test('from nothing to day one', async ({ page, open, server, me }) => {
   await expect(title(page, 'All done today')).toBeVisible()
 })
 
+test('Enter in the field counts at once, however new the step is', async ({ page, open }) => {
+  await open()
+  await skip(page, Q.areas)
+  await write(page, Q.goal, 'see the sea')
+  await field(page).press('Enter')
+  await expect(title(page, Q.habit)).toBeVisible()
+})
+
 test('skipping everything', async ({ page, open }) => {
   await open()
   for (const name of [Q.areas, Q.goal, Q.habit]) {
