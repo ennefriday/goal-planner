@@ -90,7 +90,9 @@ export const test = signedOutTest.extend<{ site: Site; blocked: string[] }>({
       const blocked: string[] = []
       context.on('console', (message) => {
         const text = message.text()
-        if (/Content Security Policy/i.test(text) && !text.includes(SCROLL_LOCK)) blocked.push(text)
+        // WebKit names no hash.
+        const isLock = text.includes(SCROLL_LOCK) || /apply a stylesheet/.test(text)
+        if (/Content Security Policy/i.test(text) && !isLock) blocked.push(text)
       })
       await use(blocked)
       expect(blocked).toEqual([])
