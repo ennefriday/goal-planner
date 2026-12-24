@@ -65,7 +65,6 @@ export function startWriting(journal: Journal, options: WritingOptions) {
   let cancelLook = () => {}
   let line: Promise<unknown> = Promise.resolve()
   let waiting = 0
-  let closed = false
 
   const listeners = new Set<() => void>()
   const show = (changes: Partial<WritingState>) => {
@@ -94,7 +93,8 @@ export function startWriting(journal: Journal, options: WritingOptions) {
     } catch (problem) {
       unsaved ??= () => text
       show({ saving: 'failed', problem })
-      if (!closed) plan(TRY_AGAIN)
+      // Also after the editor has gone, for as long as the app is open.
+      plan(TRY_AGAIN)
     }
   }
 
@@ -114,7 +114,7 @@ export function startWriting(journal: Journal, options: WritingOptions) {
 
   const look = () => {
     cancelLook()
-    if (closed || !latest || known.has(latest.textChangeId) || unsaved || waiting > 0) return
+    if (!latest || known.has(latest.textChangeId) || unsaved || waiting > 0) return
     const quietIn = typedAt + STILL_WRITING - now()
     if (quietIn > 0) {
       cancelLook = after(quietIn, look)
@@ -165,10 +165,8 @@ export function startWriting(journal: Journal, options: WritingOptions) {
 
     /** Saves what is left. An entry that was left without words is not kept. */
     close: async (): Promise<void> => {
-      const saved = flush()
-      closed = true
+      await flush()
       cancelLook()
-      await saved
       if (state.exists && state.saving === 'saved') await journal.trashIfEmpty(id)
     },
   }

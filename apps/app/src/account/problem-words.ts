@@ -24,6 +24,12 @@ const KIND: Partial<Record<SyncProblem['table'], string>> = {
   notification_settings: 'reminder setting',
 }
 
+const PRIVATE = new Set<SyncProblem['table']>(['journal_entries', 'journal_entry_tags', 'tags'])
+
+/** For a locked journal: its titles and tags are not named. */
+export const withoutPrivateName = (problem: SyncProblem): SyncProblem =>
+  PRIVATE.has(problem.table) ? { ...problem, name: null } : problem
+
 /** The codes are in supabase/README.md. Most only mean that the app and the server disagree about something. */
 const REASON: Record<string, string> = {
   duplicate: 'Another device already added the same thing.',

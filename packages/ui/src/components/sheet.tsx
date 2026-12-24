@@ -5,8 +5,8 @@ import { useBackToClose } from './back'
 import { Button, IconButton } from './button'
 import { cx } from './cx'
 
-/** Lifts the sheet above the on-screen keyboard on browsers that draw the keyboard over the page. */
-function aboveKeyboard(node: HTMLElement) {
+/** Sets `--keyboard` on browsers that draw the on-screen keyboard over the page: how much of the page it covers. */
+export function aboveKeyboard(node: HTMLElement) {
   const view = window.visualViewport
   if (!view) return
   const place = () => {

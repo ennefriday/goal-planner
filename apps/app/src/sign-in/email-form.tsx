@@ -17,6 +17,8 @@ type EmailFormProps = {
   creating: boolean
   /** Set when this account signs in again. Then the address can't be changed. */
   account?: Account
+  /** Signing in takes the lock off the journal. */
+  forgotPin?: boolean
   email: string
   onEmail: (email: string) => void
   onCreating: (creating: boolean) => void
@@ -32,6 +34,7 @@ export const looksLikeEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text)
 export function EmailForm({
   creating,
   account,
+  forgotPin = false,
   email,
   onEmail,
   onCreating,
@@ -60,16 +63,21 @@ export function EmailForm({
     })
   }
 
+  // Closing Google's own window looks the same as success to an account that is still signed in, and that must not
+  // open the journal. A password always proves who it is.
+  const withGoogle = googleAvailable() && !forgotPin
   const title = account ? 'Sign in again' : creating ? 'Create account' : 'Sign in'
   return (
     <Frame key={title} title={title} onBack={onBack}>
       <div className="flex flex-col gap-5">
         {account && (
           <p className="text-muted">
-            Your things are still on this device. Signing in lets them sync again.
+            {forgotPin
+              ? 'Signing in takes the lock off your journal. Every entry stays, and you can set a new PIN after.'
+              : 'Your things are still on this device. Signing in lets them sync again.'}
           </p>
         )}
-        {account && googleAvailable() && <GoogleButton onDone={onDone} />}
+        {account && withGoogle && <GoogleButton onDone={onDone} />}
         <form
           ref={form}
           noValidate
@@ -101,7 +109,8 @@ export function EmailForm({
             help={
               creating
                 ? `At least ${MIN_PASSWORD} characters.`
-                : googleElsewhere() &&
+                : !withGoogle &&
+                  (googleAvailable() || googleElsewhere()) &&
                   'Signed up with Google? Choose “Reset password” to set a password.'
             }
             error={words.password}
