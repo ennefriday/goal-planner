@@ -25,6 +25,25 @@
   }
 }
 
+/* A time field as small as its time. Its clock icon goes, and a click anywhere on it opens the picker. */
+@utility time-chip {
+  min-height: 2.75rem;
+  border-radius: inherit;
+  padding-inline: 10px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+
+  &::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
 /* The five faces side by side, and on two lines when text is large. */
 @utility mood-grid {
   display: grid;

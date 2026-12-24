@@ -1,20 +1,20 @@
 import type { TaskDetails } from '@goalwren/data'
 import { useLive, useToday } from '@goalwren/data/react'
-import { type Day, dueWords } from '@goalwren/domain'
+import { dueWords, type RemindingTask } from '@goalwren/domain'
 import { AREA_NAMES } from '@goalwren/ui/areas'
 import { Chips, Disclosure, SegmentedControl } from '@goalwren/ui/components'
-import { type ReactNode, useState } from 'react'
+import { type MouseEvent, type ReactNode, useState } from 'react'
 import { areaOf } from '../habits/area'
 import { BelongsTo, type Parent, useBelongsWords } from '../links/belongs-to'
 import { DateFields } from './date-fields'
+import { useRemindPlan } from './remind'
+import { RemindFields } from './remind-fields'
 import { PRIORITIES } from './words'
 
 const PARENTS = ['goals', 'plans', 'milestones'] as const
 export type TaskParent = Parent<(typeof PARENTS)[number]>
 
-export interface Fields {
-  dueDate: Day | null
-  dueTime: string | null
+export interface Fields extends RemindingTask {
   priority: number | null
   parent: TaskParent
   categoryId: string | null
@@ -23,13 +23,16 @@ export interface Fields {
 export const NO_FIELDS: Fields = {
   dueDate: null,
   dueTime: null,
+  remind: null,
+  reminderAt: null,
   priority: null,
   parent: null,
   categoryId: null,
 }
 
 export function fieldsOf({ task }: TaskDetails): Fields {
-  const { dueDate, dueTime, priority, categoryId, goalId, planId, milestoneId } = task
+  const { dueDate, dueTime, remind, reminderAt, priority, categoryId } = task
+  const { goalId, planId, milestoneId } = task
   const parent: TaskParent = goalId
     ? { type: 'goals', id: goalId }
     : planId
@@ -37,13 +40,14 @@ export function fieldsOf({ task }: TaskDetails): Fields {
       : milestoneId
         ? { type: 'milestones', id: milestoneId }
         : null
-  return { dueDate, dueTime, priority, categoryId, parent }
+  return { dueDate, dueTime, remind, reminderAt, priority, categoryId, parent }
 }
 
 /** Storage names a wrong field. This is the part of the form that holds it. */
 const PART_OF: Record<string, string> = {
   dueDate: 'date',
   dueTime: 'date',
+  reminderAt: 'remind',
   priority: 'priority',
   parent: 'parent',
   categoryId: 'area',
@@ -56,6 +60,10 @@ type TaskFieldsProps = {
   notes: string
   notesField: ReactNode
   errors?: Record<string, string>
+  /** What is wrong with a reminder that is being chosen, said at once and without moving the focus. */
+  reminderProblem?: string
+  /** Before a link in the form leaves it. */
+  onLeave?: (event: MouseEvent) => void
 }
 
 const NO_ERRORS = {}
@@ -67,9 +75,12 @@ export function TaskFields({
   notes,
   notesField,
   errors = NO_ERRORS,
+  reminderProblem,
+  onLeave,
 }: TaskFieldsProps) {
   const today = useToday()
   const belongs = useBelongsWords(fields.parent, PARENTS)
+  const remind = useRemindPlan(fields)
   // A deleted area still names and colours what is in it.
   const { value: known = [] } = useLive((data) => data.categories.all(), [])
   const areas = known.filter((area) => !area.deletedAt || area.id === fields.categoryId)
@@ -102,6 +113,18 @@ export function TaskFields({
         'Date',
         dueDate && today ? dueWords(dueDate, dueTime, today) : 'No date',
         <DateFields date={dueDate} time={dueTime} onChange={set} errors={errors} />,
+      )}
+      {part(
+        'remind',
+        'Remind me',
+        remind.words,
+        <RemindFields
+          task={fields}
+          plan={remind.plan}
+          onChange={set}
+          error={reminderProblem ?? errors.reminderAt}
+          onLeave={onLeave}
+        />,
       )}
       {part(
         'priority',

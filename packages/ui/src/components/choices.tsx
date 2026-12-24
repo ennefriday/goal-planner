@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { useId } from 'react'
+import { type ReactNode, useId } from 'react'
 import type { Area } from '../areas'
 import { AreaBadge } from './area-icon'
 import { cx } from './cx'
@@ -137,39 +137,67 @@ export function Chips<T extends string>(props: ChipsProps<T>) {
 type SwitchProps = {
   label: string
   help?: string
+  /** In front of the name. It gives a small pop when switched on. */
+  icon?: LucideIcon
+  /** One more control on the line, such as a time. */
+  aside?: ReactNode
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
 }
 
 /** A setting that is on or off and applies at once. The whole line can be tapped. */
-export function Switch({ label, help, checked, onChange, disabled }: SwitchProps) {
+export function Switch({
+  label,
+  help,
+  icon: Icon,
+  aside,
+  checked,
+  onChange,
+  disabled,
+}: SwitchProps) {
   const id = useId()
   return (
-    <label className="focus-ring-within relative flex min-h-13 items-center justify-between gap-4 rounded-md py-2">
-      <span className="min-w-0 break-words">
-        <span className={cx('block font-semibold', disabled && 'text-muted')}>{label}</span>
-        {help && (
-          <span id={id} className="block text-label text-muted">
-            {help}
-          </span>
-        )}
-      </span>
-      <input
-        type="checkbox"
-        // biome-ignore lint/a11y/useAriaPropsForRole: a real checkbox already reports checked
-        role="switch"
-        aria-label={label}
-        aria-describedby={help ? id : undefined}
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-        className={cx(HIDDEN_INPUT, 'peer disabled:cursor-default')}
-      />
+    // With large text, the controls take a line of their own.
+    <div className="group/switch relative flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md py-2 outline-ink outline-offset-2 has-[[role=switch]:focus-visible]:outline-3">
       <span
-        aria-hidden
-        className="relative h-8 w-13 shrink-0 rounded-full border-2 border-control before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-control before:transition-transform before:duration-(--time-tick) before:ease-out peer-checked:border-primary peer-checked:bg-primary peer-checked:before:translate-x-5 peer-checked:before:bg-on-primary peer-disabled:opacity-40"
-      />
-    </label>
+        className={cx('flex min-w-0 flex-1 items-center gap-3', Icon ? 'basis-32' : 'basis-24')}
+      >
+        {Icon && (
+          <Icon
+            aria-hidden
+            className="size-5 shrink-0 scale-85 text-muted transition-transform duration-(--time-pop) ease-pop group-has-[[role=switch]:checked]/switch:scale-100 group-has-[[role=switch]:checked]/switch:text-ink"
+            strokeWidth={2}
+          />
+        )}
+        <span className="min-w-0 break-words">
+          <span className={cx('block font-semibold', disabled && 'text-muted')}>{label}</span>
+          {help && (
+            <span id={id} className="block text-label text-muted">
+              {help}
+            </span>
+          )}
+        </span>
+      </span>
+      <span className="ml-auto flex flex-wrap items-center justify-end gap-3">
+        {/* Above the switch, which covers the whole line. */}
+        {aside && <span className="relative z-2">{aside}</span>}
+        <input
+          type="checkbox"
+          // biome-ignore lint/a11y/useAriaPropsForRole: a real checkbox already reports checked
+          role="switch"
+          aria-label={label}
+          aria-describedby={help ? id : undefined}
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.checked)}
+          className={cx(HIDDEN_INPUT, 'peer disabled:cursor-default')}
+        />
+        <span
+          aria-hidden
+          className="relative h-8 w-13 shrink-0 rounded-full border-2 border-control before:absolute before:top-1 before:left-1 before:size-5 before:rounded-full before:bg-control before:transition-transform before:duration-(--time-tick) before:ease-out peer-checked:border-primary peer-checked:bg-primary peer-checked:before:translate-x-5 peer-checked:before:bg-on-primary peer-disabled:opacity-40"
+        />
+      </span>
+    </div>
   )
 }

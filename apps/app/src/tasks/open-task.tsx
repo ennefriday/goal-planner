@@ -1,14 +1,16 @@
 import type { TaskDetails } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
+import { chosenProblem } from '@goalwren/domain'
 import { Button, Sheet, TextArea, toast } from '@goalwren/ui/components'
 import { CircleSlash, RotateCcw, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { areaOf } from '../habits/area'
 import { showProblem } from '../problem'
 import { useWishes } from '../wishes'
 import { Checklist } from './checklist'
 import { type Fields, fieldsOf, TaskFields } from './fields'
 import { keepInPlace } from './lately'
+import { offerFor, withRemind } from './remind'
 import { TickBox } from './tick-box'
 import { useTaskTicks } from './ticks'
 import { useTyping } from './typing'
@@ -17,7 +19,8 @@ type OpenTaskProps = { open: boolean; onClose: () => void; details: TaskDetails 
 
 /** One task. Every change saves itself, so there is nothing to confirm and nothing to lose. */
 export function OpenTask({ open, onClose, details }: OpenTaskProps) {
-  const { tasks, trash } = useData()
+  const data = useData()
+  const { tasks, trash } = data
   const { task, checklist } = details
   const { id } = task
   const { isDone, setDone } = useTaskTicks(task)
@@ -32,9 +35,27 @@ export function OpenTask({ open, onClose, details }: OpenTaskProps) {
   })
 
   const wished = wishes.fields?.value
-  const fields = { ...fieldsOf(details), ...wished }
-  const set = (change: Partial<Fields>) =>
-    void ask('fields', { ...wished, ...change }, () => tasks.update(id, change))
+  const saved = { ...fieldsOf(details), ...wished }
+  // A reminder in the past is not saved. It stays on the screen until it is put right.
+  const [refused, setRefused] = useState<Partial<Fields>>()
+  const fields = { ...saved, ...refused }
+  const reminds = useRef(false)
+  const set = (change: Partial<Fields>) => {
+    const { reminderAt } = change
+    if (reminderAt && chosenProblem({ remind: 'chosen', reminderAt }, new Date())) {
+      return setRefused(change)
+    }
+    setRefused(undefined)
+    const full = withRemind(saved, change)
+    if (['dueDate', 'dueTime', 'remind', 'reminderAt'].some((key) => key in full)) {
+      reminds.current = true
+    }
+    void ask('fields', { ...wished, ...full }, () => tasks.update(id, full))
+  }
+  const close = () => {
+    onClose()
+    if (reminds.current) offerFor(data, saved).catch(console.error)
+  }
 
   const done = isDone(task)
   const shown = checklist.map((item) => ({
@@ -63,7 +84,7 @@ export function OpenTask({ open, onClose, details }: OpenTaskProps) {
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Task">
+    <Sheet open={open} onClose={close} title="Task">
       <div data-area={areaOf(details.area).area}>
         <div className="-ml-2 flex items-start gap-1 pb-3">
           <TickBox label={task.title} checked={done} onChange={(next) => setDone(task, next)} />
@@ -118,6 +139,7 @@ export function OpenTask({ open, onClose, details }: OpenTaskProps) {
       <TaskFields
         fields={fields}
         set={set}
+        reminderProblem={refused && chosenProblem(fields, new Date())}
         notes={notes.text}
         notesField={
           <TextArea

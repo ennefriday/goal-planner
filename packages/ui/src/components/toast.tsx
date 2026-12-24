@@ -80,7 +80,7 @@ export function Toaster() {
   return (
     <section
       ref={box}
-      aria-label="Notifications, F8"
+      aria-label="Messages, F8"
       data-toast
       className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--toast-bottom,1rem)+env(safe-area-inset-bottom))] z-30 grid justify-items-center"
     >

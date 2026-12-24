@@ -19,10 +19,3 @@ export {
   planReminders,
 } from './reminders/plan'
 export { isSameSlot, notifyTypeOf, type ReminderSlot, readSlots } from './reminders/slots'
-
-/** What the older settings page shows about habits. The planning goes by `NotifySettings`. */
-export interface ReminderSettings {
-  enabled: boolean
-  generalTime: string
-  followUps: number
-}

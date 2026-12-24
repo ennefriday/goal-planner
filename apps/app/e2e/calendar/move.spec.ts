@@ -18,7 +18,7 @@ import {
 
 const line = (page: Page, name: string) =>
   page.getByRole('main').getByRole('button', { name: new RegExp(`^${name}`) })
-const message = (page: Page) => page.getByRole('region', { name: /^Notifications/ })
+const message = (page: Page) => page.getByRole('region', { name: /^Messages/ })
 const FRIDAY = daysAgo(-2)
 
 const two = {
