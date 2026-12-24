@@ -67,6 +67,7 @@ test('nothing is cut off on a small phone or with text twice as large', async ({
   plantCheckIn({ server, me }, { day: 1, mood: 3, improve: `${LONG}${'n'.repeat(60)}` })
   await openTasks(page, TASKS, '/')
   for (const [width, size] of [
+    [320, '200%'],
     [320, '100%'],
     [390, '200%'],
   ] as const) {
@@ -74,6 +75,20 @@ test('nothing is cut off on a small phone or with text twice as large', async ({
     await timeIs(page, '09:00')
     await page.addStyleTag({ content: `html { font-size: ${size} !important }` })
     expect(await tooWide(page), `morning at ${width}`).toBe(0)
+    const close = page.getByRole('button', { name: 'Put away for this morning' })
+    // The first time, before it is answered.
+    if (size === '200%' && width === 320) {
+      const words = await page.getByText('What matters today?').evaluate((node) => {
+        const all = document.createRange()
+        all.selectNodeContents(node)
+        const { top, right } = all.getBoundingClientRect()
+        return { top, right }
+      })
+      const { x = 0, y = 0, height = 0 } = (await close.locator('svg').boundingBox()) ?? {}
+      expect(words.right <= x || words.top >= y + height, 'the close button covers words').toBe(
+        true,
+      )
+    }
     const sheet = await choose(page)
     expect(await sheet.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0)
     const box = sheet.getByRole('checkbox', { name: /^Update/ })

@@ -192,6 +192,9 @@ need a look. Habits and tasks of today aren't in it, because Today shows them. A
 The list is worked out from what is stored, so nothing is saved twice. Only the moment it was last opened is kept, and it
 syncs.
 
+A thing is new if it came after that moment. A deadline, known only by day, comes when the user's day begins ("My day ends
+at"), and the week's look back at 17:00 on its last day. Before the first opening, only today's and yesterday's are new.
+
 ## Push, the plan
 
 Approved by the user on 2026-12-24, to be built right after the types above.

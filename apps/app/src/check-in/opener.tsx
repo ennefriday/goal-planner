@@ -22,11 +22,12 @@ export const Opener = ({ icon, quiet, onOpen, ref, children }: OpenerProps) => (
       'pressable flex min-w-0 gap-3 text-left',
       quiet
         ? '-mx-2 -mb-2 min-h-11 max-w-full items-center rounded-sm px-2 py-1.5'
-        : 'flex-1 items-start rounded-lg p-pad-md',
+        : 'flex-1 flex-wrap items-start gap-y-1 rounded-lg p-pad-md pr-0',
     )}
   >
     {icon}
-    <span className="min-w-0">{children}</span>
+    {/* With very large text the words of the card go under the icon. */}
+    <span className={cx('min-w-0', !quiet && 'flex-1 basis-32')}>{children}</span>
     {quiet && (
       <>
         <span className="sr-only">Change</span>
