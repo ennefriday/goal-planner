@@ -16,7 +16,7 @@ export const AmountField = ({ ref, amount, value, wrong, onChange }: AmountField
   <div className="max-w-xs pt-2">
     <NumberField
       ref={ref}
-      label={`So far today${amount.unit ? `, in ${amount.unit}` : ''}`}
+      label={`So far${amount.unit ? `, in ${amount.unit}` : ''}`}
       value={value}
       step={amount.step}
       add={addAmount}

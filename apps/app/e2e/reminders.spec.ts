@@ -76,7 +76,7 @@ test.describe('settings', () => {
     await time.fill('')
     await expect(time).toHaveValue('07:30')
 
-    const all = section(page).getByRole('switch', { name: 'Habit reminders' })
+    const all = section(page).getByRole('switch', { name: 'Habit and routine reminders' })
     await all.click()
     await expect(time).toHaveCount(0)
     await saved(page, { type: 'all', enabled: false })

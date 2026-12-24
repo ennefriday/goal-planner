@@ -32,7 +32,7 @@ export function RunFrame({ title, aside, area, className, children }: RunFramePr
   return (
     <div
       data-area={area}
-      className={cx('fixed inset-0 isolate overflow-y-auto text-ink', className)}
+      className={cx('fixed inset-0 isolate overflow-y-auto overscroll-contain text-ink', className)}
     >
       <title>{`${title} · Goalwren`}</title>
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:py-10">

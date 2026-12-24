@@ -1,6 +1,6 @@
 # Notifications
 
-What reminds the user, when, and what can go wrong. This phase covers habits on Android. Tasks, routines,
+What reminds the user, when, and what can go wrong. This covers habits and routines on Android. Tasks,
 check-ins and quiet hours come with their own phases. Push for the web version comes in Phase 7.
 
 ## Types
@@ -8,19 +8,33 @@ check-ins and quiet hours come with their own phases. Push for the web version c
 | Reminder | When | Buttons |
 |---|---|---|
 | Habit with set times | At each time | Done, Snooze 10 min |
-| Follow-up | 15 and 45 minutes after the set time, while the habit is still open | Done, Snooze 10 min |
-| Snoozed | 10 minutes after the tap | Done, Snooze 10 min |
+| Routine with a time | At that time, once for everything in it | Snooze 10 min |
+| Follow-up | 15 and 45 minutes after the set time, while the habit or routine is still open | As the first one |
+| Snoozed | 10 minutes after the tap | As the first one |
 | General | Once a day, naming the habits without a time that are still open | Snooze 10 min |
 | Test | From Settings, after 1, 5 or 30 minutes | Done, Snooze 10 min |
 
 - The general reminder has no Done button, because it stands for several habits. Tapping it opens Today.
 - It has no follow-ups. The default time is 20:00.
+- A routine's reminder has no Done either, because it stands for several steps. Tapping it opens the routine, on the
+  day the reminder was for.
 - The number of follow-ups (0, 1 or 2, default 2) has one general setting. A habit time can have its own.
+
+## Routines and the habits in them
+
+- On the days a routine with a time is planned, the habits in it don't remind by themselves: not at their own times
+  and not in the general reminder. This also holds once the routine is complete, so a habit that was skipped in it
+  stays quiet for the day.
+- Their own times come back on days the routine isn't planned, when its time is removed, and when it is deleted.
+- A routine without a time doesn't remind, and changes nothing for its habits.
+- A routine asked for "3 times a week" that had its three leaves its habits to their own times for the rest of the week.
+- Habits that rest that day are left out of a routine. With nothing left in it, it doesn't remind.
 
 ## When nothing is sent
 
 - The habit is done, paused, ended, archived or in the trash, or isn't scheduled that day.
 - A weekly or monthly habit has reached its target for that week or month.
+- The routine is complete: every step is done or skipped.
 - Nothing without a time is open: no general reminder.
 - The main switch is off.
 
@@ -45,7 +59,7 @@ habits, times, logs, settings → data.reminders() → planReminders() → apply
 ```
 
 - The plan covers seven days, at most 250 reminders, nearest first. Android refuses an app's 501st alarm.
-- It is made again when habits, logs or settings change (also by sync), when the app comes to the front, when the
+- It is made again when habits, routines, logs or settings change (also by sync), when the app comes to the front, when the
   day rolls over and when the time zone changes. Changes within 0.3 seconds share one pass, and only one pass runs
   at a time.
 - A pass compares the plan with what the phone holds and changes only what differs. The first pass after the app

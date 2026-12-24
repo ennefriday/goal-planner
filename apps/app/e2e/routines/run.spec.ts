@@ -51,6 +51,9 @@ test('leaving keeps the place, also after a restart', async ({ page, openRoutine
   await expect(step(page)).toHaveText('Two')
   await press(page, 'Done')
   await expect(step(page)).toHaveText('Three')
+  await entries(page, 1)
+  // Reloading in the very moment of a new entry confuses the browser about where it is.
+  await page.waitForTimeout(700)
   await page.reload()
   await expect(step(page)).toHaveText('Three')
   await press(page, 'Close')
