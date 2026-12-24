@@ -57,15 +57,22 @@ export interface Moods {
 const OPEN = ['not_started', 'in_progress']
 const RESTING_PLANS = ['on_hold', 'completed', 'cancelled']
 
+/**
+ * The user's own day of many moments, without reading the setting again for each. Moments are kept by the server's
+ * clock, so on a device whose clock is behind they can lie ahead. They count as today.
+ */
+export async function dayFinder(store: Store): Promise<(moment: string) => Day> {
+  const today = await store.today()
+  const dayEndsAt = (await store.db.profiles.get(store.userId))?.dayEndsAt ?? 0
+  const timeZone = store.device.timeZone()
+  return (moment) => {
+    const day = dayOf(new Date(moment), timeZone, dayEndsAt)
+    return day > today ? today : day
+  }
+}
+
 export function progressWork(store: Store) {
   const { db } = store
-
-  /** The user's own day of many moments, without reading the setting again for each. */
-  const days = async () => {
-    const dayEndsAt = (await db.profiles.get(store.userId))?.dayEndsAt ?? 0
-    const timeZone = store.device.timeZone()
-    return (moment: string): Day => dayOf(new Date(moment), timeZone, dayEndsAt)
-  }
 
   /** Without its line, because a year of many goals is thousands of rows, and few of them are on the screen. */
   const overPeriod = async (
@@ -126,8 +133,8 @@ export function progressWork(store: Store) {
   const stepsAdded = async (id: string, { start, end }: Period, toDay: (at: string) => Day) => {
     const lines = await db.activity
       .where('[goalId+at]')
-      // A day can begin up to a day earlier or later than in UTC.
-      .between([id, addDays(start, -1)], [id, addDays(end, 3)])
+      // A day can begin a day earlier than in UTC.
+      .between([id, addDays(start, -1)], [id, '\uffff'])
       .toArray()
     return lines.filter(({ action, itemType, at }) => {
       const day = toDay(at)
@@ -145,7 +152,7 @@ export function progressWork(store: Store) {
       const today = await store.today()
       const period = soFar(span, today)
       if (!period) return []
-      const toDay = await days()
+      const toDay = await dayFinder(store)
       const place = await placer(db)
       const rows = live(await db.goals.toArray()).sort(bySort)
       const found = await Promise.all(rows.map((goal) => overPeriod(goal, period, toDay)))

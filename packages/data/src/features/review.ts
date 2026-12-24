@@ -2,7 +2,6 @@
 import {
   bestHabit,
   type Day,
-  dayOf,
   isQuiet,
   isWorthReview,
   keptInWeek,
@@ -14,7 +13,7 @@ import type { Store } from '../store'
 import { type Category, live, type Place, placer } from '../tree'
 import { type DoneItem, doneIn } from './done'
 import { hasAllHistory } from './habits'
-import { progressWork } from './progress-work'
+import { dayFinder, progressWork } from './progress-work'
 
 export interface WeekSummary {
   week: Span
@@ -69,11 +68,10 @@ export function review(store: Store) {
   }
 
   const reachedIn = async ({ start, end }: Span, place: Placer) => {
-    const dayEndsAt = (await db.profiles.get(store.userId))?.dayEndsAt ?? 0
-    const zone = store.device.timeZone()
+    const toDay = await dayFinder(store)
     const inWeek = ({ status, completedAt }: { status: string; completedAt: string | null }) => {
       if (status !== 'completed' || !completedAt) return false
-      const day = dayOf(new Date(completedAt), zone, dayEndsAt)
+      const day = toDay(completedAt)
       return start <= day && day <= end
     }
     const goals = live(await db.goals.toArray()).filter(inWeek)
