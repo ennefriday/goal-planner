@@ -121,8 +121,9 @@ const color = z.enum(
   ],
   'Choose a colour',
 )
-export const categoryPatch = some({ name: name(80), icon, color, sort })
-export const categoryInput = z.extend(categoryPatch, { name: name(80), icon, color })
+export const AREA_NAME_MAX = 40
+export const categoryPatch = some({ name: name(AREA_NAME_MAX), icon, color, sort })
+export const categoryInput = z.extend(categoryPatch, { name: name(AREA_NAME_MAX), icon, color })
 
 export const goalPatch = some({
   title: name(300),

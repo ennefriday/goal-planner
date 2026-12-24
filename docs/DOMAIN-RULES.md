@@ -163,6 +163,12 @@ first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26
 - Due dates are plain dates. A due time is optional and follows the device's zone.
 - Reminder times are wall-clock times: 6:00 means 6:00 wherever the user is.
 
+## Life areas
+
+- The ten that come with Goalwren can't be renamed or deleted.
+- The user's own have a name of up to 40 characters, one of the ten colours and an icon. Two areas can't share a name,
+  whatever the capitals.
+
 ## Deletion
 
 | Action | Straight away | After 30 days |
@@ -171,6 +177,7 @@ first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26
 | Delete a plan | The plan and its milestones go to trash. Tasks and habits stay usable. | Tasks and habits move up to the goal, or become standalone. |
 | Delete a milestone | It goes to trash. Its tasks and habits stay usable. | They move up to the plan or goal, or become standalone. |
 | Delete a task, habit, routine or entry | It goes to trash. | It is gone. A habit's logs go with it. |
+| Delete a life area of your own | It leaves the lists. What is in it stays, and keeps its colour. Undo brings it back. | The same. The area is never purged, because its row holds the colour. |
 
 - The delete message states exactly what happens. One extra choice also trashes the tasks and habits.
 - Restoring within 30 days reconnects everything.
