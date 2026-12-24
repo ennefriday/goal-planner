@@ -230,11 +230,14 @@ test('a deleted routine leaves its habits, and comes back by Undo or from the tr
 })
 
 test('search finds a routine by a step in it, and opens it', async ({ page, openRoutines }) => {
-  await openRoutines(page, [{ name: 'Evening', steps: ['Lay out clothes'] }], { path: '/search' })
-  await page.getByRole('searchbox').fill('clothes')
+  await openRoutines(page, [{ name: 'Evening', steps: ['Lay out clothes'] }], {
+    path: '/goals/tasks',
+  })
+  await page.getByRole('main').getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('combobox', { name: 'Search' }).fill('clothes')
   await page
-    .getByRole('region', { name: 'Routines' })
-    .getByRole('link', { name: /Evening/ })
+    .getByRole('group', { name: 'Routines' })
+    .getByRole('option', { name: /Evening/ })
     .click()
   await expect(step(page)).toHaveText('Lay out clothes')
 })

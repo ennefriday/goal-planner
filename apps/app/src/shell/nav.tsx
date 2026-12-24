@@ -13,6 +13,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { useKeyHints } from './keys/store'
 import './nav-icon.css'
 
 type Place = {
@@ -47,12 +48,15 @@ const TAB =
 
 const activeOptions = (to: string) => ({ exact: to === '/', includeSearch: false })
 
+export const takesWholeScreen = (path: string) => /^\/(routines\/.|review|welcome)/.test(path)
+
 /** Bottom tabs on a phone, a sidebar on a desktop. */
 export function Nav() {
   const [open, setOpen] = useState(false)
   const path = useRouterState({ select: ({ location }) => location.pathname })
+  const hints = useKeyHints()
   // Running a routine, the look back at a week and the welcome take the whole screen, with their own way out.
-  if (/^\/(routines\/.|review|welcome)/.test(path)) return null
+  if (takesWholeScreen(path)) return null
   const isInMore = MORE.some(({ to }) => path.startsWith(to))
   return (
     <>
@@ -61,13 +65,14 @@ export function Nav() {
         className="fixed inset-x-0 bottom-0 z-10 flex border-line border-t bg-bg pb-[env(safe-area-inset-bottom)] desk:inset-y-0 desk:right-auto desk:w-60 desk:flex-col desk:gap-1 desk:border-t-0 desk:bg-surface desk:p-4"
       >
         <p className="hidden px-3 pt-2 pb-6 font-extrabold text-title desk:block">Goalwren</p>
-        {PLACES.map(({ to, label, Icon, inMore }) => (
+        {PLACES.map(({ to, label, Icon, inMore }, index) => (
           <Lively key={to} label={label} Icon={Icon}>
             {(content, play) => (
               <Link
                 to={to}
                 activeOptions={activeOptions(to)}
                 onClick={play}
+                title={hints ? `${label} (${index + 1})` : undefined}
                 className={cx(TAB, inMore && 'max-desk:hidden', to === '/settings' && 'mt-auto')}
               >
                 {content}

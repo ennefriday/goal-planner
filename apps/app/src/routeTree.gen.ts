@@ -16,7 +16,6 @@ import { Route as JournalRouteImport } from './routes/journal'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as ReviewRouteImport } from './routes/review'
-import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as GoalsIndexRouteImport } from './routes/goals.index'
@@ -73,11 +72,6 @@ const ProgressRoute = ProgressRouteImport.update({
 const ReviewRoute = ReviewRouteImport.update({
   id: '/review',
   path: '/review',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -199,7 +193,6 @@ export interface FileRoutesByFullPath {
   '/news': typeof NewsRoute
   '/progress': typeof ProgressRoute
   '/review': typeof ReviewRoute
-  '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/goals/$id': typeof GoalsIdRoute
@@ -230,7 +223,6 @@ export interface FileRoutesByTo {
   '/news': typeof NewsRoute
   '/progress': typeof ProgressRoute
   '/review': typeof ReviewRoute
-  '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/goals/$id': typeof GoalsIdRoute
@@ -263,7 +255,6 @@ export interface FileRoutesById {
   '/news': typeof NewsRoute
   '/progress': typeof ProgressRoute
   '/review': typeof ReviewRoute
-  '/search': typeof SearchRoute
   '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/goals/$id': typeof GoalsIdRoute
@@ -297,7 +288,6 @@ export interface FileRouteTypes {
     | '/news'
     | '/progress'
     | '/review'
-    | '/search'
     | '/settings'
     | '/welcome'
     | '/goals/$id'
@@ -328,7 +318,6 @@ export interface FileRouteTypes {
     | '/news'
     | '/progress'
     | '/review'
-    | '/search'
     | '/settings'
     | '/welcome'
     | '/goals/$id'
@@ -360,7 +349,6 @@ export interface FileRouteTypes {
     | '/news'
     | '/progress'
     | '/review'
-    | '/search'
     | '/settings'
     | '/welcome'
     | '/goals/$id'
@@ -393,7 +381,6 @@ export interface RootRouteChildren {
   NewsRoute: typeof NewsRoute
   ProgressRoute: typeof ProgressRoute
   ReviewRoute: typeof ReviewRoute
-  SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
   GoalsIdRoute: typeof GoalsIdRoute
@@ -454,13 +441,6 @@ declare module '@tanstack/react-router' {
       path: '/review'
       fullPath: '/review'
       preLoaderRoute: typeof ReviewRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -682,7 +662,6 @@ const rootRouteChildren: RootRouteChildren = {
   NewsRoute: NewsRoute,
   ProgressRoute: ProgressRoute,
   ReviewRoute: ReviewRoute,
-  SearchRoute: SearchRoute,
   SettingsRoute: SettingsRouteWithChildren,
   WelcomeRoute: WelcomeRoute,
   GoalsIdRoute: GoalsIdRoute,

@@ -147,8 +147,20 @@ another, and dragged into order. Finishing the checklist doesn't finish the task
 
 ### Search
 
-One search for goals, plans, milestones, tasks, habits and routines, from the Goals screen. It works offline and ignores small
-typing mistakes.
+One search for goals, plans, milestones, tasks, habits and routines, the app's screens, and "Add a task", "Add a habit"
+and "New entry". It lies over the screen it is opened from: the whole screen on a phone, near the top of a computer's
+window. The search button on Goals and Tasks opens it, and so does `Ctrl` + `K` anywhere. It works offline and ignores
+small typing mistakes. The journal is never in it.
+
+| State | What shows |
+|---|---|
+| Nothing typed | The three actions, and the last four things opened from it |
+| Typed | How many results, then actions, screens and what was found by kind, at most 20 of each |
+| Nothing found | "Nothing found. Try fewer or shorter words." |
+| Error | "Search couldn’t open" and "Try again". Actions and screens still work |
+
+Arrows choose, Enter opens, Escape or Back closes. Back from something that was found brings the search back with its
+words. A task opens in its sheet over the search.
 
 ## Phase 4: check-in, journal and routines
 
