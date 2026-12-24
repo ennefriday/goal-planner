@@ -288,7 +288,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   }
   const showProgress = ({ entries, problems, state }: Awaited<ReturnType<typeof readProgress>>) => {
     const waiting = entries.filter(isUsers).length - problems.length
-    const unplanned = sendable(entries).filter((id) => !planned.has(id))
+    const unplanned = sendable(entries.filter(isUsers)).filter((id) => !planned.has(id))
     for (const id of unplanned) planned.add(id)
     const { lastSyncAt, complete, todayReady, rev } = state
     show({ waiting, problems, lastSyncAt, download: downloadOf({ complete, todayReady, rev }) })
@@ -305,7 +305,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       failures = 0
       const progress = await readProgress()
       showProgress(progress)
-      const missed = sendable(progress.entries).some((id) => !looked.has(id))
+      const missed = sendable(progress.entries.filter(isUsers)).some((id) => !looked.has(id))
       again ||= missed || heard > progress.state.rev
       // A sync that works proves there is a connection, whatever the device says, unless it went meanwhile.
       const lost = wasOnline && !signals.isOnline()
@@ -368,7 +368,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   const stopSignals = signals.onChange(() => {
     if (!signals.isOnline()) return show({ phase: 'offline' })
     failures = 0
-    if (!running) schedule(0)
+    if (running) again = true
+    else schedule(0)
   })
   const stopListening = transport.onRemoteChange(async (rev) => {
     if (stopped) return
@@ -451,7 +452,10 @@ async function findName(db: Database, table: TableName, id: string): Promise<str
   return owner ? nameOf((await db.table(owner[1]).get(row[owner[0]])) ?? {}) : null
 }
 
-/** That a device is in use is not the user's work. It is sent like the rest, but nobody has to know, or can lose it. */
+/**
+ * That a device is in use is not the user's work. It goes along with the next sync and asks for none itself, and nobody
+ * has to hear that it still waits.
+ */
 const isUsers = ({ table }: Pick<Entry, 'table'>) => table !== 'devices'
 
 const sendable = (entries: Entry[]) =>
