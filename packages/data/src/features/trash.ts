@@ -1,6 +1,7 @@
 import type { Store, Writer } from '../store'
 import { nameOf, type Row } from '../tables'
 import { itemsUnder, live } from '../tree'
+import { hasWords } from './journal'
 
 /** What the user can see in the trash. */
 const LISTED = [
@@ -79,6 +80,8 @@ export function trash(store: Store) {
           .above('')
           .toArray()) as Row<TrashTable>[]
         for (const row of rows) {
+          // Left behind by someone who opened a new entry and changed their mind.
+          if (table === 'journal_entries' && !hasWords(row as Row<'journal_entries'>)) continue
           const together = await companions(table, row)
           for (const { id } of together) listedWithAnother.add(id)
           items.push({

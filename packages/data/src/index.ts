@@ -3,7 +3,15 @@ export type { BadgeKey } from './features/badges'
 export { arrangeGoals, type GoalChoice, type GoalFilter, type GoalSort } from './features/goal-list'
 export type { GoalDetails, GoalSummary, TimelineDay } from './features/goals'
 export type { HabitDetails, HabitSummary, HabitTime } from './features/habits'
-export type { EntryWithTags } from './features/journal'
+export {
+  type Entry,
+  type EntryStart,
+  type EntryWithTags,
+  hasWords,
+  type JournalDay,
+  type TagUse,
+} from './features/journal'
+export type { EntryFilter, FindEntries, FoundEntry } from './features/journal-search'
 export type { LinkOption, LinkType } from './features/links'
 export type { MilestoneDetails, MilestoneSummary } from './features/milestones'
 export type { PlanDetails, PlanSummary } from './features/plans'
@@ -13,6 +21,7 @@ export type { MilestoneNode, PlanNode, StepNodes, StepParent, StepTask } from '.
 export type { TaskDetails, TaskGroups, TaskSummary } from './features/tasks'
 export type { DayPlan, HabitOnDay, TaskOnDay } from './features/today'
 export type { TrashItem, TrashTable } from './features/trash'
+export { type EntryText, startWriting, type Writing, type WritingState } from './features/writing'
 export type { Habit } from './history'
 export { InputError } from './input'
 export { type Data, keepOnDevice, openData, type Watched } from './open'
