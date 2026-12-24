@@ -73,7 +73,7 @@ const HOUR = 60 * 60_000
 let push: typeof import('./saving')
 let saved: { device: string; token: string; items: PushItem[] }[]
 let answer: PushAnswer
-const onSaved = vi.fn()
+const onChange = vi.fn()
 const server = {
   save: async (device: string, token: string, items: readonly PushItem[]) => {
     saved.push({ device, token, items: [...items] })
@@ -82,7 +82,7 @@ const server = {
   drop: vi.fn(async (_device: string) => answer),
   tell: async () => answer,
 }
-const start = (user = 'me') => push.startPush({ user, server, onSaved })
+const start = (user = 'me') => push.startPush({ user, server, onChange })
 const restart = async (user?: string) => {
   vi.resetModules()
   push = await import('./saving')
@@ -145,7 +145,7 @@ describe('saving', () => {
       device: expect.stringMatching(/^[\da-f-]{36}$/),
     })
     expect(saved[0]?.items[0]).toMatchObject({ at: '2026-12-30T05:00:00.000Z', title: 'Pray' })
-    expect(onSaved).toHaveBeenCalledTimes(2) // for the address, and for the list
+    expect(onChange).toHaveBeenCalledTimes(2) // for the address, and for the list
 
     const part = await push.serverPart(facts(), moment())
     expect(part?.until).toEqual(new Date('2026-12-29T19:00:00Z'))

@@ -39,7 +39,7 @@ type Note = {
 }
 const read = () => readNote<Note>(KEY, {})
 
-type Following = { user: string; server: PushServer; onSaved: () => void }
+type Following = { user: string; server: PushServer; onChange: () => void }
 
 /** Between opening the user's data and leaving it. */
 let following: Following | undefined
@@ -52,14 +52,14 @@ let shownAfter: string | undefined
 export const usePushToken = create<{ token?: string }>(() => ({}))
 const token = () => usePushToken.getState().token
 
-/** `onSaved` plans the phone's reminders again, because the server now has the rest, or could have. */
+/** `onChange` plans the phone's reminders again, because the server now has the rest, or could have. */
 export function startPush(options: Following): () => void {
   following = options
   shownAfter = undefined
   const stopHearing = onPushToken((token) => {
     if (token === usePushToken.getState().token) return
     usePushToken.setState({ token })
-    options.onSaved()
+    options.onChange()
   })
   void askForAddress()
   document.addEventListener('visibilitychange', askForAddress)
@@ -141,7 +141,7 @@ async function send({ items, list }: ServerPlan, more: PushItem[] = []): Promise
   const to = token()
   const mine = following
   if (!mine || !to || saving) return false
-  const { user, server, onSaved } = mine
+  const { user, server, onChange } = mine
   saving = true
   try {
     if (items.length + more.length > 0) await prepareForPush()
@@ -154,7 +154,7 @@ async function send({ items, list }: ServerPlan, more: PushItem[] = []): Promise
       const refused = answer === 'refused' && more.length === 0 ? list : undefined
       saveNote(KEY, { ...read(), notBefore: now + HOUR, ...(refused && { refused }) })
     }
-    if (answer === 'done') onSaved()
+    if (answer === 'done') onChange()
     return answer === 'done'
   } catch (error) {
     console.error('Push', error)

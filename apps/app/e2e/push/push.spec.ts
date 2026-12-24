@@ -15,6 +15,11 @@ const last = (page: Page) =>
     const [one] = all.sort((a, b) => b.extra.at.localeCompare(a.extra.at))
     return one && `${one.extra.at.slice(5, 16)} ${one.title}`
   })
+/** Waits until the phone reminds about the habit, so that it is in the plan that goes to the server. */
+const isPlanned = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => Object.values(window.phone.records).map(({ title }) => title)))
+    .toContain('Pray')
 const hears = (page: Page) => page.evaluate(() => window.phone.hears())
 const address = (page: Page) => page.evaluate(() => localStorage.getItem('phone.address'))
 
@@ -41,6 +46,7 @@ test.describe('the days after the phone’s own seven', () => {
   }) => {
     await openPhone(page)
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
+    await isPlanned(page)
     await expect.poll(() => last(page)).toBe('12-29T19:00 Reminders are paused')
     expect(await hears(page)).toEqual({ user: me.id })
 
@@ -66,6 +72,7 @@ test.describe('the days after the phone’s own seven', () => {
   test('stay with the phone while the server can’t have them', async ({ page, server, me }) => {
     await openPhone(page)
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
+    await isPlanned(page)
     await expect.poll(() => last(page)).toBe('12-29T19:00 Reminders are paused')
     server.down = true
     const failed = page.waitForEvent('requestfailed', (request) =>
@@ -90,6 +97,7 @@ test.describe('the days after the phone’s own seven', () => {
   }) => {
     await openPhone(page)
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
+    await isPlanned(page)
     await expect.poll(() => last(page)).toBe('12-29T19:00 Reminders are paused')
     await show(page, 'hidden')
     await expect.poll(() => last(page)).toBe('12-29T19:00 How was today?')
@@ -110,6 +118,7 @@ test.describe('the days after the phone’s own seven', () => {
   test('without Google Play services everything works as before', async ({ page, server, me }) => {
     await openPhone(page, {})
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
+    await isPlanned(page)
     await expect.poll(() => last(page)).toBe('12-29T19:00 Reminders are paused')
     await show(page, 'hidden')
     await section(page).getByRole('button', { name: 'Send a test', exact: true }).click()

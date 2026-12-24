@@ -19,11 +19,13 @@ function Follow() {
   const { userId } = useData()
   useEffect(() => {
     startPlanning()
-    const onSaved = () => {
+    const onChange = () => {
       replan()
-      replanNow()
+      // The phone's address may come only after the app was put away again.
+      if (document.visibilityState === 'hidden') putAway()
+      else replanNow()
     }
-    const stopPush = startPush({ user: userId, server: pushServer(connect), onSaved })
+    const stopPush = startPush({ user: userId, server: pushServer(connect), onChange })
     return () => {
       stopPush()
       stopPlanning()
