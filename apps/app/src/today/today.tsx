@@ -1,6 +1,7 @@
 import type { DayPlan, HabitOnDay } from '@goalwren/data'
 import { useLive, useToday } from '@goalwren/data/react'
 import {
+  addAmount,
   addDays,
   amountWords,
   countDone,
@@ -104,7 +105,8 @@ function Plan({ plan, today, onDay }: PlanProps) {
       void tap(item)
       if (item.targetAmount === null) return
       // A counting button doesn't change its state, so a screen reader needs to be told.
-      const amount = amountWords((item.amount ?? 0) + 1, item.targetAmount, item.habit.unit)
+      const total = addAmount(item.amount ?? 0, item.habit.step ?? 1)
+      const amount = amountWords(total, item.targetAmount, item.habit.unit)
       setSaid(`${item.habit.name}, ${amount}`)
     },
     [tap],

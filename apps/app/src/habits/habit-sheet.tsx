@@ -1,6 +1,6 @@
 import { type HabitDetails, InputError } from '@goalwren/data'
 import { useData, useLive, useToday } from '@goalwren/data/react'
-import { dayWords, firstDayOf, parseNumber } from '@goalwren/domain'
+import { addAmount, dayWords, firstDayOf } from '@goalwren/domain'
 import {
   Button,
   ConfirmSheet,
@@ -12,6 +12,7 @@ import {
   toast,
 } from '@goalwren/ui/components'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { BelongsTo, type Parent } from '../links/belongs-to'
 import { problemOf } from '../problem'
 import { offerReminders } from '../reminders/replan'
 import { AREA_ICON_NAMES, areaOf } from './area'
@@ -19,6 +20,7 @@ import { AreaPicker } from './area-picker'
 import {
   changesOf,
   changesSchedule,
+  counts,
   formOf,
   type HabitForm,
   isChanged,
@@ -38,16 +40,23 @@ type HabitSheetProps = {
   onClose: () => void
   /** The habit to edit. Without it, the sheet adds a new one. */
   details?: HabitDetails
+  /** What a new habit belongs to at first. */
+  parent?: Parent
 }
 
 /** Adds or edits a habit. Give it a new `key` each time it opens, so it starts afresh. */
-export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
+export function HabitSheet({ open, onClose, details, parent }: HabitSheetProps) {
   const data = useData()
   const today = useToday()
   const { value: profile } = useLive((d) => d.profile.get(), [])
   const { value: areas = [] } = useLive((d) => d.categories.list(), [])
-  const [before] = useState(() => formOf(details))
+  const [before] = useState(() => formOf(details, parent))
   const [form, setForm] = useState(before)
+  const { value: goals } = useLive((d) => d.goals.list(), [])
+  const { value: linked } = useLive(
+    async (d) => (form.parent ? d.habits.linked(form.parent) : null),
+    [form.parent?.type, form.parent?.id],
+  )
   const [parts, setParts] = useState<Part[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -181,11 +190,7 @@ export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
               <div className="flex flex-col gap-4">
                 <NumberField
                   label="How much a day"
-                  help={
-                    parseNumber(form.target) > 0
-                      ? 'Each tap on Today adds one.'
-                      : !details && 'Leave it empty for a simple tick.'
-                  }
+                  help={!details && !counts(form) && 'Leave it empty for a simple tick.'}
                   value={form.target}
                   onChange={(target) => set({ target })}
                   error={errors.targetAmount}
@@ -198,9 +203,39 @@ export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
                   onChange={(event) => set({ unit: event.target.value })}
                   error={errors.unit}
                 />
+                {(details || counts(form)) && (
+                  <NumberField
+                    label="One tap adds"
+                    help="On Today. Empty means 1."
+                    step={1}
+                    add={addAmount}
+                    value={form.step}
+                    onChange={(step) => set({ step })}
+                    error={errors.step}
+                  />
+                )}
               </div>,
             )}
-          {!details?.goal &&
+          {part(
+            'belongs',
+            'Belongs to',
+            form.parent ? (linked?.title ?? '') : goals?.length ? 'Link to a goal?' : 'Nothing',
+            <div className="flex flex-col gap-3">
+              <BelongsTo
+                value={form.parent}
+                onChange={(next) => set({ parent: next, ...(next && { newArea: null }) })}
+                types={['goals', 'plans', 'milestones', 'tasks']}
+                error={errors.parent}
+              />
+              {linked?.goal && (
+                <p className="text-label text-muted">
+                  Life area: {areaOf(linked.area).areaName}, from the goal.
+                </p>
+              )}
+            </div>,
+          )}
+          {/* Under a goal, the life area is the goal's. */}
+          {!linked?.goal &&
             part(
               'area',
               'Life area',
