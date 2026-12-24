@@ -135,7 +135,7 @@ means Health.
 Urbanist for everything, bundled with the app so it works offline. Weights 500, 600, 700 and 800.
 
 - Sizes: 14, 16, 20, 24, 32. One 32 per screen. Nothing below 14 except tab labels at 12.
-- Numbers in lists, times and charts line up (tabular figures).
+- Urbanist has no equal-width digits, so numbers that must line up in a column are right-aligned.
 - Sentence case everywhere. Journal text is 17 with 1.6 line height, at most 70 characters a line.
 
 ## Layout

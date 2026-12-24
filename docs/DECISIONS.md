@@ -108,6 +108,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 100 | The export is one JSON file with its own version number, and the journal as Markdown. It holds no login, PIN or theme, and asks for the PIN each time there is a lock. | Readable without Goalwren, and safe | Our call |
 | 101 | A shared export is removed from the phone when leaving "Your data" or at the next start, not at once. | The app that receives it may still be reading | Our call |
 | 102 | Windows saves an export as a normal download, without a plugin. | No extra permission | Our call |
+| 103 | A badge keeps the name its habit, goal or milestone had on the day it was earned. | It is a memory of that day | Our call |
+| 104 | The badge card waits for a second without a touch, and until sheets, messages and routines are out of the way. | It must never steal a tap | Our call |
+| 105 | Lists glide with our own small code, not a library. More than three new or gone items at once don't fly in. | Light on a cheap phone, and calm | Our call |
+| 106 | Streaks have a small flame that flickers once when they grow. | The plan's streak flame | Approved with the Phase 5 plan |
 
 ## To recheck before release
 
