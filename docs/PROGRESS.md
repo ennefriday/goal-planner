@@ -4,7 +4,7 @@ Last updated: 2026-12-24
 
 ## Now
 
-Phases 0 to 3 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
+Phases 0 to 5 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
 
 | Work | State |
 |---|---|
@@ -14,22 +14,23 @@ Phases 0 to 3 are built. They are done once the user has used them on their phon
 | Date rules (local day, late-night day end), tested in three time zones | Done |
 | Automatic checks on GitHub | Done |
 | Schedule, streak, consistency and goal progress logic (from Phases 2 and 3) | Done |
-| Android project and test APK | Built by GitHub, waiting for a try on a real phone |
+| Android project and test APK | Built by GitHub. The user runs it on their phone |
 | Reminder test in Settings, with a checklist in `docs/design/reminder-test.md` | The user says it worked on their phone. Model and Android version not noted yet |
 | Base components: buttons, tiles, rows, fields, sheets, toasts and more | Done. See them at `/dev/components` while developing |
-| Database, access rules and sync functions (from Phase 1) | Installed on the real Supabase project on 2026-12-23, through `main`. Not yet used by a signed-in user there |
+| Database, access rules and sync functions (from Phase 1) | Installed on the real Supabase project on 2026-12-23, through `main`. The user created an account there on 2026-12-24 |
 | Storage on the device and sync engine (from Phase 1) | Done, tested against the real database code |
-| Sign-in, account, sync status and trash (Phase 1) | Built, tested against a copy of Supabase's login. Needs the real project (`setup/sign-in.md`) and a real phone |
+| Sign-in, account, sync status and trash (Phase 1) | Built, tested against a copy of Supabase's login. Works with the real project: the user signed in on 2026-12-24, through a password reset |
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
-| Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Being built |
+| Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Built |
+| Welcome, badges, movement and settings (Phase 5) | Built and tested in the browser. Needs the user's phone |
 | Check-in, journal with its lock, and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
 | Goals, plans, milestones, tasks, search, habit links (Phase 3) | Built and tested in the browser. Needs the user's phone |
-| Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
+| Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. The user says reminders arrive on time with the app closed |
 | Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
-| Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |
+| Test on a real phone: Google sign-in | Needs the user |
 
 ## Finished
 
@@ -45,7 +46,6 @@ Phases 0 to 3 are built. They are done once the user has used them on their phon
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
 | Google Cloud project for sign-in: part 2 of `setup/sign-in.md` | Google sign-in |
 | Two safe places to keep the Android signing key | Phase 0 |
-| Supabase's email settings, with Resend for now: part 1 of `setup/sign-in.md` | Phase 1 |
 | Cloudflare account | Phase 7 |
 | Firebase project | Phase 7 |
 | Model and Android version of the test phone | Phase 0 |
