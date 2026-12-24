@@ -1,6 +1,6 @@
 # Screens
 
-Every screen with its states. Status: Phases 1 and 2, being built. Later phases are added when they start.
+Every screen with its states. Status: Phases 1 and 2 are built. Phase 3 is waiting for approval. Later phases are added when they start.
 
 ## Rules for every screen
 
@@ -78,6 +78,78 @@ today is already ticked.
 - One switch for all, one time for habits without their own time, how many follow-ups (0, 1 or 2).
 - The phone's permission state, and what to do when it is blocked. The test reminder stays here.
 
+## Phase 3: goals, plans, milestones and tasks
+
+Waiting for approval. Links stay optional everywhere: a goal can hold tasks and habits directly, with no plan or
+milestone in between.
+
+### Goals
+
+- A switch at the top: **Goals** or **Tasks**. Goals opens first. There is no extra tab.
+- Each goal is a card in its area's colour: name, progress as a filling bar, next deadline.
+- Cards or a compact list. The user can choose, and the device remembers.
+- Search, filter (status, life area, archived) and sort (own order, deadline, progress, newest).
+- Empty: "What do you want to achieve?" and "Add a goal". Nothing found: says so, with "Clear filters".
+
+### Add or edit a goal
+
+One sheet. Only the name is needed. Closed until opened:
+
+1. **Why it matters:** one line, shown at the top of the goal as a reminder
+2. **Life area**
+3. **Dates:** start and deadline
+4. **How to measure it:** its steps (default), a number with a start, target and unit, or by hand
+
+After saving, the new goal opens and offers the first step: a task, a habit, a milestone or a plan.
+
+### One goal
+
+From top to bottom, and only what the goal really has:
+
+- Name, why, area, deadline and status. Progress is large, and says how it is worked out ("37% · 1 of 3 parts done").
+- For a number goal: "Update" to type the new number, with past updates listed.
+- **Next:** the next three things to do, with their dates. Tasks can be ticked right here.
+- **Steps:** plans with their milestones and tasks, then loose milestones and tasks. Each opens and closes.
+- **Habits:** linked ones with their last seven days. They never change the goal's progress.
+- **Timeline:** a line of saved daily progress. Shown once there are two days.
+- **Notes**, then **History:** what happened and when.
+- One Add button: Task, Habit, Milestone, Plan.
+- Menu: Edit, Put on hold, Resume, Complete, Cancel, Duplicate, Archive, Delete.
+
+At 100% the goal offers "Complete goal", with a short celebration. It never completes by itself. Putting a goal on
+hold asks once whether its habits should pause too. Delete says exactly what goes and what stays.
+
+### Plan and milestone
+
+- **Plan:** name, a short strategy, status, dates, progress. Its milestones in three views: list, timeline by date,
+  and progress bars. Its loose tasks below.
+- **Milestone:** name, due date, progress from its tasks. With no tasks, a tick or a percentage set by hand.
+- Both move to another goal from their menu, and take everything under them along.
+
+### Tasks
+
+- Groups: Overdue, Today, This week, Later, No date. Done tasks are behind "Done".
+- A tick on the left, the name, then its goal and date. Overdue is said in words, not only in colour.
+- **Quick add:** a line at the top. Type a name, press Enter, and it is there. The line stays ready for the next one.
+- Drag to reorder inside a group. Up and down buttons do the same for keyboards and screen readers.
+
+### One task
+
+One sheet: name, tick, checklist, date and time, priority, "belongs to", notes. Checklist items are added one after
+another, and dragged into order. Finishing the checklist doesn't finish the task: it offers to.
+
+### Changes to Today and habits
+
+- Tasks due today and overdue ones come below the habits, under "Tasks". They count in "2 of 6 done".
+- The add button offers Habit or Task.
+- The habit form gains "Belongs to": it suggests a goal, and can always be skipped.
+- Reminders for tasks and deadlines come in Phase 7.
+
+### Search
+
+One search for goals, plans, milestones, tasks and habits, from the Goals screen. It works offline and ignores small
+typing mistakes.
+
 ## Not in these phases
 
-Goals, plans and tasks (Phase 3), check-ins, journal and routines (Phase 4), onboarding (Phase 5).
+Check-ins, journal and routines (Phase 4), onboarding (Phase 5).
