@@ -75,20 +75,32 @@ export function UpLink({ parent, name, area }: UpLinkProps) {
 }
 
 type NoticeProps = {
-  text: string
+  /** Left out when the line under the title says it all. */
+  text?: string
   change: Pick<StatusChange<string>, 'label' | 'icon'>
   onChange: () => void
 }
 
 /** How the item stands, and the one step that makes sense from here. */
-export const Notice = ({ text, change: { label, icon }, onChange }: NoticeProps) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-pad-md">
-    <p className="font-semibold">{text}</p>
-    <Button icon={icon} onClick={onChange}>
-      {label}
-    </Button>
-  </div>
-)
+export function Notice({ text, change: { label, icon }, onChange }: NoticeProps) {
+  if (!text) {
+    return (
+      <div>
+        <Button variant="quiet" icon={icon} onClick={onChange}>
+          {label}
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface p-pad-md">
+      <p className="font-semibold">{text}</p>
+      <Button icon={icon} onClick={onChange}>
+        {label}
+      </Button>
+    </div>
+  )
+}
 
 type PageBodyProps = { area: Area; aside: ReactNode; children: ReactNode }
 

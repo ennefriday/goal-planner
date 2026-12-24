@@ -128,13 +128,7 @@ function Milestone({ details, nodes, habits, today }: MilestoneProps) {
         {next && (
           <Notice
             text={
-              allDone
-                ? total > 0
-                  ? `${progressWords(node)}.`
-                  : 'You are at 100%.'
-                : milestone.status === 'cancelled'
-                  ? 'Cancelled'
-                  : 'Completed'
+              allDone ? (total > 0 ? `${progressWords(node)}.` : 'You are at 100%.') : undefined
             }
             change={next}
             onChange={() => void setMilestone(milestone, next)}
