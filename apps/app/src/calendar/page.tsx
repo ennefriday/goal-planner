@@ -210,7 +210,8 @@ function Beside({
 }) {
   return (
     <div className={hasRoom ? 'grid grid-cols-2 items-start gap-10' : 'flex flex-col gap-6'}>
-      <div className={hasRoom ? 'sticky top-10' : undefined}>{calendar}</div>
+      {/* Without a box of its own, the days can stay in view beside all of the list. */}
+      <div className={hasRoom ? 'sticky top-10' : 'contents'}>{calendar}</div>
       <div className="min-w-0">{children}</div>
     </div>
   )
