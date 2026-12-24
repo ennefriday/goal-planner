@@ -1,6 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 import { FakeServer } from '../../../packages/data/src/testing/fake-server'
 import { FakeAuth, type FakeRequest } from '../../../packages/platform/src/testing/fake-auth'
+import { FakePush } from './fake-push'
 
 type Change = Parameters<FakeServer['apply']>[1][number]
 
@@ -16,6 +17,7 @@ const CORS = {
 export class FakeSupabase {
   readonly auth = new FakeAuth()
   readonly data = new FakeServer()
+  readonly push = new FakePush()
   /** No request arrives. */
   down = false
   /** The user's account was deleted. */
@@ -88,8 +90,11 @@ export class FakeSupabase {
       if (failed.length > 0) return { status: 200, body: { ok: false, server_time, failed } }
       return { status: 200, body: this.data.apply(user.id, args.changes) }
     }
+    const pushed = this.push.answer(user.id, what.replace('rpc/', ''), args)
+    if (pushed) return pushed
     if (what === 'rpc/delete_account') {
       this.gone = true
+      this.push.forget(user.id)
       return { status: 200, body: null }
     }
     if (what === 'rpc/pull_changes') {

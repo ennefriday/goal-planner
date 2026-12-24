@@ -280,14 +280,14 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   const readProgress = async () => {
     const entries = await db.outbox.orderBy('seq').toArray()
     const problems: SyncProblem[] = []
-    for (const { table, rowId, isNew, failed } of entries) {
+    for (const { table, rowId, isNew, failed } of entries.filter(isUsers)) {
       if (failed)
         problems.push({ table, rowId, isNew, name: await findName(db, table, rowId), ...failed })
     }
     return { entries, problems, state: await state() }
   }
   const showProgress = ({ entries, problems, state }: Awaited<ReturnType<typeof readProgress>>) => {
-    const waiting = entries.length - problems.length
+    const waiting = entries.filter(isUsers).length - problems.length
     const unplanned = sendable(entries).filter((id) => !planned.has(id))
     for (const id of unplanned) planned.add(id)
     const { lastSyncAt, complete, todayReady, rev } = state
@@ -427,7 +427,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 /** Counts and clears in one step, so a change made in between is never lost unseen. */
 function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
   return db.transaction('rw', db.tables, async () => {
-    const unsent = await db.outbox.count()
+    const unsent = await db.outbox.filter(isUsers).count()
     if (unsent === 0 || discard) await Promise.all(db.tables.map((table) => table.clear()))
     return unsent
   })
@@ -450,6 +450,9 @@ async function findName(db: Database, table: TableName, id: string): Promise<str
   const owner = OWNERS.find(([column]) => row[column])
   return owner ? nameOf((await db.table(owner[1]).get(row[owner[0]])) ?? {}) : null
 }
+
+/** That a device is in use is not the user's work. It is sent like the rest, but nobody has to know, or can lose it. */
+const isUsers = ({ table }: Pick<Entry, 'table'>) => table !== 'devices'
 
 const sendable = (entries: Entry[]) =>
   entries.filter((entry) => !entry.failed).map((entry) => entry.change.id)

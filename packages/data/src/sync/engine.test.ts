@@ -407,3 +407,13 @@ describe('handing over what was sent', () => {
     expect(heard).not.toHaveBeenCalled()
   })
 })
+
+it('sends which device this is without counting it among the user’s changes', async () => {
+  const sync = start()
+  await dataOf(store).devices.seen(crypto.randomUUID(), 'web', '0.1.0')
+  expect(await store.db.outbox.count()).toBe(1)
+  transport.apply = fail('failed')
+  await sync.now()
+  expect(sync.status()).toMatchObject({ waiting: 0, problems: [], failing: true })
+  expect(await sync.signOut()).toEqual({ signedOut: true, unsent: 0 })
+})

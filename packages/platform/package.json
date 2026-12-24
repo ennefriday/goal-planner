@@ -6,9 +6,11 @@
     "./auth": "./src/auth.ts",
     "./back-button": "./src/back-button.ts",
     "./biometrics": "./src/biometrics.ts",
+    "./device": "./src/device.ts",
     "./haptics": "./src/haptics.ts",
     "./journal-lock": "./src/journal-lock.ts",
     "./private-screen": "./src/private-screen.ts",
+    "./push": "./src/push.ts",
     "./reminders": "./src/reminders.ts",
     "./save-file": "./src/save-file.ts",
     "./system-bars": "./src/system-bars.ts"

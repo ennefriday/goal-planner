@@ -5,10 +5,10 @@
  * without any network, and only signing out removes it. The **session** lets this device reach the server. It can
  * end at any time, and then the user signs in again while everything stays where it is.
  */
-import { Capacitor } from '@capacitor/core'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { type AuthProblem, problemOf } from './auth-problems'
 import { GOOGLE_CLIENT_ID, SUPABASE_KEY, SUPABASE_URL } from './config'
+import { platform } from './device'
 import { secureStorage } from './secure-storage'
 
 export { type AuthProblem, MIN_PASSWORD, passwordProblem } from './auth-problems'
@@ -35,9 +35,6 @@ export interface AuthState {
   /** What went wrong on the way back from Google. */
   problem: AuthProblem | null
 }
-
-const platform = () =>
-  'isTauri' in globalThis ? 'windows' : Capacitor.getPlatform() === 'android' ? 'android' : 'web'
 
 let state: AuthState = {
   account: readAccount(),

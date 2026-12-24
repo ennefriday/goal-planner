@@ -124,6 +124,26 @@ function buttonsOf({ slots }: Reminder): string | undefined {
 /** Can it be ticked from its notification? */
 export const canBeDone = ({ type }: ReminderSlot): boolean => type === 'habit' || type === 'task'
 
+/** The same reminder for the server's list. A push looks as if the phone had set it itself. */
+export function forServer(reminder: Reminder, silenced: readonly NotifyType[]) {
+  const { id, title, body, at, slots } = reminder
+  const buttons = buttonsOf(reminder)
+  return {
+    id,
+    at: at.toISOString(),
+    title,
+    body,
+    category: channelOf(reminder, silenced),
+    ...(buttons && { buttons }),
+    slots,
+  }
+}
+
+/** The channels and buttons have to be on the phone before a push that uses them. */
+export async function prepareForPush(): Promise<void> {
+  if (remindersSupported()) await prepare()
+}
+
 async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) {
   await prepare()
   await LocalNotifications.schedule({
