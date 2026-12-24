@@ -70,7 +70,11 @@ export function MoodDays({ days, moods, today, weekStart }: MoodDaysProps) {
                 {mood ? (
                   <MoodFace
                     mood={mood}
-                    className={cx('mood-drawn', isWeek ? 'size-8' : 'size-6')}
+                    className={cx(
+                      'mood-drawn transition-[scale] duration-(--time-pop) ease-pop',
+                      isWeek ? 'size-8' : 'size-6',
+                      place === index && 'scale-118',
+                    )}
                   />
                 ) : (
                   <span
