@@ -103,9 +103,13 @@ test('from far down a long day, a task still finds the days', async ({
     },
   })
   await settled(page)
+  // Far down on a phone: the days are out of sight by then.
   await drag(page, line(page, 'Task 17'), day(page, 'Tuesday 29'), {
     isMobile,
-    over: () => expect(page.getByText('To Tuesday')).toBeVisible(),
+    over: async () => {
+      await expect(page.getByText('To Tuesday')).toBeVisible()
+      await expect(day(page, 'Tuesday 29')).toBeInViewport({ ratio: 0.9 })
+    },
   })
   await expect(message(page).getByText('Moved to Tuesday')).toBeVisible()
 })

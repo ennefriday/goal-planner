@@ -77,8 +77,7 @@ export function Days({ span, weekStart, today, chosen, glances, onChoose, onStep
       className={cx(
         '-mx-2.5 overflow-x-clip [overflow-clip-margin:0.75rem] desk:mx-0',
         // From far down a long day, a task still finds the days.
-        isMoving &&
-          'max-desk:sticky max-desk:top-0 max-desk:z-10 max-desk:bg-bg max-desk:pt-[max(0.5rem,env(safe-area-inset-top))] max-desk:pb-2',
+        isMoving && 'calendar-pinned',
       )}
     >
       <table
