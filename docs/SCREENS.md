@@ -147,7 +147,7 @@ another, and dragged into order. Finishing the checklist doesn't finish the task
 
 ### Search
 
-One search for goals, plans, milestones, tasks and habits, from the Goals screen. It works offline and ignores small
+One search for goals, plans, milestones, tasks, habits and routines, from the Goals screen. It works offline and ignores small
 typing mistakes.
 
 ## Phase 4: check-in, journal and routines
@@ -204,9 +204,12 @@ A small card at the top of Today. It is never in the way: one tap opens it, one 
   reorder. Days, time and goal are optional. "Morning" and "Evening" are offered as starting points, and every step in
   them can be changed.
 - **Running one:** full screen, one step at a time in large type, with Done, Skip and Back. A line shows how far it is.
-  Leaving keeps the place for that day. Finishing shows a short, calm ending.
+  Leaving keeps the place for that day. Finishing shows a short, calm ending: the screen fills with the area's colour.
+- The phone's back button goes through the steps seen, then leaves. Going back changes no answer.
+- An amount habit asks how much. Left alone, Done means the whole target, and the button says so.
 - A finished habit step ticks that habit. A habit ticked elsewhere shows as already done.
 - On Today a routine is one row with its progress, at its time. Its habits stay on Today too, and are counted once.
+  Its simple steps count together as one.
 - A routine with a time reminds once, and the habits inside it don't remind separately that day.
 
 ## Not in these phases

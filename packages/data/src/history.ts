@@ -4,9 +4,11 @@ import {
   type Day,
   type HabitHistory,
   LATE_DAYS,
+  occasionsOf,
   type Pause,
   type Schedule,
   type ScheduleVersion,
+  unitOf,
 } from '@goalwren/domain'
 import type { Database } from './db'
 import type { Columns, Row } from './tables'
@@ -86,6 +88,14 @@ function toHabitRows(
  */
 function pausesOf(habit: Habit, pauses: Row<'habit_pauses'>[]): Pause[] {
   return habit.status === 'active' ? pauses.filter((pause) => pause.endsOn) : pauses
+}
+
+/** Times done in the week or month a day falls in, for schedules that ask for a number of times. */
+export function periodOn(history: HabitHistory, day: Day) {
+  if (history.versions.every((version) => unitOf(version) === 'day')) return null
+  const last = occasionsOf(history, day).at(-1)
+  if (!last || last.unit === 'day' || last.end < day) return null
+  return { unit: last.unit, done: last.done, target: last.target }
 }
 
 /** The pause a habit is in, or that starts tomorrow. */

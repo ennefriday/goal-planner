@@ -1,4 +1,5 @@
 import { addDays, type Day } from './day'
+import { isComplete, type StepState } from './routines'
 import { type HabitHistory, isPausedOn, isScheduledOn, unitOf, versionOn } from './schedule'
 
 /**
@@ -33,18 +34,34 @@ interface Planned {
   period: { done: number; target: number } | null
 }
 
+interface PlannedRoutine {
+  steps: readonly { habitId: string | null; state: StepState }[]
+  period: Planned['period']
+}
+
+const hasEnough = (period: Planned['period']) => period !== null && period.done >= period.target
+
 /**
- * The day's "2 of 6 done", habits and tasks together. A "3 times a week" habit that has had its three asks for
- * nothing more, so it counts as done. Paused habits don't count.
+ * The day's "2 of 6 done": habits, tasks and routines together. A "3 times a week" habit that has had its three
+ * asks for nothing more, so it counts as done. Paused habits don't count.
+ *
+ * The habits in a routine are counted already. Its simple steps count together as one more thing, like the loose
+ * tasks of a goal, which is done once each of them is done or skipped.
  */
 export function countDone(
   habits: readonly Planned[],
   tasks: readonly { state: 'open' | 'done' }[] = [],
+  routines: readonly PlannedRoutine[] = [],
 ): { done: number; total: number } {
-  const counted = habits.filter((habit) => habit.state !== 'paused')
-  const done = counted.filter(
-    ({ state, period }) => state === 'done' || (period !== null && period.done >= period.target),
-  )
-  const doneTasks = tasks.filter(({ state }) => state === 'done')
-  return { done: done.length + doneTasks.length, total: counted.length + tasks.length }
+  const all = [
+    ...habits
+      .filter(({ state }) => state !== 'paused')
+      .map(({ state, period }) => state === 'done' || hasEnough(period)),
+    ...tasks.map(({ state }) => state === 'done'),
+    ...routines
+      .map(({ steps, period }) => ({ simple: steps.filter((step) => !step.habitId), period }))
+      .filter(({ simple }) => simple.length > 0)
+      .map(({ simple, period }) => isComplete(simple) || hasEnough(period)),
+  ]
+  return { done: all.filter(Boolean).length, total: all.length }
 }
