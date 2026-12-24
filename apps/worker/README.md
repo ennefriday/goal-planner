@@ -6,7 +6,8 @@ in `supabase/README.md`, and what the owner sets up is in `docs/setup/push.md`.
 
 ## What a phone receives
 
-The app on the phone is built from this section. Change both together.
+The Android app and the web version's service worker (`apps/app/web/worker`) are built from this section. Change them
+together.
 
 Every push is a Firebase **data message**, never one that Firebase shows by itself. All values are text.
 
@@ -41,6 +42,8 @@ still planned on the phone.
 
 - A slot of the type `test` is from the test in Settings. The phone shows it at any time. The other types it shows only when
   it didn't set them itself (`docs/NOTIFICATIONS.md`, "One plan, two halves").
+- **An iPhone** gets only `show`, because a browser must show something for every push. It is the same message, with at
+  most 200 bytes of `title`, 500 of `body` and 15 slots, and with `webpush` in place of `android`: `Urgency: high`.
 - The order of the keys, of the slots' fields and of the messages means nothing. Ignore a key or a `kind` you don't know.
 - All of it together is at most 4,000 bytes, because Firebase allows 4,096. A longer `title` or `body` is cut and ends
   with `…`. `slots` are never cut.
@@ -53,6 +56,7 @@ still planned on the phone.
 | `UNREGISTERED`, or `INVALID_ARGUMENT` about the token | The device is removed. It comes back when the app next saves its plan |
 | Any other `INVALID_ARGUMENT` | It leaves the list, because it would never work |
 | `SENDER_ID_MISMATCH` | Tried again. The key is from another Firebase project, and the phones are fine |
+| `THIRD_PARTY_AUTH_ERROR` | Tried again. Only iPhones are affected: the web push certificate in Firebase is missing or was replaced |
 | 401 or 403 | The run stops: the key is refused. What was not sent is tried again |
 | Too many, an error of theirs, no answer | Tried again after 2 minutes, then 4, 8 and 16, until four hours after its moment |
 
