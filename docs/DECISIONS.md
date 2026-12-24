@@ -167,6 +167,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 159 | Windows itself keeps the reminders, so there is no icon by the clock and nothing starts with the computer. | They come even when Goalwren is closed | Approved with the plan |
 | 160 | On an iPhone, adding Goalwren to the home screen comes before signing in. | A home screen app and Safari don't share what they store | Approved with the plan |
 | 161 | The web version, the Windows installer and its update file are hosted on Cloudflare, not in R2 or GitHub releases. | Free, and it still works when the repo becomes private | Approved with the plan |
+| 162 | A click on a Windows reminder carries only a random key. What the key stands for is kept on that computer. | Any website or program can open such an address, so a made-up one must do nothing | Claude |
+| 163 | "Remind me on this computer" follows the phone until someone chooses: off while an Android phone was seen in the last 22 days. | Nothing should come twice | Claude, from the user's choice |
+| 164 | A Windows update goes in when the user closes the window, or with "Restart now". Never while the computer shuts down. | An installer cut short could break the app | Claude |
+| 165 | The bell gets no dot for a new version. It stands in About and at the top of News. | The dot is for the user's own things | Claude |
 
 ## To recheck before release
 

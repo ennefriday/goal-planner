@@ -1,4 +1,5 @@
 import { matchSystemBars } from '@goalwren/platform/system-bars'
+import { matchTitleBar } from '@goalwren/platform/window'
 import { create } from 'zustand'
 
 export const THEMES = ['system', 'light', 'dark'] as const
@@ -21,6 +22,7 @@ function apply(theme: Theme) {
   const root = document.documentElement
   root.dataset.theme = dark ? 'dark' : 'light'
   matchSystemBars(dark)
+  matchTitleBar(theme)
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
