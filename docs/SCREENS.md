@@ -298,11 +298,31 @@ From top to bottom, with one switch for all of it: Week, Month, Year, and arrows
 
 Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATIONS.md`.
 
-- **Settings > Notifications** (now "Reminders"): the main switch, then one line for each type with its switch. A type
-  with a time shows it, and a tap changes it. Then quiet hours, "Send a test", and "Reminders not arriving?".
-  Without permission, one line at the top says so, with a button that asks or opens the phone's settings.
-- **Task sheet:** "Remind me" next to the date. With a due time it is on by itself, at that time.
+- **Settings > Notifications:** a panel with the main switch, and in it what this phone still needs, with one button.
+  Then one line for each type with its switch. A type with a time shows it, and a tap changes it there. The habits
+  have a small button for the rest: the time for habits without one, and the follow-ups. Then quiet hours, "Send a
+  test" (closed at first) and "Reminders not arriving?". The main switch hides everything below it.
+  - Deadlines come "With the morning one". With Morning off, they show its time themselves.
+  - A time in the quiet hours says when it will come instead. From and to can't be the same.
+- **Quiet hours in forms:** a habit, routine or task time inside them says "In your quiet hours. It will come at 7:00."
 - **Bell on Today:** a dot when something is new. The list has a heading for each day, and opening it clears the dot.
   Empty: "Nothing new."
 - **Asking:** the phone asks for permission the first time something would remind, never on opening the app.
-- **On Windows and in a browser** the settings are there, with one line that says reminders come on the phone.
+- **On Windows and in a browser** the settings are there, with one line that says they come on the Android phone.
+  Permission, the test and the help are only on the phone.
+
+### Remind me, in the task sheet
+
+A line right after the date. Closed, it says when the reminder really comes: "Tomorrow, 8:50".
+
+| The task has | Choices |
+|---|---|
+| A date and time | At its time (by itself), 10 minutes before, 1 hour before, 1 day before, Pick a time, Off |
+| Only a date | With the morning ones (by itself), Pick a time, Off |
+| No date | Pick a time, Off (by itself) |
+
+- What could only have come in the past isn't offered. A chosen moment in the past is refused in the form.
+- A chosen moment moves with the task to another day. Without a time, "1 hour before" goes back to the usual one. So
+  does a reminder that a new date would put in the past.
+- When it is switched off in Settings, the line says so and links there.
+- Rows and Today show nothing about reminders.

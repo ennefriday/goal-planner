@@ -15,19 +15,17 @@ const EARLIER = ['10m', '1h', '1d'] as const
 const isEarlier = (remind: TaskRemind | null): remind is (typeof EARLIER)[number] =>
   remind === '10m' || remind === '1h' || remind === '1d'
 
-/** The clock time at a moment, such as "08:50". */
-const timeAt = (at: Date, timeZone: string) => format(new TZDate(at, timeZone), 'HH:mm')
-
-/** The day and clock time of a chosen moment. */
-export const momentParts = (at: string, timeZone: string): { day: Day; time: string } => ({
-  day: dayOf(new Date(at), timeZone),
-  time: timeAt(new Date(at), timeZone),
+/** What the calendar and the clock say at a moment. */
+export const momentParts = (at: Date, timeZone: string): { day: Day; time: string } => ({
+  day: dayOf(at, timeZone),
+  time: format(new TZDate(at, timeZone), 'HH:mm'),
 })
 
-/** When something meant for a day and time inside the quiet hours comes instead. */
-export function afterQuietHours(quiet: QuietHours | null, day: Day, time: string) {
-  if (!quiet || !inQuietHours(quiet, time)) return { day, time }
-  return { day: time < quiet.to ? day : addDays(day, 1), time: quiet.to }
+/** The moment itself, or the end of the quiet hours it falls in. */
+function afterQuiet(quiet: QuietHours | null, at: Date, timeZone: string): Date {
+  const { day, time } = momentParts(at, timeZone)
+  if (!quiet || !inQuietHours(quiet, time)) return at
+  return momentOf(time < quiet.to ? day : addDays(day, 1), quiet.to, timeZone)
 }
 
 /**
@@ -51,7 +49,7 @@ export function remindFor(
   const moved = before.dueDate && dueDate ? daysBetween(before.dueDate, dueDate) : 0
   if (moved === 0 && (dueTime === before.dueTime || !earlier)) return {}
   if (remind === 'chosen' && after.reminderAt) {
-    const { day, time } = momentParts(after.reminderAt, timeZone)
+    const { day, time } = momentParts(new Date(after.reminderAt), timeZone)
     after.reminderAt = momentOf(addDays(day, moved), time, timeZone).toISOString()
   }
   const at = taskReminderAt(after, timeZone)
@@ -136,20 +134,16 @@ export function remindPlan(
   now: Date,
   timeZone: string,
 ): RemindPlan {
-  const at = taskReminderAt(task, timeZone)
   const { dueDate, dueTime, remind } = task
-  const inMorning = !at && !!dueDate && !dueTime && remind !== 'off' && remind !== 'chosen'
-  if (!at && !inMorning) return { kind: 'none' }
-  const type = at ? 'tasks' : 'morning'
+  const own = taskReminderAt(task, timeZone)
+  const inMorning = !!dueDate && !dueTime && remind !== 'off' && remind !== 'chosen'
+  const meant = own ?? (inMorning ? momentOf(dueDate, settings.morning.time, timeZone) : null)
+  if (!meant) return { kind: 'none' }
+  const type = own ? 'tasks' : 'morning'
   if (!settings.enabled) return { kind: 'switched-off', by: 'all' }
   if (!settings[type].enabled) return { kind: 'switched-off', by: type }
 
-  const meant = at
-    ? { day: dayOf(at, timeZone), time: timeAt(at, timeZone) }
-    : { day: dueDate ?? '', time: settings.morning.time }
-  const comes = afterQuietHours(settings.quiet, meant.day, meant.time)
-  if (momentOf(comes.day, comes.time, timeZone) <= now) {
-    return { kind: at ? 'passed' : 'every-morning' }
-  }
-  return { kind: 'comes', ...comes, held: inQuietHours(settings.quiet, meant.time) }
+  const at = afterQuiet(settings.quiet, meant, timeZone)
+  if (at <= now) return { kind: own ? 'passed' : 'every-morning' }
+  return { kind: 'comes', ...momentParts(at, timeZone), held: at > meant }
 }

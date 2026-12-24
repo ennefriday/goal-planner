@@ -109,6 +109,20 @@ test('quiet hours come back with the user’s own times', async ({ page, openApp
   ).toContainText('In your quiet hours. It will come at 8:30.')
 })
 
+test('a choice that can’t be saved is taken back, with a message', async ({ page, openApp }) => {
+  await openApp(page, [], PATH)
+  await expect(toggle(page, 'Morning')).toBeChecked()
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.put = () => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+    console.error = () => {}
+  })
+  await toggle(page, 'Morning').click()
+  await expect(page.getByText('That couldn’t be saved. Try again.')).toBeVisible()
+  await expect(toggle(page, 'Morning')).toBeChecked()
+})
+
 test('works without a connection, and syncs later', async ({
   page,
   openApp,
