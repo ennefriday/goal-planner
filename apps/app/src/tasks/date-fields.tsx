@@ -50,7 +50,7 @@ export function DateFields({ date, time, onChange, errors = {} }: DateFieldsProp
             <div className="min-w-0 flex-1">
               <Picker
                 type="time"
-                label="Time, if you need one"
+                label="Time"
                 stored={time}
                 onPick={(dueTime) => onChange({ dueTime })}
                 error={errors.dueTime}

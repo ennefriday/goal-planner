@@ -5,6 +5,7 @@ import { AreaIcon, cx } from '@goalwren/ui/components'
 import { ClockAlert, Flag } from 'lucide-react'
 import { memo, type ReactNode } from 'react'
 import { areaOf } from '../habits/area'
+import { sameItem } from './same'
 import { TickBox } from './tick-box'
 import { useTaskTicks } from './ticks'
 import { PRIORITIES, whenWords } from './words'
@@ -17,24 +18,30 @@ type TaskRowProps = {
   showGoal?: boolean
   /** The date heading it is under, if there is one. */
   under?: TaskGroup
+  /** Only the name, while the order is being changed. */
+  brief?: boolean
 }
 
 /** One task in any list. It ticks itself, and a tap beside the tick opens it. */
 export const TaskRow = memo(
-  function TaskRow({ item, onOpen, showGoal, under }: TaskRowProps) {
+  function TaskRow({ item, onOpen, showGoal, under, brief }: TaskRowProps) {
     const { task } = item
-    const { isDone, setDone } = useTaskTicks(task, { tell: true })
+    const { isDone, setDone } = useTaskTicks(task)
     const done = isDone(task)
     const { area } = areaOf(item.area)
     return (
       <div data-area={area} className="flex items-start gap-1">
         <div className="-ml-2 pt-1.5">
-          <TickBox label={task.title} checked={done} onChange={(next) => setDone(task, next)} />
+          <TickBox
+            label={task.title}
+            checked={done}
+            onChange={(next) => setDone(task, next, true)}
+          />
         </div>
         <button
           type="button"
           onClick={() => onOpen(task.id)}
-          className="pressable min-h-14 min-w-0 flex-1 rounded-md px-2 py-3 text-left"
+          className="pressable -outline-offset-3 min-h-14 min-w-0 flex-1 rounded-md px-2 py-3 text-left"
         >
           <span
             className={cx(
@@ -45,7 +52,7 @@ export const TaskRow = memo(
           >
             {task.title}
           </span>
-          <Facts item={item} done={done} showGoal={showGoal} under={under} />
+          {!brief && <Facts item={item} done={done} showGoal={showGoal} under={under} />}
         </button>
       </div>
     )
@@ -54,21 +61,11 @@ export const TaskRow = memo(
     a.onOpen === b.onOpen &&
     a.showGoal === b.showGoal &&
     a.under === b.under &&
+    a.brief === b.brief &&
     sameItem(a.item, b.item),
 )
 
-/** Every read brings new objects. Comparing what is shown keeps a long list from being drawn again. */
-const sameItem = (a: TaskRowProps['item'], b: TaskRowProps['item']) =>
-  a.task.id === b.task.id &&
-  a.task.updatedAt === b.task.updatedAt &&
-  a.goal?.id === b.goal?.id &&
-  a.goal?.updatedAt === b.goal?.updatedAt &&
-  a.area?.id === b.area?.id &&
-  a.area?.updatedAt === b.area?.updatedAt &&
-  a.checklist.done === b.checklist.done &&
-  a.checklist.total === b.checklist.total
-
-type FactsProps = Omit<TaskRowProps, 'onOpen'> & { done: boolean }
+type FactsProps = Omit<TaskRowProps, 'onOpen' | 'brief'> & { done: boolean }
 
 /** The quiet line under the name: only what the task really has. */
 function Facts({ item, done, showGoal, under }: FactsProps) {
@@ -90,7 +87,7 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
         </Fact>
       )}
       {when && (
-        <Fact strong={Boolean(overdue)}>
+        <Fact whole strong={Boolean(overdue)}>
           {overdue && (
             <ClockAlert
               aria-hidden
@@ -103,7 +100,7 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
       )}
       {checklist.total > 0 && <Fact>{`${checklist.done} of ${checklist.total}`}</Fact>}
       {open && Boolean(task.priority) && (
-        <Fact>
+        <Fact whole>
           <Flag aria-hidden className="mr-1 inline size-3.5 align-[-0.15em]" strokeWidth={2.4} />
           {PRIORITIES[task.priority ?? 0]}
           <span className="sr-only"> priority</span>
@@ -113,8 +110,17 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
   )
 }
 
-const Fact = ({ strong, children }: { strong?: boolean; children: ReactNode }) => (
+type FactProps = {
+  strong?: boolean
+  /** Keeps an icon and its words on one line. */
+  whole?: boolean
+  children: ReactNode
+}
+
+const Fact = ({ strong, whole, children }: FactProps) => (
   <span className="not-first:before:content-['_·_']">
-    <span className={cx(strong && 'font-semibold text-ink')}>{children}</span>
+    <span className={cx(strong && 'font-semibold text-ink', whole && 'whitespace-nowrap')}>
+      {children}
+    </span>
   </span>
 )

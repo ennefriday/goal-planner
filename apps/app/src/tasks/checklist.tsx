@@ -1,4 +1,4 @@
-import { IconButton, iconButtonClass } from '@goalwren/ui/components'
+import { cx, IconButton, iconButtonClass } from '@goalwren/ui/components'
 import { ArrowDown, ArrowUp, GripVertical, Plus, X } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type Grip, type MoveBy, SortableList } from './sortable-list'
@@ -58,7 +58,7 @@ export function Checklist(props: ChecklistProps) {
         onMove={onMove}
         liftBy="grip"
       >
-        {(item, { index, count: total }, move, grip) => (
+        {({ item, index, count: total, move, grip }) => (
           <div className="flex items-start">
             <div className="-ml-2">
               <TickBox
@@ -76,7 +76,7 @@ export function Checklist(props: ChecklistProps) {
               }}
               onEnter={() => field.current?.focus()}
             />
-            <div className="-mr-3 flex shrink-0 text-muted">
+            <div className="-mr-3 flex shrink-0">
               {moving === item.id ? (
                 <Movers
                   item={item}
@@ -95,11 +95,15 @@ export function Checklist(props: ChecklistProps) {
                       onOpen={() => setMoving(item.id)}
                     />
                   )}
-                  <IconButton
-                    icon={X}
-                    label={`Remove ${item.title}`}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${item.title}`}
+                    title="Remove"
                     onClick={() => onRemove(item)}
-                  />
+                    className={cx(iconButtonClass, 'text-muted!')}
+                  >
+                    <X aria-hidden className="size-5" strokeWidth={2} />
+                  </button>
                 </>
               )}
             </div>
@@ -187,7 +191,7 @@ const GripButton = ({ item, grip, move, onOpen }: GripButtonProps) => (
       event.preventDefault()
       move(item.id, by)
     }}
-    className={`${iconButtonClass} -mr-1.5 cursor-grab touch-none! text-muted!`}
+    className={cx(iconButtonClass, '-mr-1.5 cursor-grab touch-none! text-muted!')}
   >
     <GripVertical aria-hidden className="size-5" strokeWidth={2} />
   </button>
@@ -212,7 +216,7 @@ function Movers({ item, isFirst, isLast, move, onLeave }: MoversProps) {
     // biome-ignore lint/a11y/noStaticElementInteractions: it only notices that the focus has left
     <div
       ref={box}
-      className="flex text-ink"
+      className="flex"
       onBlur={({ relatedTarget }) => {
         if (!box.current?.contains(relatedTarget)) onLeave()
       }}

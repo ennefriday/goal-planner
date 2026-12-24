@@ -2,7 +2,7 @@ import { useData } from '@goalwren/data/react'
 import { addDays, type Day, dateWords } from '@goalwren/domain'
 import { Chips, FieldError } from '@goalwren/ui/components'
 import { CornerDownLeft, Plus } from 'lucide-react'
-import { type FormEvent, type MouseEvent, useRef, useState } from 'react'
+import { type FormEvent, type MouseEvent, useState } from 'react'
 import { problemOf } from '../problem'
 
 type QuickAddProps = {
@@ -12,15 +12,23 @@ type QuickAddProps = {
   onOpen: (id: string) => void
 }
 
+const DAYS = [
+  { value: 'none', label: 'No date' },
+  { value: 'today', label: 'Today' },
+  { value: 'tomorrow', label: 'Tomorrow' },
+] as const
+type When = (typeof DAYS)[number]['value']
+
 /** Taps here leave the cursor in the field, so the phone's keyboard stays open. */
 const keepKeyboard = (event: MouseEvent) => event.preventDefault()
 
 /** One line to add tasks with, one after another. */
 export function QuickAdd({ today, onTyping, onOpen }: QuickAddProps) {
   const data = useData()
-  const field = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState('')
-  const [when, setWhen] = useState<'none' | 'today' | 'tomorrow'>('none')
+  const [when, setWhen] = useState<When>('none')
+  // The days come with the first use, and then stay: a list that moves up again would cause wrong taps.
+  const [used, setUsed] = useState(false)
   const [error, setError] = useState('')
   const [added, setAdded] = useState<{ id: string; title: string; where: string }>()
   const dueDate = when === 'none' ? null : when === 'today' ? today : addDays(today, 1)
@@ -48,7 +56,6 @@ export function QuickAdd({ today, onTyping, onOpen }: QuickAddProps) {
       >
         <Plus aria-hidden className="size-6 shrink-0 text-muted" strokeWidth={2} />
         <input
-          ref={field}
           aria-label="Add a task"
           placeholder="Add a task"
           autoComplete="off"
@@ -59,7 +66,10 @@ export function QuickAdd({ today, onTyping, onOpen }: QuickAddProps) {
             setTitle(event.target.value)
             setError('')
           }}
-          onFocus={() => onTyping(true)}
+          onFocus={() => {
+            setUsed(true)
+            onTyping(true)
+          }}
           onBlur={() => onTyping(false)}
           className="min-h-13 min-w-0 flex-1 bg-transparent px-3 font-semibold caret-ink outline-none placeholder:font-medium placeholder:text-muted placeholder:opacity-100"
         />
@@ -74,20 +84,12 @@ export function QuickAdd({ today, onTyping, onOpen }: QuickAddProps) {
           </button>
         )}
       </form>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: this only leaves the cursor where it is */}
-      <div onMouseDown={keepKeyboard} className="pt-2">
-        <Chips
-          label="Due"
-          hideLabel
-          options={[
-            { value: 'none', label: 'No date' },
-            { value: 'today', label: 'Today' },
-            { value: 'tomorrow', label: 'Tomorrow' },
-          ]}
-          value={when}
-          onChange={setWhen}
-        />
-      </div>
+      {used && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: this only leaves the cursor where it is
+        <div onMouseDown={keepKeyboard} className="animate-fade-in pt-2">
+          <Chips label="Due" hideLabel options={DAYS} value={when} onChange={setWhen} />
+        </div>
+      )}
       {error && (
         <div className="pt-3">
           <FieldError>{error}</FieldError>

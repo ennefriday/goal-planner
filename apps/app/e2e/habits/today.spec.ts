@@ -212,7 +212,7 @@ test('says so when habits can’t be read, and tries again', async ({ page, open
     })
   })
   await page.getByRole('button', { name: 'Day before' }).click()
-  await expect(page.getByRole('alert')).toContainText('Your habits couldn’t open')
+  await expect(page.getByRole('alert')).toContainText('Your day couldn’t open')
   await page.evaluate(() => dispatchEvent(new Event('mend')))
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(onToday(page, 'Read')).toBeVisible()
