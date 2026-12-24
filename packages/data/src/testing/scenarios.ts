@@ -325,7 +325,7 @@ export function syncScenarios(getServer: () => TestServer) {
       'journal_entry_tags',
     ] as const
     for (const table of filled) expect(await laptop.rows(table), table).not.toEqual([])
-    expect((await laptop.data.badges.list()).map((badge) => badge.badgeKey).sort()).toEqual([
+    expect((await laptop.data.badges.list()).map((badge) => badge.key).sort()).toEqual([
       'first_goal',
       'first_goal_completed',
       'first_habit',

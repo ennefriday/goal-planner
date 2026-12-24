@@ -7,10 +7,12 @@ import {
   cx,
   EmptyState,
   ErrorState,
+  Glide,
   IconButton,
   Loading,
   SegmentedControl,
   Skeleton,
+  Streak,
 } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowDownUp, ArrowUp, Check, Plus } from 'lucide-react'
@@ -144,34 +146,37 @@ function Lines({ habits, today, weekStart, ordering }: LinesProps) {
     data.habits.setOrder(next).catch(showProblem)
   }
   return (
-    <ul aria-label="Your habits">
-      {habits.map((item, index) => (
-        <li
-          key={item.habit.id}
-          className="flex flex-wrap items-center border-line not-first:border-t"
-        >
-          <div className="@container min-w-0 flex-1 basis-40">
-            <HabitLine item={item} today={today} weekStart={weekStart} brief={ordering} />
-          </div>
-          {ordering && (
-            <div className="-mr-2.5 ml-auto flex">
-              <IconButton
-                icon={ArrowUp}
-                label={`Move ${item.habit.name} up`}
-                disabled={index === 0}
-                onClick={() => move(index, -1)}
-              />
-              <IconButton
-                icon={ArrowDown}
-                label={`Move ${item.habit.name} down`}
-                disabled={index === habits.length - 1}
-                onClick={() => move(index, 1)}
-              />
+    <Glide by={String(ids)}>
+      <ul aria-label="Your habits">
+        {habits.map((item, index) => (
+          <li
+            key={item.habit.id}
+            data-glide={item.habit.id}
+            className="flex flex-wrap items-center border-line not-first:border-t"
+          >
+            <div className="@container min-w-0 flex-1 basis-40">
+              <HabitLine item={item} today={today} weekStart={weekStart} brief={ordering} />
             </div>
-          )}
-        </li>
-      ))}
-    </ul>
+            {ordering && (
+              <div className="-mr-2.5 ml-auto flex">
+                <IconButton
+                  icon={ArrowUp}
+                  label={`Move ${item.habit.name} up`}
+                  disabled={index === 0}
+                  onClick={() => move(index, -1)}
+                />
+                <IconButton
+                  icon={ArrowDown}
+                  label={`Move ${item.habit.name} down`}
+                  disabled={index === habits.length - 1}
+                  onClick={() => move(index, 1)}
+                />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Glide>
   )
 }
 
@@ -209,7 +214,7 @@ export function HabitLine({ item, today, weekStart, brief }: LineProps) {
       )}
       {!brief && item.streak && item.streak.current > 0 && (
         <span className="@min-[20rem]:text-right self-center font-semibold text-label [grid-area:streak]">
-          {streakWords(item.streak)}
+          <Streak count={item.streak.current}>{streakWords(item.streak)}</Streak>
         </span>
       )}
     </Link>

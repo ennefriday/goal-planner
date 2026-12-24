@@ -1,5 +1,6 @@
 import type { Area } from '../areas'
 import { cx } from './cx'
+import { Roll } from './roll'
 
 type ProgressBarProps = {
   /** What is being measured. Read aloud, not shown. */
@@ -46,7 +47,7 @@ export function ProgressBar({ label, value, area, text }: ProgressBarProps) {
         />
       </div>
       <span aria-hidden className="min-w-[4ch] text-right font-bold text-label">
-        {words}
+        <Roll>{words}</Roll>
       </span>
     </div>
   )

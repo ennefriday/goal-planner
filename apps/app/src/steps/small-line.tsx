@@ -1,4 +1,4 @@
-import { cx } from '@goalwren/ui/components'
+import { cx, Roll } from '@goalwren/ui/components'
 import { ClockAlert } from 'lucide-react'
 import type { Line } from './words'
 
@@ -19,7 +19,7 @@ export function SmallLine({ line, strong }: { line: Line; strong?: boolean }) {
         </span>
       )}
       {overdue && text && ' · '}
-      {text}
+      {text && <Roll>{text}</Roll>}
     </span>
   )
 }

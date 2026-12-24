@@ -1,6 +1,6 @@
 import type { RoutineDetails } from '@goalwren/data'
 import type { WeekStart } from '@goalwren/domain'
-import { AreaIcon, cx, iconButtonClass } from '@goalwren/ui/components'
+import { AreaIcon, cx, iconButtonClass, Roll } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { Check, Ellipsis } from 'lucide-react'
 import { FillBar } from '../goals/fill-bar'
@@ -35,7 +35,7 @@ export function RoutineCard({ item, weekStart, onMenu }: RoutineCardProps) {
         <span className="flex flex-col gap-2 font-semibold text-label">
           <span className="flex items-center gap-1.5">
             {complete && <Check aria-hidden className="size-5 shrink-0" strokeWidth={2.8} />}
-            {started ? progressWords(item) : stepsWords(allSteps.length)}
+            <Roll>{started ? progressWords(item) : stepsWords(allSteps.length)}</Roll>
             {complete && <span className="sr-only">Done</span>}
           </span>
           {started && !complete && <FillBar value={(answered / steps.length) * 100} />}

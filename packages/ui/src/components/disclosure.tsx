@@ -49,7 +49,7 @@ export function Disclosure({ label, value, open, onToggle, children }: Disclosur
           strokeWidth={2}
         />
       </button>
-      <div id={id} hidden={!open} className="pt-1 pb-5">
+      <div id={id} hidden={!open} className="animate-unfold pt-1 pb-5">
         {children}
       </div>
     </div>

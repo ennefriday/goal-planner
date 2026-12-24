@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { AREAS } from './areas'
+import { EASE, TIMES } from './components/motion'
 
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
 const design = readFileSync(new URL('../../../DESIGN.md', import.meta.url), 'utf8')
@@ -53,6 +54,13 @@ describe('tokens match DESIGN.md', () => {
       'area-tint': spec[`area-${area}-tint-dark`],
     })
   })
+})
+
+it('movement by script takes as long as movement by style', () => {
+  for (const [name, time] of Object.entries(TIMES))
+    expect(css).toContain(`--time-${name}: ${time}ms;`)
+  for (const [name, curve] of Object.entries(EASE))
+    expect(css).toContain(`--ease-${name}: ${curve};`)
 })
 
 describe('control outlines can be seen (3:1 or better)', () => {

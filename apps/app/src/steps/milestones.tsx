@@ -63,7 +63,7 @@ function Stop({ node, order }: { node: MilestoneNode; order: Order }) {
   const count = taskCount(tasks)
   const { done, tick } = useTick(milestone, count.total - count.done)
   return (
-    <li className="@container relative">
+    <li data-glide={id} className="@container relative">
       {!order.isLast && (
         <span
           aria-hidden
