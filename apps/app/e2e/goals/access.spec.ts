@@ -125,6 +125,9 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.getByRole('dialog')).toHaveCount(1)
       expect(await problems(page), name).toEqual([])
     }
+    // Tall enough for all of it, because what is half scrolled away can't be measured.
+    const { width } = page.viewportSize() ?? { width: 390 }
+    await page.setViewportSize({ width, height: 2400 })
     await openEverything(page)
     expect(await problems(page)).toEqual([])
   })
