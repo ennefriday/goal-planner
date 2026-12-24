@@ -140,9 +140,9 @@ on the two have nothing to do with each other.
 
 - Row Level Security is on for every table. A user can read only rows with their own `user_id`.
 - People who are not signed in can reach nothing.
-- The app uses only the public key. The secret service key exists only in the Worker.
-- The Worker can read, but not write. A direct write would have no `rev`, and devices would miss it. When it
-  needs to add something, such as a notification, it gets a database function for that.
+- The app uses only the public key, and so does the Worker. The secret service key is in neither.
+- The Worker can't read or write any table. It has a secret of its own that opens `take_pushes` and `report_pushes`, and
+  the database keeps only that secret's hash. No synced table is touched, so no device can miss a change.
 - The app may read its rows directly, but can write only through `apply_changes`. This way every change gets
   a `rev`, and no device can miss it.
 - `field_times`, `rev`, `purged_at` and `user_id` are set inside database functions. The app sends an edit time,
@@ -158,6 +158,17 @@ on the two have nothing to do with each other.
 `applied_changes` keeps the id of every handled change for 200 days, a little longer than a device may stay
 away. That is how a repeat is recognised when the first answer was lost.
 
+Three tables there are for push (`NOTIFICATIONS.md`). They are not synced, and the API can't read them, not even for their
+owner. Deleting the account empties them.
+
+| Table | Holds |
+|---|---|
+| `push_devices` | One row per device: platform, token, the list of what to send, what was done elsewhere, and the next moment |
+| `push_use` | How often an account saved in the last hour, to stop floods |
+| `push_secret` | The hash of the Worker's secret. One row |
+
+The synced table `devices` has a `push_token` too. Push doesn't use it.
+
 ## Database functions
 
 | Function | Job |
@@ -166,6 +177,12 @@ away. That is how a repeat is recognised when the first answer was lost.
 | `pull_changes(since, limit)` | Returns the user's rows changed after a number |
 | `purge_trash()` | Daily: applies the 30-day rules in `DOMAIN-RULES.md` |
 | `delete_account()` | Removes everything for the signed-in user |
+| `save_push_plan(device, platform, token, items)` | Keeps what this device wants sent, and when |
+| `drop_push_plan(device)` | Forgets this device, when signing out |
+| `tell_devices(device, done)` | Tells the user's other phones what was done here |
+| `take_pushes(secret, max_pushes, platforms)` | For the Worker: what is due now |
+| `report_pushes(secret, results)` | For the Worker: what was sent, and which tokens are no longer good |
+| `private.new_push_secret()` | For the owner in the SQL editor: makes the Worker's secret and shows it once |
 
 The profile and the ten life areas are made on the user's first sync. The exact format of each function is
 in `supabase/README.md`.

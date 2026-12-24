@@ -48,8 +48,8 @@ function outcomeOf(status: number, error: FirebaseError): { outcome: Outcome; co
   if (status === 400) {
     const isToken =
       details.some(({ fieldViolations }) =>
-        fieldViolations?.some(({ field }) => field === 'message.token'),
-      ) || /registration token/i.test(String(error.message))
+        fieldViolations?.some(({ field }) => field === 'message.token' || field === 'message.fid'),
+      ) || /registration token|installation id/i.test(String(error.message))
     return { outcome: isToken ? 'gone' : 'hopeless', code: isToken ? 'INVALID_TOKEN' : code }
   }
   if (status === 401 || status === 403) return { outcome: 'refused', code }

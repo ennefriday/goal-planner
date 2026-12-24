@@ -32,6 +32,12 @@ it('one without buttons leaves them out', () => {
   expect(data).not.toHaveProperty('buttons')
 })
 
+it('an installation id is said to be one', () => {
+  const fid = 'dQw4w9WgXcQ_dQw4w9WgXc'
+  expect(clearMessage({ user: 'user-id', token: fid }, [])).toMatchObject({ fid })
+  expect(clearMessage({ user: 'user-id', token: fid }, [])).not.toHaveProperty('token')
+})
+
 it('taking away is in no hurry', () => {
   expect(clearMessage(device, [slot(1), { type: 'task', id: 'x' }])).toEqual({
     token: 'token',
