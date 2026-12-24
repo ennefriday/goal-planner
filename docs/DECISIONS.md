@@ -136,6 +136,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 128 | The weekly review shows from 17:00 on the last day of the week until two days later. On Today it goes once it is finished or put away, and on Progress it stays. | Late ticks count for as long | Our call |
 | 129 | With 3 or fewer things done and nothing completed, the review names them and counts nothing. | A quiet week should not feel like a bad mark | Our call |
 | 130 | The best habit of a week was done at least twice and at least half as often as planned. | Less is not worth naming | Our call |
+| 131 | Phase 7 has two parts: everything on the phone first, then push. | The phone can do most of it offline, without a server | Approved with the plan |
+| 132 | Push is built right after part 1, before the iPhone version. | The user wants it now | Asked |
+| 133 | Quiet hours are off at first. When on, nothing comes in them, also not at times the user set. It is gathered into one at the end. | Quiet means quiet | Asked |
+| 134 | Things that fall on the same minute come as one notification. | Fewer, not more | Approved with the plan |
+| 135 | The in-app list is worked out from what is stored. Only when it was last opened is saved. | Nothing is kept twice | Approved with the plan |
 
 ## To recheck before release
 

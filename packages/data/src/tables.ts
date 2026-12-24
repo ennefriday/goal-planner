@@ -2,7 +2,7 @@
  * Every synced table. Names are the server's, so a row can be followed from the screen to the database.
  * Column names are camelCase here and snake_case on the wire (see wire.ts).
  */
-import type { Day, Schedule, Weekday, WeekStart } from '@goalwren/domain'
+import type { Day, Schedule, TaskRemind, Weekday, WeekStart } from '@goalwren/domain'
 
 /** On every row. `updatedAt` is the time of its latest edit. `rev` is 0 until the server has numbered it. */
 interface Base {
@@ -46,6 +46,7 @@ const blanks = {
     timeZone: no<string>(),
     onboardingStep: no<string>(),
     onboardingDoneAt: no<string>(),
+    newsSeenAt: no<string>(),
   },
   notification_settings: {
     type: '',
@@ -113,6 +114,7 @@ const blanks = {
     dueDate: no<Day>(),
     dueTime: no<string>(),
     durationMin: no<number>(),
+    remind: no<TaskRemind>(),
     reminderAt: no<string>(),
     completedAt: no<string>(),
     completedDay: no<Day>(),

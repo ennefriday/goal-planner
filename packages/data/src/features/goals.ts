@@ -371,6 +371,8 @@ async function duplicate(writer: Writer, id: string): Promise<string> {
       ...pick(task, 'title', 'notes', 'categoryId', 'sort', 'priority', 'durationMin'),
       dueDate,
       dueTime: dueDate && task.dueTime,
+      // A moment that was chosen belongs to the first time around.
+      remind: task.remind === 'chosen' ? null : task.remind,
       ...parentOf(task, ['milestoneId', 'planId']),
     })
     copies.set(task.id, copy)

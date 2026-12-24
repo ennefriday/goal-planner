@@ -104,7 +104,7 @@ Checked in the source of `@capacitor/local-notifications` 9.0.1 and of Android 1
 
 ## Phase 7 plan
 
-Waiting for the user's approval.
+Approved by the user on 2026-12-24, with push built right after part 1.
 
 **Part 1 runs on the phone itself**, like the habit reminders: offline, on time, and without an account anywhere.
 **Part 2 is push**, which needs a server. It is for what a phone can't do alone, above all reminders on iPhones.
