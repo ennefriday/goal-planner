@@ -59,8 +59,9 @@ test('a PIN hides the journal everywhere until it is typed', async ({
     await nothing()
   }
   // The rest of the app works as usual, and its search knows nothing of the journal.
-  await go(page, '/search')
-  await page.getByRole('searchbox').fill('secret')
+  await go(page, '/goals')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox', { name: 'Search' }).fill('secret')
   await expect(page.getByText('Nothing found.')).toBeVisible()
 
   // A title in the list of refused changes would give it away too.
