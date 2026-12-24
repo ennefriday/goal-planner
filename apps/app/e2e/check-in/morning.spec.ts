@@ -56,6 +56,9 @@ test('chosen tasks get a star and come first, and it can be changed all day', as
   // Ticking one keeps its place, its star and the line.
   await starred(page).first().click()
   await expect(starred(page).first()).toHaveAttribute('aria-pressed', 'true')
+  await expect
+    .poll(() => savedTasks(server, me), { timeout: 15_000 })
+    .toContain('Read the contract done')
   await timeIs(page, '14:00')
   await restart(page)
   await expect(starred(page)).toHaveText([/^Read the contract/, /^Late one/])
@@ -153,6 +156,24 @@ test('a long list can be searched', async ({ page, openTasks }) => {
   await expect(starred(page)).toHaveText([/^Café bill/])
 })
 
+test('a very long list comes in parts, and a search finds the rest', async ({
+  page,
+  openTasks,
+}) => {
+  await openTasks(
+    page,
+    Array.from({ length: 40 }, (_, n) => ({ title: `Task ${n}`, sort: n })),
+    '/',
+  )
+  const sheet = await choose(page)
+  await expect(sheet.getByRole('checkbox')).toHaveCount(30)
+  await sheet.getByRole('searchbox').fill('39')
+  await expect(sheet.getByRole('checkbox')).toHaveCount(1)
+  await sheet.getByRole('searchbox').fill('')
+  await sheet.getByRole('button', { name: 'Show 10 more' }).click()
+  await expect(sheet.getByRole('checkbox')).toHaveCount(40)
+})
+
 test('yesterday’s line comes back, and only today asks', async ({
   page,
   openTasks,
@@ -162,9 +183,11 @@ test('yesterday’s line comes back, and only today asks', async ({
   plantCheckIn({ server, me }, { day: 1, mood: 2, improve: 'Start with the hard thing' })
   await openTasks(page, TASKS, '/')
   await expect(ask(page)).toContainText('From yesterday: “Start with the hard thing”')
-  await expect(await choose(page)).toContainText('“Start with the hard thing”')
+  const sheet = await choose(page)
+  await expect(sheet).toContainText('“Start with the hard thing”')
   await page.keyboard.press('Escape')
-  await page.goto(`/?day=${daysAgo(1)}`)
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Day before' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Yesterday' })).toBeVisible()
   await expect(checkIn(page)).toHaveCount(0)
 })

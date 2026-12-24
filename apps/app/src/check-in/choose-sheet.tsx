@@ -13,6 +13,8 @@ import { useChoice } from './use-choice'
 
 /** With more tasks than this, the list can be searched. */
 const FEW = 8
+/** As many as open without a wait on a slow phone. */
+const PART = 30
 
 type ChooseSheetProps = {
   open: boolean
@@ -38,12 +40,14 @@ export function ChooseSheet({ open, onClose, onFirst, plan, improve }: ChooseShe
   const [error, setError] = useState('')
   const [full, setFull] = useState(false)
   const [search, setSearch] = useState('')
+  const [whole, setWhole] = useState(false)
   const [tries, setTries] = useState(0)
   const { value, error: broken } = useLive((all) => all.tasks.groups(before), [before, tries])
   const groups = useKept(value)
 
   const all = tasksToChoose(groups ?? [], first)
-  const shown = search.trim() ? all.filter(({ task }) => hasWords(task.title, search)) : all
+  const found = search.trim() ? all.filter(({ task }) => hasWords(task.title, search)) : all
+  const shown = whole ? found : found.slice(0, PART)
 
   const choose = (id: string) => {
     const done = toggle(id)
@@ -153,6 +157,11 @@ export function ChooseSheet({ open, onClose, onFirst, plan, improve }: ChooseShe
                 Nothing by that name.
               </p>
             )
+          )}
+          {found.length > shown.length && (
+            <Button variant="quiet" onClick={() => setWhole(true)}>
+              Show {found.length - shown.length} more
+            </Button>
           )}
         </div>
       )}
