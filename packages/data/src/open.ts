@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie'
 import { createDatabase, NEW_STATE } from './db'
 import { activity } from './features/activity'
 import { badges } from './features/badges'
+import { calendar } from './features/calendar'
 import { categories } from './features/categories'
 import { checkIns } from './features/check-ins'
 import { exporter } from './features/export'
@@ -78,6 +79,7 @@ export function dataOf(store: Store) {
     day: (day: Day, keep?: Iterable<string>) => dayPlan(store, day, keep),
     /** Everything `planReminders` needs. */
     reminders: () => reminderFacts(store),
+    calendar: calendar(store),
     goals: goals(store),
     plans: plans(store),
     milestones: milestones(store),
