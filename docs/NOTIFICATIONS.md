@@ -12,7 +12,7 @@ time, and without an account anywhere. Push, for iPhones and what a phone can't 
 | Follow-up of those two | 15 and 45 minutes after the set time, while still open | As the first one |
 | Open habits | Once a day, 20:00: the habits without a time that are still open | Snooze 10 min |
 | Task | At its due time, or when "Remind me" on it says: 10 minutes, 1 hour or 1 day before, or a chosen moment | Done, Snooze 10 min |
-| Morning | 8:00: the tasks due that day without a time, and how many are late | Snooze 10 min |
+| Morning | 8:00: the tasks due that day without a time, and then also how many are late | Snooze 10 min |
 | Deadlines | With the morning one: a goal 7 days and 1 day before and on the day, a milestone 1 day before and on the day | Snooze 10 min |
 | Evening check-in | 20:00, unless that day has one | Snooze 10 min |
 | Weekly review | 18:00 on the last day of the week, if there is something to look back on and it wasn't looked at yet | Snooze 10 min |
@@ -26,6 +26,7 @@ time, and without an account anywhere. Push, for iPhones and what a phone can't 
 - The number of follow-ups (0, 1 or 2, default 2) has one general setting. A habit time can have its own.
 - A task has no follow-ups. It stays on Today as overdue. Whether its goal is on hold makes no difference, as on Today.
 - With nothing to say in the morning, or with Morning off, deadlines come alone at the same time.
+- Late tasks alone bring no morning one. It would say the same every day, and Today shows them.
 - "Late" on a day ahead is what will be late then if nothing changes. The plan is made again when something does.
 - Never sent: "your streak is in danger", "we miss you", or anything else that makes someone feel guilty. Never in a
   notification: what the user wrote in the journal or a check-in.
@@ -84,7 +85,6 @@ Names in *italics* are the user's own. Up to three are named, then "and 2 more".
 | Task without a date | *Call Ada* | You set this reminder. |
 | Morning, one task | *Buy milk* | Due today. And 1 from an earlier day. |
 | Morning, several | 2 tasks due today | *Buy milk* and *Post the letter*. And 2 from earlier days. |
-| Morning, only late ones | 4 tasks still open | From earlier days. Do them, move them or let them go. |
 | One deadline | *Run 10 km* | Your goal is due in 7 days. (Or: Your milestone is due tomorrow.) |
 | Several deadlines | 3 dates coming up | *Paint* and *Exam* today, *Run 10 km* in 7 days. |
 | Evening | How was today? | One tap on a face is enough. |
@@ -93,7 +93,7 @@ Names in *italics* are the user's own. Up to three are named, then "and 2 more".
 | The last one | Reminders are paused | Until you open Goalwren. |
 
 When several come as one, the first keeps its title and text, in the order open habits, morning, deadlines, evening, review.
-The others follow as sentences: "Due today: *Buy milk*.", "4 tasks still open from earlier days.", "Goal dates: *Exam*
+The others follow as sentences: "Due today: *Buy milk*.", "Goal dates: *Exam*
 tomorrow.", "How was today?", "Your week is ready to look back on."
 
 ## Routines and the habits in them

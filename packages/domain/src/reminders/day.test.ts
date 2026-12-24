@@ -19,9 +19,8 @@ describe('the morning one', () => {
     const tasks = [task('Milk'), task('Bread'), task('Call', TODAY, '15:00')]
     const planned = of({ tasks, lateTasks: 2, settings: MORNING })
     expect(planned[0]).toBe('12-23T07:00 morning Milk+Bread 2 late')
-    // If nothing changes, all three of today are late tomorrow.
-    expect(planned[1]).toBe('12-24T07:00 morning 5 late')
-    expect(planned).toHaveLength(7)
+    // What is late doesn't bring it back every day.
+    expect(planned).toHaveLength(1)
   })
 
   it('knows what will be late on each day ahead', () => {
@@ -30,25 +29,24 @@ describe('the morning one', () => {
       task('Milk', '2026-12-25'),
       task('Bread', '2026-12-26'),
     ]
-    expect(of({ tasks, settings: MORNING }).slice(0, 5)).toEqual([
-      '12-23T07:00 morning 1 late',
-      '12-24T07:00 morning 1 late',
+    expect(of({ tasks, settings: MORNING })).toEqual([
       '12-25T07:00 morning Milk 1 late',
       '12-26T07:00 morning Bread 2 late',
-      '12-27T07:00 morning 3 late',
     ])
   })
 
   it('says nothing when there is nothing to say', () => {
     expect(of({ settings: MORNING })).toEqual([])
-    expect(of({ tasks: [task('Call', TODAY, '15:00')], settings: MORNING })[0]).toContain('12-24')
+    expect(of({ tasks: [task('Call', TODAY, '15:00')], settings: MORNING })).toEqual([])
+    expect(of({ lateTasks: 4, settings: MORNING })).toEqual([])
   })
 
   it('follows the clock, and the day when it ends after midnight', () => {
     const settings = only(['morning'], { morning: { time: '06:30' } })
     const night = { now: at('2026-12-24T00:30:00Z') } // 01:30 on the 24th
-    const planned = of({ tasks: [task('Milk')], settings, dayEndsAt: 180 }, night)
-    expect(planned[0]).toBe('12-24T05:30 morning 1 late')
+    const tasks = [task('Milk'), task('Bread', '2026-12-24')]
+    const planned = of({ tasks, settings, dayEndsAt: 180 }, night)
+    expect(planned[0]).toBe('12-24T05:30 morning Bread 1 late')
   })
 
   it('goes from the screen when its day is over, or when all of it is done', () => {

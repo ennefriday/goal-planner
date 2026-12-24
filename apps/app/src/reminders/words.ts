@@ -67,13 +67,7 @@ function oneThing(part: ReminderPart, come: Come, locale?: string): Words {
       const others =
         late > 0 && `And ${late} from ${late === 1 ? 'an earlier day' : 'earlier days'}`
       if (count === 1) return { title: name, body: text('Due today', others) }
-      if (count > 1) return { title: `${count} tasks due today`, body: text(list(names), others) }
-      return late === 1
-        ? { title: '1 task still open', body: 'From an earlier day. Do it, move it or let it go.' }
-        : {
-            title: `${late} tasks still open`,
-            body: 'From earlier days. Do them, move them or let them go.',
-          }
+      return { title: `${count} tasks due today`, body: text(list(names), others) }
     }
     case 'goal':
     case 'milestone':
@@ -134,7 +128,6 @@ function says(own: ReminderPart[]): string {
 
 function morningWords({ names, late = 0 }: ReminderPart): string {
   const from = late === 1 ? 'an earlier day' : 'earlier days'
-  if (names.length === 0) return `${late} ${late === 1 ? 'task' : 'tasks'} still open from ${from}`
   return text(`Due today: ${list(names)}`, late > 0 && `And ${late} from ${from}`)
 }
 

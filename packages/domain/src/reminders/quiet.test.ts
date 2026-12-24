@@ -136,7 +136,7 @@ describe('quiet hours', () => {
     expect(of({ settings, tasks, deadlines }).slice(0, 3)).toEqual([
       '12-23T06:00 morning Milk',
       '12-24T06:00 morning Bread 1 late, goal Run in 1',
-      '12-25T06:00 morning 2 late, goal Run in 0',
+      '12-25T06:00 goal Run in 0',
     ])
   })
 
