@@ -28,7 +28,7 @@ export function MoodPicker({ label, value, onChange, ref }: MoodPickerProps) {
         {MOODS.map((word, index) => (
           <label
             key={word}
-            className="choice pressable focus-ring-within flex min-h-17 flex-col items-center justify-center gap-1 rounded-md bg-bg px-0.5 py-2 text-center font-semibold text-label has-checked:bg-primary has-checked:text-on-primary"
+            className="group choice pressable focus-ring-within flex min-h-17 flex-col items-center justify-center gap-1 rounded-md bg-bg px-0.5 py-2 text-center font-semibold text-label has-checked:bg-primary has-checked:text-on-primary"
           >
             <input
               type="radio"
@@ -38,7 +38,10 @@ export function MoodPicker({ label, value, onChange, ref }: MoodPickerProps) {
               onChange={() => onChange(index + 1)}
               className="absolute inset-0 z-1 size-full cursor-pointer appearance-none outline-none"
             />
-            <MoodFace mood={index + 1} className="size-7" />
+            <MoodFace
+              mood={index + 1}
+              className="size-7 transition-[scale] duration-(--time-pop) ease-pop group-has-checked:scale-118"
+            />
             <span className="first-letter:uppercase">{word}</span>
           </label>
         ))}

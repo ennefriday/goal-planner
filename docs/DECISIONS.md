@@ -100,6 +100,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 92 | With a lock set, the Journal tab is kept out of Android's recent apps, and so out of screenshots. | Android can't do the first without the second | Our call |
 | 93 | Links in journal text are plain text. | Nothing in an entry can be opened by accident | Our call |
 | 94 | Android's back button goes one step back, and leaves the app when there is nothing left. | People expect it | Our call |
+| 95 | Today's icon is a calendar with a check, not a sun. | The sun looked like a theme switch | Your call |
+| 96 | Menu icons each do one small thing of their own when tapped, and every control gives a little when pressed. | Lively without getting in the way. Off with reduced motion | You asked for micro-interactions |
+| 97 | The screen for the sign-up code has "No code? Reset password". | An email that already has an account gets no code, and the user got stuck there | Our call |
 
 ## To recheck before release
 

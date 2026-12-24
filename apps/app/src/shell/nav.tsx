@@ -1,6 +1,7 @@
 import { cx, Sheet } from '@goalwren/ui/components'
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
+  CalendarCheck,
   ChartColumn,
   Ellipsis,
   Flag,
@@ -9,9 +10,9 @@ import {
   NotebookPen,
   Repeat,
   Settings,
-  Sun,
 } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
+import './nav-icon.css'
 
 type Place = {
   to: '/' | '/goals' | '/habits' | '/routines' | '/journal' | '/progress' | '/settings'
@@ -21,7 +22,7 @@ type Place = {
   inMore?: boolean
 }
 const PLACES: Place[] = [
-  { to: '/', label: 'Today', Icon: Sun },
+  { to: '/', label: 'Today', Icon: CalendarCheck },
   { to: '/goals', label: 'Goals', Icon: Flag },
   { to: '/habits', label: 'Habits', Icon: Repeat },
   { to: '/routines', label: 'Routines', Icon: ListChecks, inMore: true },
@@ -51,26 +52,35 @@ export function Nav() {
       >
         <p className="hidden px-3 pt-2 pb-6 font-extrabold text-title desk:block">Goalwren</p>
         {PLACES.map(({ to, label, Icon, inMore }) => (
-          <Link
-            key={to}
-            to={to}
-            activeOptions={activeOptions(to)}
-            className={cx(TAB, inMore && 'max-desk:hidden', to === '/settings' && 'mt-auto')}
-          >
-            <Icon aria-hidden size={22} strokeWidth={2} />
-            {label}
-          </Link>
+          <Lively key={to} label={label} Icon={Icon}>
+            {(content, play) => (
+              <Link
+                to={to}
+                activeOptions={activeOptions(to)}
+                onClick={play}
+                className={cx(TAB, inMore && 'max-desk:hidden', to === '/settings' && 'mt-auto')}
+              >
+                {content}
+              </Link>
+            )}
+          </Lively>
         ))}
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-current={isInMore || undefined}
-          onClick={() => setOpen(true)}
-          className={cx(TAB, 'desk:hidden')}
-        >
-          <Ellipsis aria-hidden size={22} strokeWidth={2} />
-          More
-        </button>
+        <Lively label="More" Icon={Ellipsis}>
+          {(content, play) => (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-current={isInMore || undefined}
+              onClick={() => {
+                play()
+                setOpen(true)
+              }}
+              className={cx(TAB, 'desk:hidden')}
+            >
+              {content}
+            </button>
+          )}
+        </Lively>
       </nav>
       <Sheet open={open} onClose={() => setOpen(false)} title="More">
         <ul className="-mx-2">
@@ -90,5 +100,30 @@ export function Nav() {
         </ul>
       </Sheet>
     </>
+  )
+}
+
+type LivelyProps = {
+  label: string
+  Icon: LucideIcon
+  children: (content: ReactNode, play: () => void) => ReactNode
+}
+
+/** An icon with its name. The icon moves once each time `play` is called (see nav-icon.css). */
+function Lively({ label, Icon, children }: LivelyProps) {
+  const [plays, setPlays] = useState(0)
+  return children(
+    <>
+      {/* A new key starts the movement again, also when the last one hasn't finished. */}
+      <span
+        key={plays}
+        className="nav-icon"
+        data-play={plays > 0 ? label.toLowerCase() : undefined}
+      >
+        <Icon aria-hidden size={22} strokeWidth={2} />
+      </span>
+      {label}
+    </>,
+    () => setPlays(plays + 1),
   )
 }

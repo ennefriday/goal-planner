@@ -71,6 +71,7 @@ export function SignIn({ problem = null, again }: SignInProps) {
           onSent={() => go({ ...step, sentAt: Date.now() })}
           onDone={done}
           onSignIn={() => go({ at: 'email', creating: false })}
+          onReset={() => go({ at: 'reset' })}
           onOtherEmail={() => {
             setEmail('')
             go({ at: 'email', creating: true })

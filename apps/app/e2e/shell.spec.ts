@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { expect, goTo, test } from './signed-in'
 
 const PLACES = ['Today', 'Goals', 'Habits', 'Routines', 'Journal', 'Progress', 'Settings']
@@ -100,4 +101,44 @@ test('nothing is wider than a small phone', async ({ page, isMobile }) => {
 test('the component gallery is not in the built app', async ({ page }) => {
   await page.goto('/dev/components')
   await expect(page.getByRole('heading', { level: 1, name: 'Not found' })).toBeVisible()
+})
+
+const moving = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .map((each) => (each as CSSAnimation).animationName)
+      .filter((name) => name?.startsWith('nav-')),
+  )
+
+test('an icon in the menu moves when it is tapped, and stays still with reduced motion', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const goals = page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Goals', exact: true })
+  await goals.click()
+  expect(await moving(page)).toEqual(['nav-wave'])
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await goals.click()
+  expect(await moving(page)).toEqual([])
+})
+
+test('a control gives a little while it is pressed, and is back after', async ({ page }) => {
+  await page.goto('/goals')
+  const add = page.getByRole('main').getByRole('button', { name: 'Add a goal' }).last()
+  const given = () =>
+    add.evaluate((element) => {
+      const { scale, translate } = getComputedStyle(element)
+      return [scale, translate].some((value) => value !== 'none')
+    })
+  await add.hover()
+  expect(await given()).toBe(false)
+  await page.mouse.down()
+  await expect.poll(given).toBe(true)
+  // Letting go elsewhere, so that nothing opens over it.
+  await page.mouse.move(0, 0)
+  await page.mouse.up()
+  await expect.poll(given).toBe(false)
 })
