@@ -218,6 +218,7 @@ export const scheduleChange = z.object({
   targetAmount: z.optional(target),
 })
 export const habitOrder = z.array(id)
+export const goalOrder = z.array(id)
 export const loggedAmount = amount.check(z.minimum(0, 'Enter 0 or more'))
 
 export const routinePatch = some({

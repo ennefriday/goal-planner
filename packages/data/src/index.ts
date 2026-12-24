@@ -1,5 +1,7 @@
+export type { ActivityLine } from './features/activity'
 export type { BadgeKey } from './features/badges'
-export type { GoalSummary, TimelineDay } from './features/goals'
+export { arrangeGoals, type GoalChoice, type GoalFilter, type GoalSort } from './features/goal-list'
+export type { GoalDetails, GoalSummary, TimelineDay } from './features/goals'
 export type { HabitDetails, HabitSummary, HabitTime } from './features/habits'
 export type { EntryWithTags } from './features/journal'
 export type { MilestoneSummary } from './features/milestones'
