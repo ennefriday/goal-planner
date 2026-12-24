@@ -9,25 +9,19 @@ import { keepInPlace } from './lately'
 
 type Task = TaskSummary['task']
 
-type TickOptions = {
-  /** The day a tick counts for, on the screen of an earlier day. */
-  day?: Day
-  /** Says that it is done, with a way back. For lists that finished tasks leave. */
-  tell?: boolean
-}
-
 /**
  * Ticks tasks, and shows each tap before it is saved. `stored` is what storage says now. A task stays in its
- * place in every list for a moment.
+ * place in every list for a moment. `day` is the day a tick counts for, on the screen of an earlier day.
  */
-export function useTaskTicks(stored: unknown, { day, tell = false }: TickOptions = {}) {
+export function useTaskTicks(stored: unknown, day?: Day) {
   const data = useData()
   const { wishes, ask } = useWishes<boolean>(stored)
 
   const isDone = (task: Task) => wishes[task.id]?.value ?? task.status === 'done'
 
+  /** With `tell` it says what happened, with a way back. For lists that the task is about to leave. */
   const setDone = useCallback(
-    (task: Task, done: boolean) => {
+    (task: Task, done: boolean, tell = false) => {
       const { id } = task
       keepInPlace(id)
       if (done) tapFeedback()
@@ -40,7 +34,7 @@ export function useTaskTicks(stored: unknown, { day, tell = false }: TickOptions
         },
       })
     },
-    [data, day, tell, ask],
+    [data, day, ask],
   )
 
   return { isDone, setDone }

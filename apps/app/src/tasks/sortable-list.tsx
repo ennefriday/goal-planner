@@ -17,20 +17,19 @@ import {
 } from '@dnd-kit/sortable'
 import { tapFeedback } from '@goalwren/platform/haptics'
 import { cx } from '@goalwren/ui/components'
-import { type HTMLAttributes, type ReactNode, useMemo, useState } from 'react'
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWishes } from '../wishes'
 
 /** What makes an element the place to drag by. */
-export type Grip = Pick<
-  ReturnType<typeof useSortable>,
-  'setActivatorNodeRef' | 'listeners' | 'isDragging'
->
+export type Grip = Pick<ReturnType<typeof useSortable>, 'setActivatorNodeRef' | 'listeners'>
 
 export type MoveBy = (id: string, by: 1 | -1) => void
 
+export type RowOf<T> = { item: T; index: number; count: number; move: MoveBy; grip: Grip }
+
 type SortableListProps<T> = {
   label: string
-  items: T[]
+  items: readonly T[]
   idOf: (item: T) => string
   nameOf: (item: T) => string
   /** Saves the new order. */
@@ -40,7 +39,8 @@ type SortableListProps<T> = {
    * mouse. `grip` uses the grip that `children` places in the row.
    */
   liftBy: 'row' | 'grip'
-  children: (item: T, at: { index: number; count: number }, move: MoveBy, grip: Grip) => ReactNode
+  /** Draws one row. */
+  children: (row: RowOf<T>) => ReactNode
 }
 
 const upAndDown: Modifier = ({ transform }) => ({ ...transform, x: 0 })
@@ -61,6 +61,7 @@ export function SortableList<T>(props: SortableListProps<T>) {
   const { label, items, idOf, nameOf, onMove, liftBy, children } = props
   const { wishes, ask } = useWishes<string[]>(items)
   const [said, setSaid] = useState('')
+  const [dragging, setDragging] = useState(false)
   const rowSensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
@@ -86,8 +87,17 @@ export function SortableList<T>(props: SortableListProps<T>) {
     void ask('order', next, () => onMove(id, next))
     setSaid(`${nameOf(item)}, ${to + 1} of ${ids.length}`)
   }
-  const move: MoveBy = (id, by) => put(id, ids.indexOf(id) + by)
+  // The rows get one function that never changes, so that only rows that did change are drawn again.
+  const latest = useRef({ ids, put })
+  useEffect(() => {
+    latest.current = { ids, put }
+  })
+  const move: MoveBy = useCallback((id, by) => {
+    latest.current.put(id, latest.current.ids.indexOf(id) + by)
+  }, [])
+
   const drop = ({ active, over }: DragEndEvent) => {
+    setDragging(false)
     if (over) put(String(active.id), ids.indexOf(String(over.id)))
   }
 
@@ -97,15 +107,26 @@ export function SortableList<T>(props: SortableListProps<T>) {
       collisionDetection={closestCenter}
       modifiers={[upAndDown]}
       accessibility={SILENT}
-      onDragStart={tapFeedback}
+      onDragStart={() => {
+        setDragging(true)
+        tapFeedback()
+      }}
       onDragEnd={drop}
+      onDragCancel={() => setDragging(false)}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul aria-label={label}>
+        <ul aria-label={label} data-dragging={dragging || undefined} className="group/list">
           {shown.map((item, index) => (
-            <Item key={idOf(item)} id={idOf(item)} byRow={liftBy === 'row'}>
-              {(grip) => children(item, { index, count: ids.length }, move, grip)}
-            </Item>
+            <Item
+              key={idOf(item)}
+              id={idOf(item)}
+              item={item}
+              index={index}
+              count={ids.length}
+              move={move}
+              byRow={liftBy === 'row'}
+              draw={children as (row: RowOf<unknown>) => ReactNode}
+            />
           ))}
         </ul>
       </SortableContext>
@@ -116,29 +137,32 @@ export function SortableList<T>(props: SortableListProps<T>) {
   )
 }
 
-type ItemProps = { id: string; byRow: boolean; children: (grip: Grip) => ReactNode }
+type ItemProps = Omit<RowOf<unknown>, 'grip'> & {
+  id: string
+  byRow: boolean
+  draw: (row: RowOf<unknown>) => ReactNode
+}
 
-function Item({ id, byRow, children }: ItemProps) {
-  const { setNodeRef, transform, transition, ...grip } = useSortable({
-    id,
-    transition: { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-  })
-  const hold: HTMLAttributes<HTMLElement> = byRow ? { ...grip.listeners } : {}
+const Item = memo(function Item({ id, byRow, draw, ...row }: ItemProps) {
+  const { setNodeRef, setActivatorNodeRef, listeners, transform, transition, isDragging } =
+    useSortable({ id, transition: { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' } })
   return (
     <li
       ref={setNodeRef}
-      {...hold}
+      {...(byRow && listeners)}
       style={{
         transform: transform ? `translate3d(0, ${transform.y}px, 0)` : undefined,
         transition,
       }}
       className={cx(
         'relative border-line not-first:border-t',
-        byRow && 'select-none [-webkit-touch-callout:none]',
-        grip.isDragging && 'z-10 rounded-md border-transparent! bg-bg shadow-float',
+        // Rows out of view cost nothing. While one is dragged, all of them need their true height.
+        byRow &&
+          '-mx-2 select-none px-2 [-webkit-touch-callout:none] [contain-intrinsic-size:auto_4rem] [content-visibility:auto] group-data-dragging/list:[content-visibility:visible]',
+        isDragging && 'z-10 rounded-md border-transparent! bg-bg shadow-float',
       )}
     >
-      {children(grip)}
+      {draw({ ...row, grip: { setActivatorNodeRef, listeners } })}
     </li>
   )
-}
+})

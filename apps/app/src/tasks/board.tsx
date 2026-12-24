@@ -1,3 +1,4 @@
+import type { TaskGroups } from '@goalwren/data'
 import { useLive, useToday } from '@goalwren/data/react'
 import {
   Button,
@@ -12,13 +13,13 @@ import {
 import { ArrowDownUp, Check, Plus } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { GoalsSwitch } from '../goals/goals-switch'
-import { useKept } from '../kept'
 import { remember, remembered } from '../remember'
 import { Screen } from '../shell/screen'
 import { Finished } from './finished'
 import { Groups } from './groups'
 import { lately, stayLonger, useLatelyRound } from './lately'
 import { QuickAdd } from './quick-add'
+import { reuse } from './same'
 import { useTaskSheet } from './use-task-sheet'
 
 const MOVED_KEY = 'goalwren.tasks.moved'
@@ -29,7 +30,12 @@ export function TaskBoard() {
   const round = useLatelyRound()
   const [tries, setTries] = useState(0)
   const { value, error } = useLive((data) => data.tasks.groups(lately), [round, tries])
-  const groups = useKept(value)
+  const [groups, setGroups] = useState<TaskGroups>()
+  const [read, setRead] = useState(value)
+  if (value && value !== read) {
+    setRead(value)
+    setGroups(reuse(groups, value))
+  }
   const [ordering, setOrdering] = useState(false)
   const [typing, setTyping] = useState(false)
   // Has the user found out that a task can be dragged? Then the hint goes away for good.

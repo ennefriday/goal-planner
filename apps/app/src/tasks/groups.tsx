@@ -3,8 +3,8 @@ import { useData } from '@goalwren/data/react'
 import type { TaskGroup } from '@goalwren/domain'
 import { IconButton } from '@goalwren/ui/components'
 import { ArrowDown, ArrowUp, ClockAlert } from 'lucide-react'
-import { useCallback, useId } from 'react'
-import { SortableList } from './sortable-list'
+import { memo, useCallback, useId } from 'react'
+import { type RowOf, SortableList } from './sortable-list'
 import { TaskRow } from './task-row'
 import { GROUP_NAMES } from './words'
 
@@ -53,8 +53,34 @@ type GroupProps = Pick<GroupsProps, 'ordering' | 'onOpen'> & {
   onMove: (id: string, ids: string[]) => Promise<void>
 }
 
-function Group({ group, items, ordering, onOpen, onMove }: GroupProps) {
+const Group = memo(function Group({ group, items, ordering, onOpen, onMove }: GroupProps) {
   const heading = useId()
+  const row = useCallback(
+    ({ item, index, count, move }: RowOf<TaskSummary>) => (
+      <div className="flex items-start">
+        <div className="min-w-0 flex-1">
+          <TaskRow item={item} onOpen={onOpen} showGoal under={group} brief={ordering} />
+        </div>
+        {ordering && count > 1 && (
+          <div className="-mr-2.5 flex shrink-0 pt-1.5">
+            <IconButton
+              icon={ArrowUp}
+              label={`Move ${item.task.title} up`}
+              disabled={index === 0}
+              onClick={() => move(item.task.id, -1)}
+            />
+            <IconButton
+              icon={ArrowDown}
+              label={`Move ${item.task.title} down`}
+              disabled={index === count - 1}
+              onClick={() => move(item.task.id, 1)}
+            />
+          </div>
+        )}
+      </div>
+    ),
+    [group, ordering, onOpen],
+  )
   return (
     <section aria-labelledby={heading}>
       <h2 id={heading} className="flex items-center gap-2 pb-1 font-bold text-title">
@@ -72,30 +98,8 @@ function Group({ group, items, ordering, onOpen, onMove }: GroupProps) {
         onMove={onMove}
         liftBy="row"
       >
-        {(item, { index, count }, moveBy) => (
-          <div className="flex items-start">
-            <div className="min-w-0 flex-1">
-              <TaskRow item={item} onOpen={onOpen} showGoal under={group} />
-            </div>
-            {ordering && count > 1 && (
-              <div className="-mr-2.5 flex shrink-0 pt-1.5">
-                <IconButton
-                  icon={ArrowUp}
-                  label={`Move ${item.task.title} up`}
-                  disabled={index === 0}
-                  onClick={() => moveBy(item.task.id, -1)}
-                />
-                <IconButton
-                  icon={ArrowDown}
-                  label={`Move ${item.task.title} down`}
-                  disabled={index === count - 1}
-                  onClick={() => moveBy(item.task.id, 1)}
-                />
-              </div>
-            )}
-          </div>
-        )}
+        {row}
       </SortableList>
     </section>
   )
-}
+})
