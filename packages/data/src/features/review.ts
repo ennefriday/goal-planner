@@ -42,23 +42,28 @@ export interface WeekReview extends WeekSummary {
   next: DueItem[]
 }
 
+/**
+ * The first day on which something was done, or that has a check-in. Null when there is none, and while a new device is
+ * still downloading.
+ */
+export async function firstUse(store: Store): Promise<Day | null> {
+  const { db } = store
+  if (!(await hasAllHistory(store))) return null
+  const [log, task, checkIn] = await Promise.all([
+    db.habit_logs.orderBy('day').first(),
+    db.tasks.orderBy('completedDay').first(),
+    db.check_ins.orderBy('day').first(),
+  ])
+  const days = [log?.day, task?.completedDay, checkIn?.day].filter((day) => day != null)
+  return days.toSorted()[0] ?? null
+}
+
 export function review(store: Store) {
   const { db } = store
 
-  /** The first day on which something was done, or that has a check-in. */
-  const firstDay = async (): Promise<Day | null> => {
-    const [log, task, checkIn] = await Promise.all([
-      db.habit_logs.orderBy('day').first(),
-      db.tasks.orderBy('completedDay').first(),
-      db.check_ins.orderBy('day').first(),
-    ])
-    const days = [log?.day, task?.completedDay, checkIn?.day].filter((day) => day != null)
-    return days.toSorted()[0] ?? null
-  }
-
   /** Null when there is nothing to look back on: someone has just begun, or a new device is still downloading. */
   const summary = async (week: Span): Promise<WeekSummary | null> => {
-    if (!(await hasAllHistory(store)) || !isWorthReview(await firstDay(), week)) return null
+    if (!isWorthReview(await firstUse(store), week)) return null
     return { week, done: await doneIn(store, week) }
   }
 
