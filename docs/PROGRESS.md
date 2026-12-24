@@ -48,7 +48,7 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
 | Google Cloud project for sign-in: part 2 of `setup/sign-in.md` | Google sign-in |
 | Two safe places to keep the Android signing key | Phase 0 |
-| Firebase project and Cloudflare account: part 1 of `setup/push.md` | Push (Phase 7, part 2) |
+| Cloudflare: two-factor on, then part 2 of `setup/push.md` once it is written | Push (Phase 7, part 2) |
 | Model and Android version of the test phone | Phase 0 |
 
 Steps for each will be given when its phase starts. Never paste keys or passwords into chat or the repo.

@@ -197,25 +197,38 @@ at"), and the week's look back at 17:00 on its last day. Before the first openin
 
 ## Push, the plan
 
-Approved by the user on 2026-12-24, to be built right after the types above.
+Approved by the user on 2026-12-24, to be built right after the types above. The phone keeps doing everything it can by
+itself. Push only adds what it can't:
 
-- **What it adds:** timed reminders on the iPhone web version, reminders after more than a week away, and a phone that
-  hears at once when a habit was ticked on another device.
-- **What it needs:** a Firebase project, a Cloudflare account, and the secret Supabase key as a secret of the Worker,
-  never in the app or the repo.
-- **How:** a small Worker wakes every minute, looks up what is due, and sends it through Firebase. It can read the
-  database but not write to it.
-- Signing out removes the device from push before anything else. A token Firebase calls invalid is removed.
-- The text of a push passes through Google, and on iPhones Apple. So it carries names of habits and tasks, never journal
-  or check-in text.
+1. **Reminders after more than a week away.** The phone plans seven days itself. It also leaves days 8 to 21 with the
+   server, which sends them if the app was not opened by then. "Reminders are paused" moves to the last evening of those.
+2. **Ticked on another device:** the phone takes its reminder away within about a minute.
+3. **Timed reminders on the iPhone web version.** The server part is ready for it. The rest comes with Phase 8.
 
-Checked on 2026-12-24, to check again before building:
+```
+app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every minute → Firebase → the phone shows it
+```
 
-| Limit | Source |
+- **The app does the planning, never the server.** So there is one set of rules, and the server only sends what is due.
+- **One row for each device**, with its token, its next moment and its list. It isn't synced, and no user can read another's.
+  It is sent when the list changed, at most once an hour, as the app is put away.
+- **Ticked elsewhere:** after syncing something done, a device tells the server which item and which day, if the user has
+  another phone. The phone looks through its own reminders for them. No names are sent for this.
+- **Every push is data only.** Our own small Android service shows it through the same plugin, with the same categories,
+  buttons and numbers, so one that comes twice shows once. It first checks that the account it is for is signed in.
+- **Signing out** forgets the account on the phone at once, also offline, then removes the row and the token.
+- A push that can't be delivered within four hours is dropped. A token that Firebase calls invalid is removed.
+- The text of a push passes through Google. It holds names of habits, tasks and goals, never journal or check-in text.
+
+**Keys.** The Worker never gets the secret Supabase key. It has a secret of its own that opens exactly two database
+functions: take what is due, and report what was sent. Supabase keeps only its hash. If it ever leaked, it would show
+coming reminders and nothing else. The Firebase key sits in the Worker too. Neither is in the app or the repo.
+
+| Limit, checked on 2026-12-24 | Source |
 |---|---|
-| Free Workers: 10 ms of processor time and 50 outside requests each time it wakes, 5 timers | [Cloudflare](https://developers.cloudflare.com/workers/platform/limits/) |
+| Free Workers: 10 ms of processor time and 50 outside requests each time it wakes. That is about 45 pushes a minute. The paid plan, from $5 a month, allows 10,000 | [Limits](https://developers.cloudflare.com/workers/platform/limits/), [prices](https://developers.cloudflare.com/workers/platform/pricing/) |
+| A push that shows nothing may lose its priority with Google, so quiet ones are sent with normal priority | [Firebase](https://firebase.google.com/docs/cloud-messaging/android-message-priority) |
 | iPhone: iOS 16.4 or newer, and only once Goalwren is on the home screen | [Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) |
-| Android: a silent push doesn't reach the app when it is closed, unless we write our own Android code | [Capacitor](https://capacitorjs.com/docs/apis/push-notifications) |
 
 Weekly emails wait for a domain (decision 21).
 
