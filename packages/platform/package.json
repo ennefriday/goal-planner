@@ -6,6 +6,7 @@
     "./auth": "./src/auth.ts",
     "./back-button": "./src/back-button.ts",
     "./biometrics": "./src/biometrics.ts",
+    "./browser": "./src/browser.ts",
     "./device": "./src/device.ts",
     "./haptics": "./src/haptics.ts",
     "./journal-lock": "./src/journal-lock.ts",

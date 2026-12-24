@@ -13,3 +13,9 @@ export const SUPABASE_KEY: string =
 
 /** The *web* client id of the Google Cloud project, also on Android. While it is empty, Google is not offered. */
 export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+
+/**
+ * Where the Android app is downloaded. While it is empty, a phone with Android opens the web version without being
+ * shown an app that nobody can get yet.
+ */
+export const ANDROID_APP_URL: string = import.meta.env.VITE_ANDROID_APP_URL || ''

@@ -1,0 +1,14 @@
+/* The new app drops into its place, and its name comes after it. Once, as the screen opens. */
+.lands {
+  animation: lands var(--time-icon) var(--ease-pop) 350ms backwards;
+}
+.lands-after {
+  animation: fade-in var(--time-sheet) var(--ease-out) 600ms backwards;
+}
+
+@keyframes lands {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
