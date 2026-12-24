@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { partOfDay } from './check-in'
 import { dayOf, type WeekStart } from './day'
-import { isWorthReview, weekToReview, weekWords } from './review'
+import { bestHabit, isWorthReview, keptInWeek, weekToReview, weekWords } from './review'
+import type { HabitHistory, Schedule } from './schedule'
 import { spanOf } from './span'
 
 /** What is offered at a moment, for someone whose day ends at 3:00 unless said otherwise. */
@@ -67,4 +68,41 @@ it('names the week', () => {
   const words = (day: string) => weekWords(spanOf(day, 'week', 'monday'), 'en-GB')
   expect(words('2026-12-24')).toBe('21 – 27 December')
   expect(words('2027-01-01')).toBe('28 December 2026 – 3 January 2027')
+})
+
+const WEEK = spanOf('2026-12-24', 'week', 'monday')
+const habit = (schedule: Schedule, days: string[]): HabitHistory => ({
+  firstDay: '2026-11-02',
+  versions: [{ ...schedule, startsOn: '2026-11-02', weekStart: 'monday' }],
+  pauses: [],
+  logs: days.map((day) => ({ day, done: true })),
+})
+const from = (first: number, last: number) =>
+  Array.from({ length: last - first + 1 }, (_, n) => `2026-12-${first + n}`)
+
+it('does not hold the last evening against a habit', () => {
+  const daily = { type: 'daily' } as const
+  const sunday = WEEK.end
+  // Six of six, and Sunday is still open.
+  expect(keptInWeek(habit(daily, from(21, 26)), WEEK, sunday)).toEqual({ done: 6, asked: 6 })
+  expect(keptInWeek(habit(daily, from(21, 27)), WEEK, sunday)).toEqual({ done: 7, asked: 7 })
+  expect(keptInWeek(habit(daily, from(21, 26)), WEEK, '2026-12-28')).toEqual({ done: 6, asked: 7 })
+  // A target for the week counts once it is reached, and not before the week is over.
+  const weekly = { type: 'weekly', timesPerPeriod: 3 } as const
+  expect(keptInWeek(habit(weekly, from(21, 23)), WEEK, sunday)).toEqual({ done: 3, asked: 3 })
+  expect(keptInWeek(habit(weekly, from(21, 21)), WEEK, '2026-12-28')).toEqual({ done: 1, asked: 3 })
+})
+
+it('names the habit with the largest part of its plan done, and none when nothing went well', () => {
+  const week = (name: string, done: number, asked: number, days = done) => ({
+    name,
+    done,
+    asked,
+    days: from(21, 20 + days),
+  })
+  const best = (...habits: ReturnType<typeof week>[]) => bestHabit(habits)?.name
+  expect(best(week('Six of seven', 6, 7), week('All three', 3, 3))).toBe('All three')
+  expect(best(week('All three', 3, 3), week('All seven', 7, 7))).toBe('All seven')
+  expect(best(week('Once', 1, 1), week('Three of seven', 3, 7))).toBeUndefined()
+  expect(best()).toBeUndefined()
 })
