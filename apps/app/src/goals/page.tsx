@@ -119,7 +119,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
               </span>
             )}
             {!goal.archivedAt && <IconButton icon={Pencil} label="Edit" onClick={() => edit()} />}
-            <IconButton icon={Ellipsis} label="More" onClick={() => setMenu(true)} />
+            <IconButton icon={Ellipsis} label="Goal actions" onClick={() => setMenu(true)} />
           </Bar>
         }
         line={
