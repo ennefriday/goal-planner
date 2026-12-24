@@ -1,4 +1,4 @@
-import type { ReminderFacts } from '@goalwren/domain'
+import { NOTIFY_DEFAULTS, type ReminderFacts } from '@goalwren/domain'
 import type { Reminder } from '@goalwren/platform/reminders'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -31,7 +31,13 @@ const facts = (...names: string[]): ReminderFacts => ({
     },
   })),
   routines: [],
-  settings: { enabled: true, generalTime: '20:00', followUps: 2 },
+  tasks: [],
+  lateTasks: 0,
+  deadlines: [],
+  checkIns: [],
+  firstUse: null,
+  weekStart: 'monday',
+  settings: { ...NOTIFY_DEFAULTS, evening: { enabled: false, time: '20:00' } },
   dayEndsAt: 0,
 })
 /** What each pass told the phone about the nearest reminder. */
@@ -55,7 +61,7 @@ describe('planning again', () => {
     app.replan(facts('Read', 'Walk'))
     expect(phone.applyReminders).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(300)
-    expect(passes()).toEqual(['Read and Walk'])
+    expect(passes()).toEqual(['Read and Walk.'])
     await vi.advanceTimersByTimeAsync(5000)
     expect(passes()).toHaveLength(1)
   })
@@ -75,10 +81,10 @@ describe('planning again', () => {
     await vi.advanceTimersByTimeAsync(300)
     app.replan(facts('Read', 'Run'))
     await vi.advanceTimersByTimeAsync(1000)
-    expect(passes()).toEqual(['Read and Walk'])
+    expect(passes()).toEqual(['Read and Walk.'])
     finish()
     await vi.advanceTimersByTimeAsync(0)
-    expect(passes()).toEqual(['Read and Walk', 'Read and Run'])
+    expect(passes()).toEqual(['Read and Walk.', 'Read and Run.'])
   })
 
   it('goes on after a failure', async () => {

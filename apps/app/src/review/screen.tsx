@@ -4,7 +4,6 @@ import { type Day, weekToReview } from '@goalwren/domain'
 import { ErrorState, Loading, Skeleton } from '@goalwren/ui/components'
 import { Navigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { usePartOfDay } from '../check-in/use-part-of-day'
 import { useKept } from '../kept'
 import { RunFrame } from '../routines/run-frame'
 import { Middle } from '../routines/run-parts'
@@ -31,13 +30,13 @@ const Opening = () => (
 
 /** It stays with the week it was opened on, also when the days for it run out meanwhile. */
 function Open({ today }: { today: Day }) {
-  const part = usePartOfDay(today)
-  const [opened] = useState({ today, part })
+  const [opened] = useState(today)
   const [tries, setTries] = useState(0)
   const { value, error } = useLive(
     async (data): Promise<WeekReview | null> => {
       const { weekStart } = await data.profile.get()
-      const week = weekToReview(opened.today, opened.part, weekStart)
+      // The card waits for the evening, but its notification comes at the time the user chose.
+      const week = weekToReview(opened, 'evening', weekStart)
       return week && data.review.get(week)
     },
     [opened, tries],
