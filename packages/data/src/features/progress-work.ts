@@ -55,6 +55,7 @@ export interface Moods {
 
 /** Goals and milestones that are still to be done. */
 const OPEN = ['not_started', 'in_progress']
+const runs = (goal: Goal) => OPEN.includes(goal.status) && !goal.archivedAt
 const RESTING_PLANS = ['on_hold', 'completed', 'cancelled']
 
 /**
@@ -79,6 +80,7 @@ export function progressWork(store: Store) {
   const overPeriod = async (
     goal: Goal,
     period: Period,
+    today: Day,
     toDay: (moment: string) => Day,
   ): Promise<Omit<GoalOver, 'area' | 'line'> | null> => {
     const { id } = goal
@@ -102,7 +104,9 @@ export function progressWork(store: Store) {
         .map(({ action, at }) => ({ day: toDay(at), to: action as GoalChange['to'] }))
       const added = toDay(goal.createdAt)
       const addedOn = first && first.day < added ? first.day : added
-      if (!wasInProgress(addedOn, changes, period)) return null
+      // The goal itself knows best how it is now, and its history how it was.
+      const isRunning = period.end === today && runs(goal)
+      if (!isRunning && !wasInProgress(addedOn, changes, period)) return null
     }
     // Nothing is ever kept for a goal without steps.
     const moved = moveOver(live([before, last].filter((day) => day !== undefined)), period)?.moved
@@ -156,7 +160,7 @@ export function progressWork(store: Store) {
       const toDay = await dayFinder(store)
       const place = await placer(db)
       const rows = live(await db.goals.toArray()).sort(bySort)
-      const found = await Promise.all(rows.map((goal) => overPeriod(goal, period, toDay)))
+      const found = await Promise.all(rows.map((goal) => overPeriod(goal, period, today, toDay)))
       const sorted = found
         .filter((item) => item !== null)
         .sort(
@@ -181,8 +185,6 @@ export function progressWork(store: Store) {
         db.milestones.toArray(),
         db.plans.toArray(),
       ])
-      const runs = (goal: Goal | null) =>
-        goal === null || (OPEN.includes(goal.status) && !goal.archivedAt)
       const resting = new Set(
         live(plans)
           .filter(({ status }) => RESTING_PLANS.includes(status))
@@ -215,7 +217,7 @@ export function progressWork(store: Store) {
       )
       return all
         .flat()
-        .filter(({ goal }) => runs(goal))
+        .filter(({ goal }) => !goal || runs(goal))
         .sort((a, b) => a.day.localeCompare(b.day))
     },
 

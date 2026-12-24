@@ -72,7 +72,9 @@ export function MoodDays({ days, moods, today, weekStart }: MoodDaysProps) {
                     mood={mood}
                     className={cx(
                       'mood-drawn transition-[scale] duration-(--time-pop) ease-pop',
-                      isWeek ? 'size-8' : 'size-6',
+                      // With large text a day can be narrower than its face.
+                      'h-auto w-4/5',
+                      isWeek ? 'max-w-8' : 'max-w-6',
                       place === index && 'scale-118',
                     )}
                   />

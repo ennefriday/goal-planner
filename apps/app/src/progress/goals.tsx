@@ -119,7 +119,7 @@ function Moved({ item, period, today }: { item: GoalOver; period: Period; today:
       >
         <AreaBadge area={area} icon={areaIcon} size="sm" />
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-          <span className="line-clamp-2 min-w-0 break-words font-bold leading-tight">
+          <span className="line-clamp-3 min-w-0 break-words font-bold leading-tight">
             {goal.title}
           </span>
           <span className="font-extrabold">{movedWords(item)}</span>
@@ -149,7 +149,7 @@ function Completed({ item: { goal, area: category }, day }: { item: GoalOver; da
     >
       <span aria-hidden className="fill -z-1 absolute inset-0 animate-reward-fill bg-area" />
       <span className="flex items-start justify-between gap-3">
-        <span className="line-clamp-3 min-w-0 break-words font-bold text-title">{goal.title}</span>
+        <span className="min-w-0 break-words font-bold text-title">{goal.title}</span>
         <Check aria-hidden className="size-9 shrink-0 animate-reward-tick" strokeWidth={2.8} />
       </span>
       <span className="font-semibold">

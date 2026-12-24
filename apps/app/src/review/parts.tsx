@@ -193,10 +193,13 @@ function Due({ item: { type, title, day, area }, today }: { item: DueItem; today
       >
         <Icon role="img" aria-label={name} className="size-5" strokeWidth={2} />
       </span>
-      <span className="line-clamp-2 min-w-0 flex-1 break-words font-semibold leading-tight">
-        {title}
+      {/* With large text the day goes under the name. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="line-clamp-3 min-w-0 flex-1 basis-32 break-words font-semibold leading-tight">
+          {title}
+        </span>
+        <span className="text-label text-muted">{dateWords(day, today)}</span>
       </span>
-      <span className="shrink-0 text-label text-muted">{dateWords(day, today)}</span>
     </div>
   )
 }
