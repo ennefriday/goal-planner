@@ -176,8 +176,15 @@ export const taskPatch = some({
   reminderAt: z.nullable(moment),
   sort,
 })
-export const taskInput = z.extend(taskPatch, { title: name(300) })
+export const taskInput = z.extend(taskPatch, {
+  title: name(300),
+  checklist: z.optional(z.array(z.object({ title: name(500), done: z.optional(z.boolean()) }))),
+})
 export const checklistPatch = some({ title: name(500), done: z.boolean(), sort })
+/** The ids of a list in the order the user wants. */
+export const order = z.array(id)
+export const completedOn = (today: string) =>
+  day.check(z.refine((value) => value <= today, 'That day is still to come'))
 
 export const habitTimes = z
   .array(z.object({ time, followUps: z.optional(followUps) }))
