@@ -39,7 +39,7 @@ test('a PIN hides the journal everywhere until it is typed', async ({
     { title: `${SECRET}, deleted`, text: 'Thorns' },
   ])
   await card(page, `${SECRET}, deleted`).click()
-  await page.getByRole('button', { name: 'More for this entry' }).click()
+  await page.getByRole('button', { name: 'Entry actions' }).click()
   await page.getByRole('menuitem', { name: 'Delete' }).click()
   await expect(page.getByText('Entry deleted')).toBeVisible()
   await setPin(page)
