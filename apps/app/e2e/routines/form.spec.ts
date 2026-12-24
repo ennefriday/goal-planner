@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openPage } from '../settings/open'
 import { goTo } from '../signed-in'
 import { daysAgo, expect, habitId, logs, press, restart, run, settled, step, test } from './open'
 
@@ -219,6 +220,7 @@ test('a deleted routine leaves its habits, and comes back by Undo or from the tr
   await goTo(page, 'Habits')
   await expect(page.getByRole('link', { name: /Read/ })).toBeVisible()
   await goTo(page, 'Settings')
+  await openPage(page, 'Your data')
   const trash = page.getByRole('list', { name: 'Trash' })
   await expect(trash).toContainText('Routine · 30 days left')
   await trash.getByRole('button', { name: 'Restore Morning' }).click()

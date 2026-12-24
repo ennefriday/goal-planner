@@ -70,7 +70,9 @@ export function TaskFields({
 }: TaskFieldsProps) {
   const today = useToday()
   const belongs = useBelongsWords(fields.parent, PARENTS)
-  const { value: areas = [] } = useLive((data) => data.categories.list(), [])
+  // A deleted area still names and colours what is in it.
+  const { value: known = [] } = useLive((data) => data.categories.all(), [])
+  const areas = known.filter((area) => !area.deletedAt || area.id === fields.categoryId)
   const [parts, setParts] = useState<string[]>([])
   const [seen, setSeen] = useState(errors)
   if (errors !== seen) {
@@ -139,6 +141,7 @@ export function TaskFields({
                 value: area.id,
                 label: area.name,
                 area: areaOf(area).area,
+                areaIcon: area.icon,
               })),
               ...(others ? [] : [{ value: '', label: AREA_NAMES.others, area: 'others' as const }]),
             ]}

@@ -1,5 +1,7 @@
 /* Design tokens. The source is DESIGN.md: tokens.test.ts fails if the two differ. */
 
+/* `data-preview` shows a part of the page in one theme, whatever the app is in (Settings, Look). */
+[data-preview="light"],
 :root {
   --bg: #ffffff;
   --surface: #f3f3f6;
@@ -23,6 +25,7 @@
   color-scheme: light;
 }
 
+[data-preview="dark"],
 :root[data-theme="dark"] {
   --bg: #121118;
   --surface: #1e1d27;

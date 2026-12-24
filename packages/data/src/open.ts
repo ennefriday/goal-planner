@@ -5,6 +5,7 @@ import { activity } from './features/activity'
 import { badges } from './features/badges'
 import { categories } from './features/categories'
 import { checkIns } from './features/check-ins'
+import { exporter } from './features/export'
 import { goals } from './features/goals'
 import { habits } from './features/habits'
 import { journal } from './features/journal'
@@ -82,6 +83,7 @@ export function dataOf(store: Store) {
     tasks: tasks(store),
     links: links(store),
     categories: categories(store),
+    export: exporter(store),
     habits: habits(store),
     routines: routines(store),
     checkIns: checkIns(store),
