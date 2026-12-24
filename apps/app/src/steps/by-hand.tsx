@@ -1,7 +1,7 @@
 import type { Row } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
 import { Tick } from '@goalwren/ui/components'
-import { useId, useState } from 'react'
+import { type CSSProperties, useId, useState } from 'react'
 import { showProblem } from '../problem'
 import { useTick } from './use-tick'
 
@@ -40,31 +40,21 @@ function Percent({ milestone: { id, manualProgress } }: { milestone: Row<'milest
           {value}%
         </output>
       </div>
-      <div className="relative">
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-4.5 h-2 overflow-hidden rounded-full bg-area-tint"
-        >
-          <span
-            className="fill block h-full rounded-full bg-area"
-            style={{ transform: `translateX(${value - 100}%)` }}
-          />
-        </span>
-        <input
-          id={field}
-          type="range"
-          min={0}
-          max={100}
-          step={5}
-          value={value}
-          aria-valuetext={`${value}%`}
-          onChange={(event) => setValue(Number(event.target.value))}
-          onPointerUp={save}
-          onKeyUp={save}
-          onBlur={save}
-          className="slider relative block w-full rounded-full"
-        />
-      </div>
+      <input
+        id={field}
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        aria-valuetext={`${value}%`}
+        onChange={(event) => setValue(Number(event.target.value))}
+        onPointerUp={save}
+        onKeyUp={save}
+        onBlur={save}
+        className="slider [--fill:var(--area)] [--track:var(--area-tint)]"
+        style={{ '--at': value / 100 } as CSSProperties}
+      />
     </div>
   )
 }

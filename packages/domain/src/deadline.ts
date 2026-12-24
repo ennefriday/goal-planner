@@ -44,6 +44,14 @@ export function distanceWords(day: Day, today: Day): string {
   return days > 0 ? `in ${spanWords(days)}` : `${spanWords(-days)} ago`
 }
 
+/** "In 12 days", "Tomorrow", "3 days late". For a goal, where the time left matters more than the date. */
+export function countdownWords(deadline: Day, today: Day): string {
+  const days = daysBetween(today, deadline)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Tomorrow'
+  return days < 0 ? `${spanWords(-days)} late` : `In ${spanWords(days)}`
+}
+
 /** "today", "tomorrow", then the date. For lists, where there is little room. */
 export function deadlineWords(day: Day, today: Day, locale?: string): string {
   const days = daysBetween(today, day)
