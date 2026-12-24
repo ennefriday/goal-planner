@@ -119,9 +119,16 @@ The window ends yesterday. Monthly habits have no 7-day figure.
 
 - An ordered list of steps. Each step is one of the user's habits or a simple step with a name.
 - Running a routine shows one step at a time: Done, Skip, Back. It can be left and resumed that day.
-- Finishing a habit step logs that habit. A habit ticked elsewhere shows as already done.
+- Finishing a habit step logs that habit. A habit ticked elsewhere shows as already done, and is passed over.
+- Going back only looks. An answer changes when another one is given: "Not done" takes a tick back.
+- A habit with an amount takes what was done now. The step is then done, even when the day's target isn't reached.
+- Habits that rest on a day (paused, archived, ended or not scheduled) are left out of the routine that day.
 - A routine is complete when every step is done or skipped. A skipped habit is not logged as done.
-- The routine's reminder replaces the separate reminders of the habits inside it.
+- A run belongs to the day it was opened on, so steps finished after midnight count for that evening. The two days
+  before today can still be finished.
+- In "2 of 6 done" the habits in a routine count as habits. Its simple steps count together as one more, like the loose
+  tasks of a goal. A routine of habits alone adds nothing.
+- The reminder of a routine with a time replaces the separate reminders of the habits inside it, on its days.
 
 ## Daily check-in
 
