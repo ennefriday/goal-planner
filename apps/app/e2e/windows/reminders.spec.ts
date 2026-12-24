@@ -191,6 +191,19 @@ test.describe('the switch for this computer', () => {
   })
 })
 
+test('fits a small window and large text', async ({ page, openApp }) => {
+  await onWindows(page, { allowed: false, update: '0.2.0' })
+  await openApp(page, [read], PATH)
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.addStyleTag({ content: 'html { font-size: 200% }' })
+  await expect(section(page)).toContainText('Blocked in Windows.')
+  const tooWide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  expect(await tooWide()).toBeLessThanOrEqual(0)
+  await openPage(page, 'About')
+  await expect(page.getByText('A new version is ready')).toBeVisible({ timeout: 8000 })
+  expect(await tooWide()).toBeLessThanOrEqual(0)
+})
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`has no automatic accessibility problems, ${colorScheme}`, async ({ page, openApp }) => {
     await page.emulateMedia({ colorScheme })
