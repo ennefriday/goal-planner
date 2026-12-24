@@ -13,6 +13,7 @@ import {
   type ReminderAccess,
   reminderAccess,
 } from '@goalwren/platform/reminders'
+import { askForAddress, saveForServer, serverPart, showServersAfter } from '../push/saving'
 import { useLookedAt } from '../review/looked-at'
 import { readNote, saveNote } from './phone-store'
 import { currentSnoozes, forgetTaps } from './taps'
@@ -35,7 +36,7 @@ export function replan(latest = facts) {
   if (facts) timer ??= setTimeout(replanNow, WAIT)
 }
 
-/** Does a waiting pass at once, for when the app is about to be put away. */
+/** Does a waiting pass at once. */
 export function replanNow() {
   if (!timer) return
   clearTimeout(timer)
@@ -52,8 +53,17 @@ async function pass() {
     snoozes: currentSnoozes(),
     reviewed: useLookedAt.getState().start,
   }
-  const plan = planReminders(current, moment).map((planned) => toReminder(planned))
+  const shared = await serverPart(current, moment)
+  const plan = (shared?.phone ?? planReminders(current, moment)).map((one) => toReminder(one))
   await applyReminders(plan, (slots) => isReminderNeeded(current, moment, slots))
+  await showServersAfter(shared?.until)
+}
+
+/** The app is about to be put away: does a waiting pass at once, then leaves the later days with the server. */
+export function putAway() {
+  replanNow()
+  // Not one of the passes: those never wait for the network.
+  void passes.then(saveForServer).catch((error) => console.error('Push', error))
 }
 
 export function startPlanning() {
@@ -83,6 +93,7 @@ export async function removeReminders() {
 export async function allowReminders(): Promise<ReminderAccess> {
   saveNote(ASKED, true)
   const access = await askForReminders()
+  void askForAddress()
   replan()
   return access
 }

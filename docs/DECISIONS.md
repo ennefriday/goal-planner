@@ -159,6 +159,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 151 | A device's list of pushes may hold 200 items and 200 KB, and an account keeps ten devices. | Two hundred ordinary reminders come to over 100 KB | Our call |
 | 152 | A failed push is tried again after 2, 4, 8 and 16 minutes, for up to four hours. | A late reminder is worth less than none | Our call |
 | 153 | The Firebase key is the standard one of the project. | The project holds nothing but push, and a narrower key takes many more clicks | Our call |
+| 154 | Push on Android is our own small plugin, not Capacitor's. | Capacitor's can't show anything while the app is closed | Our call |
+| 155 | A phone's address is Firebase's installation id, not the older token. | Google is replacing the tokens | Our call |
+| 156 | A push that comes twice is ignored. | The first may already have been answered | Our call |
+| 157 | Other phones hear what was done or put away, not every edit. The rest is right again when the app opens there. | Few cases, and each would cost a push | Our call |
 
 ## To recheck before release
 

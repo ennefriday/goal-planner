@@ -24,7 +24,7 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
 | Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Built |
 | Every notification on the phone, its settings, and the bell (Phase 7, part 1, plan approved by the user on 2026-12-24) | Built and tested in the browser and on an imitated phone. Needs the user's phone |
-| Push (Phase 7, part 2) | Database part and Worker built and tested, not switched on yet. The phone part is being built |
+| Push (Phase 7, part 2) | Built and tested without a real push. Needs the keys (`setup/push.md`, part 2) and the user's phone |
 | Calendar, progress charts and the weekly review (Phase 6, plan approved by the user on 2026-12-24) | Built and tested in the browser. Needs the user's phone |
 | Welcome, badges, movement and settings (Phase 5) | Built and tested in the browser. Needs the user's phone |
 | Check-in, journal with its lock, and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
@@ -56,7 +56,6 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Next for the sync engine
 
-- Registering a phone for push.
 - Try it on a real Supabase project, and in several browser tabs.
 
 ## Good to know
