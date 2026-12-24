@@ -31,6 +31,7 @@ const MOTIONS: Record<string, Keyframe[]> = {
   'chevron-right': nudge('4px 0'),
   archive: POP,
   'arrow-down-up': POP,
+  bell: SWING,
   check: POP,
   ellipsis: POP,
   eye: POP,
