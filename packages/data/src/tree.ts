@@ -1,5 +1,5 @@
 /** Finding an item's goal and life area. Items store only their nearest parent. */
-import { type GoalMeasure, goalProgress, type Steps } from '@goalwren/domain'
+import { type GoalMeasure, goalProgress } from '@goalwren/domain'
 import type { Database } from './db'
 import type { Row, TableName } from './tables'
 
@@ -97,9 +97,15 @@ export async function itemsUnder(db: Database, table: TableName, id: string) {
 
 const idsOf = (rows: { id: string }[]) => rows.map((row) => row.id)
 
-/** A goal's contents as progress counts them. Tasks in trashed plans and milestones still count. */
-async function stepsOf(db: Database, goalId: string): Promise<Steps> {
-  const { plans, milestones, tasks } = await workUnder(db, 'goals', goalId)
+/**
+ * A goal's contents as progress counts them, in the user's order. Tasks in trashed plans and milestones still
+ * count.
+ */
+export async function stepsOf(db: Database, goalId: string) {
+  const work = await workUnder(db, 'goals', goalId)
+  const plans = work.plans.sort(bySort)
+  const milestones = work.milestones.sort(bySort)
+  const tasks = work.tasks.sort(bySort)
   const withTasks = milestones.map((milestone) => ({
     ...milestone,
     tasks: tasks.filter((task) => task.milestoneId === milestone.id),
@@ -120,7 +126,8 @@ export async function progressOf(db: Database, goal: Goal): Promise<number | nul
   return goalProgress(await measureOf(db, goal))
 }
 
-async function measureOf(db: Database, goal: Goal): Promise<GoalMeasure> {
+/** How a goal is measured, with everything that counts. */
+export async function measureOf(db: Database, goal: Goal): Promise<GoalMeasure> {
   if (goal.progressMode === 'manual') return { mode: 'manual', percent: goal.manualProgress }
   if (goal.progressMode === 'steps') return { mode: 'steps', ...(await stepsOf(db, goal.id)) }
   const latest = (await updatesOf(db, goal.id))[0]

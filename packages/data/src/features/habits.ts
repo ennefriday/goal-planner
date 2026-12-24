@@ -249,6 +249,15 @@ export async function pauseHabit(writer: Writer, id: string, until?: Day): Promi
   await writer.record('habits', habit, 'paused')
 }
 
+export async function resumeHabit(writer: Writer, id: string): Promise<void> {
+  const habit = await writer.need('habits', id)
+  if (habit.status === 'ended') return
+  const closed = await closePauses(writer, habit, addDays(writer.today, -1))
+  if (!closed && habit.status === 'active') return
+  await writer.save('habits', id, { status: 'active', endedOn: null })
+  await writer.record('habits', habit, 'resumed')
+}
+
 /** Call it after saving a tick, in its own write, so the tick is on the screen without waiting for this. */
 export async function lookForBadges(store: Store, habitId: string, day: Day): Promise<void> {
   const log = await store.db.habit_logs.get(fixedId('habit_logs', habitId, day))
@@ -346,15 +355,7 @@ export function habits(store: Store) {
     pause: (id: string, until?: Day): Promise<void> =>
       store.write((writer) => pauseHabit(writer, id, until)),
 
-    resume: (id: string): Promise<void> =>
-      store.write(async (writer) => {
-        const habit = await writer.need('habits', id)
-        if (habit.status === 'ended') return
-        const closed = await closePauses(writer, habit, addDays(writer.today, -1))
-        if (!closed && habit.status === 'active') return
-        await writer.save('habits', id, { status: 'active', endedOn: null })
-        await writer.record('habits', habit, 'resumed')
-      }),
+    resume: (id: string): Promise<void> => store.write((writer) => resumeHabit(writer, id)),
 
     /** Today is the habit's last day. */
     end: (id: string): Promise<void> =>
