@@ -1,6 +1,6 @@
 import { type HabitDetails, InputError } from '@goalwren/data'
 import { useData, useLive, useToday } from '@goalwren/data/react'
-import { dayWords, firstDayOf, parseNumber } from '@goalwren/domain'
+import { addAmount, dayWords, firstDayOf } from '@goalwren/domain'
 import {
   Button,
   ConfirmSheet,
@@ -19,6 +19,7 @@ import { AreaPicker } from './area-picker'
 import {
   changesOf,
   changesSchedule,
+  counts,
   formOf,
   type HabitForm,
   isChanged,
@@ -181,11 +182,7 @@ export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
               <div className="flex flex-col gap-4">
                 <NumberField
                   label="How much a day"
-                  help={
-                    parseNumber(form.target) > 0
-                      ? 'Each tap on Today adds one.'
-                      : !details && 'Leave it empty for a simple tick.'
-                  }
+                  help={!details && !counts(form) && 'Leave it empty for a simple tick.'}
                   value={form.target}
                   onChange={(target) => set({ target })}
                   error={errors.targetAmount}
@@ -198,6 +195,17 @@ export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
                   onChange={(event) => set({ unit: event.target.value })}
                   error={errors.unit}
                 />
+                {(details || counts(form)) && (
+                  <NumberField
+                    label="One tap adds"
+                    help="On Today. Empty means 1."
+                    step={1}
+                    add={addAmount}
+                    value={form.step}
+                    onChange={(step) => set({ step })}
+                    error={errors.step}
+                  />
+                )}
               </div>,
             )}
           {!details?.goal &&

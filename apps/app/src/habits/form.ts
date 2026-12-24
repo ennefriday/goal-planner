@@ -21,6 +21,8 @@ export interface HabitForm {
   times: HabitTime[]
   target: string
   unit: string
+  /** What one tap adds. Empty means 1. */
+  step: string
   categoryId: string | null
   /** A life area to make when the habit is saved. */
   newArea: { name: string; color: Area } | null
@@ -36,6 +38,7 @@ const NEW: HabitForm = {
   times: [],
   target: '',
   unit: '',
+  step: '1',
   categoryId: null,
   newArea: null,
 }
@@ -54,6 +57,7 @@ export function formOf(details?: HabitDetails): HabitForm {
     times,
     target: targetAmount === null ? '' : String(targetAmount),
     unit: habit.unit ?? '',
+    step: String(habit.step ?? 1),
     categoryId: habit.categoryId,
   }
 }
@@ -83,6 +87,12 @@ export const counts = (form: HabitForm) => form.target.trim() !== '' || form.uni
 export const changesSchedule = (form: HabitForm, before: HabitForm) =>
   !same(scheduleOf(form), scheduleOf(before)) || form.target !== before.target
 
+/** As it is stored: null for the usual 1. */
+function stepOf({ step }: HabitForm): number | null {
+  const value = step.trim() === '' ? 1 : parseNumber(step)
+  return value === 1 ? null : value
+}
+
 /** Only what differs, so an edit never undoes what another device changed in the meantime. */
 export function changesOf(form: HabitForm, before: HabitForm) {
   return {
@@ -91,6 +101,7 @@ export function changesOf(form: HabitForm, before: HabitForm) {
     ...(form.categoryId !== before.categoryId && { categoryId: form.categoryId }),
     ...(!same(scheduleOf(form), scheduleOf(before)) && { schedule: scheduleOf(form) }),
     ...(form.target !== before.target && { targetAmount: parseNumber(form.target) }),
+    ...(!Object.is(stepOf(form), stepOf(before)) && { step: stepOf(form) }),
     ...(!same(form.times, before.times) && { times: form.times }),
   }
 }
@@ -101,7 +112,11 @@ export const newHabitOf = (form: HabitForm) => ({
   categoryId: form.categoryId,
   schedule: scheduleOf(form),
   times: form.times,
-  ...(counts(form) && { kind: 'amount' as const, targetAmount: parseNumber(form.target) }),
+  ...(counts(form) && {
+    kind: 'amount' as const,
+    targetAmount: parseNumber(form.target),
+    step: stepOf(form),
+  }),
 })
 
 /** The parts of the form that open and close. */
@@ -111,7 +126,7 @@ export type Part = 'schedule' | 'times' | 'target' | 'area'
 export function partOf(field: string): Part | undefined {
   if (field.startsWith('schedule')) return 'schedule'
   if (field.startsWith('times')) return 'times'
-  if (field === 'targetAmount' || field === 'unit') return 'target'
+  if (field === 'targetAmount' || field === 'unit' || field === 'step') return 'target'
   if (field === 'categoryId' || field === 'newArea') return 'area'
   return undefined
 }

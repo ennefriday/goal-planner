@@ -1,5 +1,6 @@
 import type { DayPlan, HabitOnDay } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
+import { addAmount } from '@goalwren/domain'
 import { tapFeedback } from '@goalwren/platform/haptics'
 import { useCallback, useEffect, useState } from 'react'
 import { showProblem } from '../problem'
@@ -45,7 +46,7 @@ export function useTicks({ day, habits }: DayPlan) {
     async (item: HabitOnDay) => {
       const { id, kind } = item.habit
       const counts = kind === 'amount'
-      const amount = counts ? (item.amount ?? 0) + 1 : null
+      const amount = counts ? addAmount(item.amount ?? 0, item.habit.step ?? 1) : null
       const done = counts ? (amount ?? 0) >= (item.targetAmount ?? 0) : !isDone(item)
       const wish: Wish = { done, amount, saved: false }
       const settle = (next: Wish | undefined) =>
