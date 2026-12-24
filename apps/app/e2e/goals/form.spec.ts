@@ -141,7 +141,8 @@ test('closing asks first when something was typed', async ({ page, openGoals }) 
   await expect(sheet).toHaveCount(0)
   sheet = await openForm(page)
   await sheet.getByLabel('Name').fill('Run')
-  // The phone's back button asks too.
+  // The phone's back button asks too, from the moment the browser has the open form as a step to go back from.
+  await page.waitForFunction(() => history.state?.goalwrenSheets === 1)
   await page.goBack()
   const question = page.getByRole('alertdialog', { name: 'Leave this goal?' })
   await question.getByRole('button', { name: 'Keep editing' }).click()

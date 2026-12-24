@@ -41,9 +41,9 @@ export class FakeSupabase {
     table: Change['table'],
     fields: Change['fields'],
     id?: string,
+    edited_at = new Date().toISOString(),
   ): string {
     const row_id = id ?? crypto.randomUUID()
-    const edited_at = new Date().toISOString()
     const change = { id: crypto.randomUUID(), table, row_id, edited_at, fields }
     const answer = this.data.apply(user.id, [change])
     if (!answer.ok) throw new Error(JSON.stringify(answer.failed))

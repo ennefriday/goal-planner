@@ -1,17 +1,19 @@
-import { expect, test } from './signed-in'
+import { expect, goTo, test } from './signed-in'
 
-const TABS = ['Today', 'Goals', 'Habits', 'Journal', 'Progress']
+const PLACES = ['Today', 'Goals', 'Habits', 'Journal', 'Progress', 'Settings']
+const IN_MORE = ['Progress', 'Settings']
 
-test('every tab opens its screen and is marked as current', async ({ page }) => {
+test('every screen in the menu opens and is marked as current', async ({ page, isMobile }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   const nav = page.getByRole('navigation', { name: 'Main' })
-  for (const tab of TABS) {
-    await nav.getByRole('link', { name: tab }).click()
-    await expect(page.getByRole('heading', { level: 1, name: tab })).toBeVisible()
-    await expect(page).toHaveTitle(`${tab} · Goalwren`)
-    await expect(nav.locator('[aria-current=page]')).toHaveText(tab)
+  for (const name of PLACES) {
+    await goTo(page, name)
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+    await expect(page).toHaveTitle(`${name} · Goalwren`)
+    const current = nav.locator('[aria-current]').filter({ visible: true })
+    await expect(current).toHaveText(isMobile && IN_MORE.includes(name) ? 'More' : name)
   }
   expect(errors).toEqual([])
 })
@@ -54,10 +56,23 @@ test('the theme follows the device until the user chooses', async ({ page }) => 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
 
-test('settings can be reached from Today', async ({ page }) => {
+test('back closes More first, and leaves the screen after that', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'phones only')
   await page.goto('/')
-  await page.getByRole('link', { name: 'Settings' }).filter({ visible: true }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
+  await goTo(page, 'Goals')
+  const more = page.getByRole('button', { name: 'More' })
+  await more.click()
+  const sheet = page.getByRole('dialog', { name: 'More' })
+  await expect(sheet.getByRole('link')).toHaveText(['Progress', 'Settings'])
+  await page.waitForFunction(() => history.state?.goalwrenSheets === 1)
+  await page.goBack()
+  await expect(sheet).toHaveCount(0)
+  await expect(page).toHaveTitle('Goals · Goalwren')
+  await expect(more).toBeFocused()
+  await goTo(page, 'Settings')
+  await expect(page).toHaveTitle('Settings · Goalwren')
+  await page.goBack()
+  await expect(page).toHaveTitle('Goals · Goalwren')
 })
 
 test('an unknown address offers a way back', async ({ page }) => {

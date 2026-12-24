@@ -141,7 +141,7 @@ Urbanist for everything, bundled with the app so it works offline. Weights 500, 
 ## Layout
 
 - Phone: 16px side margins, 10px between tiles. Tiles in two columns. Bottom tabs: Today, Goals, Habits,
-  Journal, Progress. Add button at the bottom right.
+  Journal, and More, which holds the rest. Add button at the bottom right.
 - With more than eight items, or large text switched on, Today uses rows instead of tiles. The user can also
   choose rows.
 - Desktop (from 900px): sidebar on the left, content up to 1120px, tiles in three or four columns. Details
