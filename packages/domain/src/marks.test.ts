@@ -81,4 +81,37 @@ describe('countDone', () => {
     expect(countDone([], tasks)).toEqual({ done: 1, total: 2 })
     expect(countDone([])).toEqual({ done: 0, total: 0 })
   })
+
+  describe('with routines', () => {
+    const habit = (habitId: string, state: 'open' | 'done' | 'skipped') => ({ habitId, state })
+    const simple = (state: 'open' | 'done' | 'skipped') => ({ habitId: null, state })
+    const none = { period: null }
+
+    it('counts each thing once: habits as habits, simple steps together as one', () => {
+      const habits = [
+        { state: 'done' as const, period: null },
+        { state: 'open' as const, period: null },
+      ]
+      const steps = [habit('a', 'done'), simple('done'), simple('open'), habit('b', 'open')]
+      expect(countDone(habits, [], [{ steps, ...none }])).toEqual({ done: 1, total: 3 })
+      const answered = [habit('a', 'done'), simple('done'), simple('skipped'), habit('b', 'open')]
+      expect(countDone(habits, [], [{ steps: answered, ...none }])).toEqual({ done: 2, total: 3 })
+    })
+
+    it('a routine of habits alone adds nothing', () => {
+      const steps = [habit('a', 'done')]
+      expect(countDone([{ state: 'done', period: null }], [], [{ steps, ...none }])).toEqual({
+        done: 1,
+        total: 1,
+      })
+    })
+
+    it('a routine that had its times this week asks for nothing more', () => {
+      const period = { done: 3, target: 3 }
+      expect(countDone([], [], [{ steps: [simple('open')], period }])).toEqual({
+        done: 1,
+        total: 1,
+      })
+    })
+  })
 })

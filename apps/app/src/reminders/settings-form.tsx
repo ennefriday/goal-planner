@@ -63,7 +63,7 @@ export function ReminderSettingsForm({ permission, children }: FormProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Switch
-          label="Habit reminders"
+          label="Habit and routine reminders"
           checked={settings.enabled}
           onChange={(enabled) => save({ enabled })}
         />

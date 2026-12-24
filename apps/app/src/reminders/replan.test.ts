@@ -30,6 +30,7 @@ const facts = (...names: string[]): ReminderFacts => ({
       logs: [],
     },
   })),
+  routines: [],
   settings: { enabled: true, generalTime: '20:00', followUps: 2 },
   dayEndsAt: 0,
 })

@@ -1,7 +1,7 @@
 import type { Schedule, Weekday, WeekStart } from '@goalwren/domain'
 import { weekdayName, weekdaysFrom } from '@goalwren/domain'
 import { Chips, FieldError, NumberField } from '@goalwren/ui/components'
-import type { HabitForm } from './form'
+import type { RhythmForm } from './form'
 
 const RHYTHMS: { value: Schedule['type']; label: string }[] = [
   { value: 'daily', label: 'Every day' },
@@ -21,8 +21,8 @@ const SET_OPTIONS = [
 ] as const
 
 type RhythmFieldsProps = {
-  form: HabitForm
-  set: (change: Partial<HabitForm>) => void
+  form: RhythmForm
+  set: (change: Partial<RhythmForm>) => void
   errors: Record<string, string>
   weekStart: WeekStart
 }

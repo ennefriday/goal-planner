@@ -10,8 +10,9 @@ const BODY = {
 }
 
 /** A planned reminder as it will read on the phone. */
-export function toReminder({ kind, names, habitId, day, time, id, at }: PlannedReminder): Reminder {
-  const slot = { habitId, day, time }
+export function toReminder(planned: PlannedReminder): Reminder {
+  const { kind, names, habitId, routineId, day, time, id, at } = planned
+  const slot = { habitId, ...(routineId && { routineId }), day, time }
   if (names.length === 1) {
     const body = BODY[kind === 'general' ? 'follow_up' : kind]
     return { id, at, slot, title: names[0] ?? '', body }

@@ -9,6 +9,7 @@ const PAGES = {
   plans: planPath,
   milestones: milestonePath,
   habits: (id: string): string => `/habits/${id}`,
+  routines: (id: string): string => `/routines/${id}`,
 }
 
 const LINE = 'pressable flex min-h-14 w-full items-start gap-3 py-3 text-left'
