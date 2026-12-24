@@ -42,3 +42,14 @@ export const test = signedOutTest.extend<{ me: User }>({
 })
 
 export { expect } from '@playwright/test'
+
+/** Goes to a screen through the main menu. On a phone some of them are behind "More". */
+export async function goTo(page: Page, name: string) {
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  const link = nav.getByRole('link', { name, exact: true })
+  await nav.waitFor()
+  if (await link.isVisible()) return link.click()
+  await nav.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('dialog', { name: 'More' }).getByRole('link', { name, exact: true }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+}

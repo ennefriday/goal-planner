@@ -13,19 +13,17 @@ import {
 import { tapFeedback } from '@goalwren/platform/haptics'
 import {
   Button,
-  cx,
   EmptyState,
   ErrorState,
   FloatingButton,
   IconButton,
-  iconButtonClass,
   Loading,
   RowList,
   Skeleton,
   TileGrid,
 } from '@goalwren/ui/components'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3, Settings } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
 import { type ReactNode, useCallback, useState } from 'react'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
@@ -152,22 +150,13 @@ function Plan({ plan, today, onDay }: PlanProps) {
       <Screen
         title={titleOf(day, today, allDone)}
         action={
-          <div className="flex items-center gap-2">
-            {anything && (
-              <span className="hidden desk:block">
-                <Button icon={Plus} onClick={add}>
-                  Add
-                </Button>
-              </span>
-            )}
-            <Link
-              to="/settings"
-              aria-label="Settings"
-              className={cx(iconButtonClass, '-mr-2.5 desk:hidden')}
-            >
-              <Settings aria-hidden className="size-6" strokeWidth={2} />
-            </Link>
-          </div>
+          anything && (
+            <span className="hidden desk:block">
+              <Button icon={Plus} onClick={add}>
+                Add
+              </Button>
+            </span>
+          )
         }
         line={
           <DayLine

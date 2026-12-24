@@ -22,7 +22,7 @@ Phases 0 to 3 are built. They are done once the user has used them on their phon
 | Sign-in, account, sync status and trash (Phase 1) | Built, tested against a copy of Supabase's login. Needs the real project (`setup/sign-in.md`) and a real phone |
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
-| Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Waiting for approval |
+| Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Being built |
 | Goals, plans, milestones, tasks, search, habit links (Phase 3) | Built and tested in the browser. Needs the user's phone |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
 | Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |

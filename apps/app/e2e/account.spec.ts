@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import type { FakeSupabase } from './fake-supabase'
-import { expect, signIn, test } from './signed-in'
+import { expect, goTo, signIn, test } from './signed-in'
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' })
@@ -92,9 +92,9 @@ test('screens that were not opened before still open without a connection', asyn
   await expect(title(page, 'Today')).toBeVisible()
   await page.waitForLoadState('networkidle')
   await context.setOffline(true)
-  for (const tab of ['Goals', 'Habits', 'Journal', 'Progress']) {
-    await page.getByRole('link', { name: tab }).click()
-    await expect(title(page, tab)).toBeVisible()
+  for (const name of ['Goals', 'Habits', 'Journal', 'Progress', 'Settings']) {
+    await goTo(page, name)
+    await expect(title(page, name)).toBeVisible()
   }
 })
 

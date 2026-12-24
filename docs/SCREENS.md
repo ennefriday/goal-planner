@@ -1,6 +1,6 @@
 # Screens
 
-Every screen with its states. Status: Phases 1 to 3 are built. Phase 4 is waiting for approval. Later phases are added when they start.
+Every screen with its states. Status: Phases 1 to 3 are built. Phase 4 is being built. Later phases are added when they start.
 
 ## Rules for every screen
 
@@ -152,8 +152,6 @@ typing mistakes.
 
 ## Phase 4: check-in, journal and routines
 
-Waiting for approval.
-
 ### Check-in
 
 A small card at the top of Today. It is never in the way: one tap opens it, one tap puts it away for the day.
@@ -192,9 +190,15 @@ A small card at the top of Today. It is never in the way: one tap opens it, one 
 - The lock is for each device. The PIN never leaves it and is kept only as a scrambled check. Settings says in one line
   that this protects the screen and is not full encryption.
 
+### More
+
+- The phone's bottom bar ends with **More**, three dots, in place of Progress: Today, Goals, Habits, Journal, More.
+- It opens a small sheet with Routines, Progress and Settings. More is marked as current on any of those screens.
+- The gear on Today goes, because Settings is one tap further on every screen now.
+- The desktop's sidebar has room, so it lists them all: Today, Goals, Habits, Routines, Journal, Progress, Settings.
+
 ### Routines
 
-- The Habits tab gets a switch: **Habits** or **Routines**.
 - A routine card: name, time, number of steps, and "3 of 5" when started today.
 - **Building one:** a name, then its steps: pick existing habits, or type simple steps one after another. Drag to
   reorder. Days, time and goal are optional. "Morning" and "Evening" are offered as starting points, and every step in

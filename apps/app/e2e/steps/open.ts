@@ -16,7 +16,8 @@ type Table = Parameters<FakeSupabase['save']>[1]
 /** Saves things this user has already, and answers with their ids. */
 export type Seed = {
   add: (table: Table, fields: Fields) => string
-  change: (table: Table, id: string, fields: Fields) => void
+  /** Things that change together, such as a goal deleted with its plans, share one moment: `at`. */
+  change: (table: Table, id: string, fields: Fields, at?: string) => void
   /** What the server has. */
   row: (id: string) => Fields | undefined
   goal: (title: string, area?: string) => string
@@ -59,7 +60,7 @@ export const test = signedIn.extend<{ watched: undefined; seed: Seed }>({
         [...server.data.account(me.id).rows.values()]
           .map(({ row }) => row)
           .find((r) => r.id === id),
-      change: (table, id, fields) => void server.save(me, table, fields, id),
+      change: (table, id, fields, at) => void server.save(me, table, fields, id, at),
       goal: (title, area = 'health') => {
         const name = area.charAt(0).toUpperCase() + area.slice(1)
         const category_id = add('categories', { name, icon: 'shapes', color: area, sort: sort++ })

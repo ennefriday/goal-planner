@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, signedOutTest as test } from './signed-in'
+import { expect, goTo, signedOutTest as test } from './signed-in'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
@@ -48,7 +48,7 @@ test('creating an account with a code from the email', async ({ page, server }) 
   await code(page).pressSequentially(`${sent.slice(0, 4)} ${sent.slice(4)}`)
   await page.keyboard.press('Enter')
   await expect(title(page, 'Today')).toBeVisible()
-  await page.getByRole('link', { name: 'Settings' }).filter({ visible: true }).click()
+  await goTo(page, 'Settings')
   await expect(page.getByText('new@example.com')).toBeVisible()
 })
 

@@ -259,9 +259,9 @@ test('an address without a plan says so', async ({ page, seed }) => {
   await expect(page.getByRole('link', { name: 'See your goals' })).toBeVisible()
 
   // Deleted on another device, together with its goal.
-  const deleted_at = `${inDays(-1)}T08:00:00Z`
-  seed.change('goals', goal, { deleted_at })
-  seed.change('plans', plan, { deleted_at })
+  const deleted_at = new Date().toISOString()
+  seed.change('goals', goal, { deleted_at }, deleted_at)
+  seed.change('plans', plan, { deleted_at }, deleted_at)
   await visit(page, `/goals/plans/${plan}`)
   await expect(page.getByText('together with the goal “Run a half marathon')).toBeVisible()
   await page.getByRole('button', { name: 'Restore goal' }).click()
