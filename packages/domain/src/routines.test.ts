@@ -72,7 +72,7 @@ it('names what was passed over because it was done elsewhere', () => {
 it('says how far it is, and what was skipped once it is over', () => {
   expect(runWords(steps('done', 'skipped', 'open'))).toBe('2 of 3')
   expect(runWords(steps('done', 'elsewhere'))).toBe('2 of 2')
-  expect(runWords(steps('done', 'skipped'))).toBe('2 of 2 · 1 skipped')
+  expect(runWords(steps('done', 'skipped'))).toBe('1 done, 1 skipped')
 })
 
 it('puts set times first, and keeps the given order otherwise', () => {

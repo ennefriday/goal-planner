@@ -128,7 +128,13 @@ function Steps({ details, day, today, onToday }: StepsProps) {
   const [typed, setTyped] = useState<{ id: string; value: string }>()
   const [wrong, setWrong] = useState(false)
   const amountField = useRef<HTMLInputElement>(null)
-  const settling = useSettling(step?.id)
+  const settling = useSettling(step?.id ?? '')
+  const title = useRef<HTMLHeadingElement>(null)
+  // With large text the buttons are further down, and the next step would begin out of sight.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: it runs for each new step
+  useEffect(() => {
+    title.current?.scrollIntoView({ block: 'nearest' })
+  }, [step?.id])
 
   const move = (go: () => void) => {
     setTyped(undefined)
@@ -192,7 +198,10 @@ function Steps({ details, day, today, onToday }: StepsProps) {
         <Middle>
           <div key={step.id} className="flex animate-rise-in flex-col gap-4">
             {passed.length > 0 && <p>{passedWords(passed.map(({ title }) => title))}</p>}
-            <h2 className="text-balance break-words font-extrabold text-display leading-[1.1]">
+            <h2
+              ref={title}
+              className="text-balance break-words font-extrabold text-display leading-[1.1]"
+            >
               {step.title}
             </h2>
             <State state={state} />
@@ -236,9 +245,9 @@ function Steps({ details, day, today, onToday }: StepsProps) {
   )
 }
 
-/** True for a moment after a new step has come. */
-function useSettling(step: string | undefined) {
-  const [settled, setSettled] = useState(step)
+/** True for a moment after a new step has come. The end counts as one, unless the run opened on it. */
+function useSettling(step: string, first = step) {
+  const [settled, setSettled] = useState(first)
   useEffect(() => {
     const timer = setTimeout(() => setSettled(step), ONE_TAP)
     return () => clearTimeout(timer)
@@ -311,8 +320,10 @@ type EndingProps = {
 /** The whole screen fills with the area's colour, as a finished tile does. */
 function Ending({ details: { routine, steps }, area, fresh, children }: EndingProps) {
   const leave = useLeave()
+  const settling = useSettling('end', fresh ? '' : 'end')
   const heading = useRef<HTMLHeadingElement>(null)
   const any = steps.some(({ state }) => state === 'done')
+  const all = steps.every(({ state }) => state === 'done')
   // The button that had the focus is gone.
   useEffect(() => {
     if (fresh) heading.current?.focus({ preventScroll: true })
@@ -343,14 +354,14 @@ function Ending({ details: { routine, steps }, area, fresh, children }: EndingPr
             tabIndex={-1}
             className="text-balance break-words font-extrabold text-display leading-[1.1] outline-none"
           >
-            {any ? 'All done' : 'Skipped this time'}
+            {all ? 'All done' : any ? 'Finished' : 'Skipped this time'}
           </h2>
           <p className="font-semibold">{runWords(steps)}</p>
         </div>
       </Middle>
-      <div className="flex flex-col gap-3">
+      <div className={cx('flex flex-col gap-3', settling && 'pointer-events-none')}>
         <Button wide onClick={leave}>
-          Close
+          Done
         </Button>
         <div className="flex min-h-12">{children}</div>
       </div>

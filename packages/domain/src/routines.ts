@@ -43,11 +43,11 @@ export function passedOver<T extends Step>(steps: readonly T[], index: number): 
   return before.slice(before.findLastIndex((step) => !step.elsewhere) + 1)
 }
 
-/** "3 of 5", and what was skipped once it is over: "5 of 5 · 1 skipped". */
+/** "3 of 5", or once it is over with something skipped, "4 done, 1 skipped". */
 export function runWords(steps: readonly Pick<Step, 'state'>[]): string {
   const skipped = steps.filter(({ state }) => state === 'skipped').length
-  const words = `${steps.filter(isAnswered).length} of ${steps.length}`
-  return isComplete(steps) && skipped > 0 ? `${words} · ${skipped} skipped` : words
+  if (isComplete(steps) && skipped > 0) return `${steps.length - skipped} done, ${skipped} skipped`
+  return `${steps.filter(isAnswered).length} of ${steps.length}`
 }
 
 /** Set times first, in order. What has the same time, or none, keeps the order it came in. */
