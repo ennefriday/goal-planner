@@ -26,17 +26,17 @@ export function RoutineOrder({ routines }: { routines: RoutineDetails[] }) {
         const { area, areaName } = areaOf(item.area)
         const named = { id: idOf(item), title: nameOf(item) }
         return (
-          <div className="flex min-h-16 items-center gap-3">
+          <div className="flex min-h-16 flex-wrap items-center gap-x-3 py-2">
             <span
               data-area={area}
               className="grid size-10 shrink-0 place-items-center rounded-sm bg-area-tint"
             >
               <AreaIcon area={area} label={areaName} />
             </span>
-            <span className="line-clamp-2 min-w-0 flex-1 break-words font-bold leading-tight">
+            <span className="line-clamp-2 min-w-0 flex-1 basis-24 break-words font-bold leading-tight">
               {named.title}
             </span>
-            <div className="-mr-2.5 flex shrink-0">
+            <div className="-mr-2.5 ml-auto flex shrink-0">
               {moving === named.id ? (
                 <Movers
                   item={named}
