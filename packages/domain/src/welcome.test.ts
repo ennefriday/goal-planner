@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { goalIdeas, habitIdeas, IDEAS } from './ideas'
 import {
   type AreaColour,
+  areaFor,
   goalTitle,
   nextHint,
   toggleArea,
@@ -29,6 +30,16 @@ describe('choosing areas', () => {
     expect(toggleArea(['mental'], 'health')).toEqual(['mental', 'health'])
     expect(toggleArea(['mental', 'health', 'career'], 'others')).toBeNull()
     expect(toggleArea(['mental', 'health', 'career'], 'health')).toEqual(['mental', 'career'])
+  })
+})
+
+describe('areaFor', () => {
+  it('follows the choice of areas', () => {
+    expect(areaFor('health', ['mental', 'health'])).toBe('health')
+    expect(areaFor('health', ['mental'])).toBe('mental')
+    expect(areaFor(null, ['mental', 'health'])).toBe('mental')
+    expect(areaFor('health', [])).toBe('health')
+    expect(areaFor(null, [])).toBeNull()
   })
 })
 

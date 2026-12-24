@@ -1,0 +1,10 @@
+/* The check-in card answers the hint that points at it. */
+[data-nudged] {
+  animation: nudge var(--time-icon) var(--ease-out);
+}
+
+@keyframes nudge {
+  50% {
+    transform: scale(1.025);
+  }
+}

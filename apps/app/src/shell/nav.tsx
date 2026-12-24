@@ -21,7 +21,7 @@ type Place = {
   /** Behind "More" on a phone. The sidebar has room for it. */
   inMore?: boolean
 }
-const PLACES: Place[] = [
+export const PLACES: Place[] = [
   { to: '/', label: 'Today', Icon: CalendarCheck },
   { to: '/goals', label: 'Goals', Icon: Flag },
   { to: '/habits', label: 'Habits', Icon: Repeat },
@@ -41,8 +41,8 @@ const activeOptions = (to: string) => ({ exact: to === '/', includeSearch: false
 export function Nav() {
   const [open, setOpen] = useState(false)
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  // Running a routine takes the whole screen, with its own way out.
-  if (/^\/routines\/./.test(path)) return null
+  // Running a routine and the welcome take the whole screen, with their own way out.
+  if (/^\/(routines\/.|welcome)/.test(path)) return null
   const isInMore = MORE.some(({ to }) => path.startsWith(to))
   return (
     <>

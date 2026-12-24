@@ -30,6 +30,7 @@ import { type ReactNode, useCallback, useState } from 'react'
 import { CheckIn } from '../check-in/check-in'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
+import { NextHint } from '../onboarding/next-hint'
 import { Screen } from '../shell/screen'
 import { lately, useLatelyRound } from '../tasks/lately'
 import { useTaskTicks } from '../tasks/ticks'
@@ -216,11 +217,15 @@ function Plan({ plan, today, onDay }: PlanProps) {
                 Hold {habits.length > 0 ? 'a habit' : 'a task'} to open it.
               </p>
             )}
+            {day === today && <NextHint plan={plan} onHabit={addHabit} />}
           </div>
         ) : anything ? (
-          <EmptyState>
-            {day === today ? 'Nothing planned today.' : 'Nothing was planned this day.'}
-          </EmptyState>
+          <div className="flex flex-col gap-8 pb-20 desk:pb-0">
+            <EmptyState>
+              {day === today ? 'Nothing planned today.' : 'Nothing was planned this day.'}
+            </EmptyState>
+            {day === today && <NextHint plan={plan} onHabit={addHabit} />}
+          </div>
         ) : (
           <EmptyState
             action={
