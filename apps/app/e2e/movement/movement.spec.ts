@@ -1,6 +1,16 @@
 import type { Page } from '@playwright/test'
 import { habitId, onToday } from '../habits/open'
-import { expect, group, namesIn, quickAdd, row, settled, test, tick } from '../tasks/open'
+import {
+  expect,
+  group,
+  namesIn,
+  quickAdd,
+  row,
+  savedTasks,
+  settled,
+  test,
+  tick,
+} from '../tasks/open'
 import { jumped, moved, watchMovement } from './watch'
 
 const TASKS = ['One', 'Two', 'Three'].map((title, sort) => ({ title, due: 0, sort }))
@@ -156,13 +166,15 @@ test('icons answer when they are used, once', async ({ page, openTasks }) => {
   expect((await soFar()).slice(2)).toEqual(['icon lucide-plus'])
 })
 
-test('with less motion nothing moves at all', async ({ page, openTasks }) => {
+test('with less motion nothing moves at all', async ({ page, server, me, openTasks }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await watchMovement(page)
   await openTasks(page, TASKS, '/')
   await tick(page, 'One').or(onToday(page, 'One')).click()
   await expect(count(page, '1 of 3 done')).toBeVisible()
   await expect(page.locator('.roll')).toHaveCount(0)
+  // The screen is ahead of the storage, and a reload would cut the saving short.
+  await expect.poll(() => savedTasks(server, me), { timeout: 15_000 }).toContain('One done')
   await page.goto('/goals/tasks')
   await tick(page, 'Two').check()
   await expect.poll(() => namesIn(page, 'Today'), { timeout: 6000 }).toEqual(['Three'])
