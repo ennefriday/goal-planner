@@ -1,5 +1,5 @@
 import { useData, useLive } from '@goalwren/data/react'
-import { badgeWords, type Day } from '@goalwren/domain'
+import { BADGES, badgeWords, type Day } from '@goalwren/domain'
 import { useEffect } from 'react'
 import { LOOKS } from './look'
 
@@ -7,8 +7,8 @@ import { LOOKS } from './look'
 export function EarnedOn({ day }: { day: Day }) {
   const { badges } = useData()
   const { value } = useLive((data) => data.badges.list(), [])
-  const earned = value?.filter(({ earnedOn }) => earnedOn === day) ?? []
-  const keys = earned.map(({ key }) => key)
+  const today = new Set(value?.filter(({ earnedOn }) => earnedOn === day).map(({ key }) => key))
+  const keys = BADGES.filter((key) => today.has(key))
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the keys are new each time, their words are not
   useEffect(() => {
