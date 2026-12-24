@@ -253,6 +253,47 @@ On a phone a short list, each line opening its own page. On a desktop the list s
   the streak flame flickers once when it grows. Always under half a second, never while something waits for a tap, and
   nothing with reduced motion.
 
+## Phase 6: calendar and progress
+
+What each number means is in `docs/ANALYTICS.md`.
+
+### Calendar
+
+Its own screen, under "More" on a phone and in the sidebar on a desktop. A tap on the date on Today opens it too.
+
+- **Month:** a mosaic of days. A day that has passed is shaded by how much of its plan was done, today has a ring, and
+  days ahead are pale with up to three small marks in the colours of what is due. Below it, or beside it on a desktop,
+  the chosen day as a list.
+- **Week:** seven columns on a desktop. On a phone a strip of seven days with the chosen day below, swiped or stepped
+  with arrows. Things with a time come first, in order, then the rest.
+- **What it shows:** tasks by due date, milestones and goals on their dates, habits and routines on their planned days,
+  and the mood of the check-in. Habits ahead are one quiet line, "4 habits", that opens on tap.
+- **What it does:** a tap opens the item. "Add" on a day makes a task for that day. A task can be dragged to another day,
+  or moved with "Change date" in its sheet. Ticking works as on Today, for today and the two days before.
+- **Empty:** "Nothing planned." with Add.
+
+### Progress
+
+From top to bottom, with one switch for all of it: Week, Month, Year, and arrows to earlier ones.
+
+| Block | Shows |
+|---|---|
+| **Done** | One large number and how it compares, with a bar for each day, week or month |
+| **The year** | The wall of 365 tiles. Tap a tile for that day. Choose one habit to see only that |
+| **Habits** | Each habit with its consistency as a bar, and its streak. The best first. A tap opens the habit |
+| **Goals** | Each goal in progress with its line over the period and how far it moved. What is due soonest |
+| **Tasks** | Finished per day, week or month as bars. On time, open and overdue as three plain numbers |
+| **Mood** | A row of faces over the days, with the check-ins counted |
+| **Life areas** | One wall of tiles, each area as large as its share of what was done, with its name and number |
+| **Badges** | As now |
+
+- A block with nothing in it yet is one line that says what fills it, never an empty chart.
+- Every chart can be touched for the exact number, has a text version for a screen reader, and never relies on colour
+  alone. Areas have their colour and name, totals are in ink.
+- Charts draw themselves in once, by movement only. Nothing moves with reduced motion.
+- It opens in under a second with three years of data on a cheap phone. Blocks further down are worked out as they come
+  near.
+
 ## Not in these phases
 
-Calendar and charts (Phase 6).
+Push, the list of notifications and quiet hours (Phase 7).
