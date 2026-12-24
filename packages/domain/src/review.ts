@@ -1,6 +1,8 @@
 /** The look back at a week: when it is offered, and what it calls quiet. */
 import type { PartOfDay } from './check-in'
+import { type Kept, keptIn } from './consistency'
 import { addDays, type Day, daysBetween, type WeekStart } from './day'
+import type { HabitHistory } from './schedule'
 import { type Span, spanOf } from './span'
 
 /** The week stays open this long after its last day, as late ticks do. */
@@ -27,4 +29,31 @@ export function weekWords(week: Pick<Span, 'start' | 'end'>, locale?: string): s
   const range = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })
   // Thin spaces around the dash would keep a search in the journal from finding it.
   return range.formatRange(new Date(week.start), new Date(week.end)).replaceAll(/\s/g, ' ')
+}
+
+/** A habit in one week: what it asked for, and the days it was done on. */
+interface HabitWeek extends Kept {
+  days: readonly Day[]
+}
+
+const shareOf = ({ done, asked }: Kept) => (asked === 0 ? 0 : done / asked)
+
+/** What a habit asked for in the week so far. On its last evening, what is still open isn't held against it. */
+export function keptInWeek(habit: HabitHistory, week: Span, today: Day): Kept {
+  const ended = keptIn(habit, week, today)
+  if (today !== week.end) return ended
+  const whole = keptIn(habit, week, addDays(today, 1))
+  return shareOf(whole) >= shareOf(ended) ? whole : ended
+}
+
+/**
+ * The habit that went best: the largest part of its plan, then the most days. Only one that was done more than once
+ * and at least half of the time is worth naming.
+ */
+export function bestHabit<T extends HabitWeek>(habits: readonly T[]): T | null {
+  const good = habits.filter((habit) => habit.days.length > 1 && shareOf(habit) >= 0.5)
+  const [best] = good.toSorted(
+    (a, b) => shareOf(b) - shareOf(a) || b.days.length - a.days.length || b.done - a.done,
+  )
+  return best ?? null
 }
