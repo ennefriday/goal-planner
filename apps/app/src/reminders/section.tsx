@@ -12,17 +12,10 @@ import { ReminderSettingsForm } from './settings-form'
 import { TestReminders } from './test-reminders'
 
 export function RemindersSection() {
-  return (
-    <section aria-labelledby="reminders-title" className="flex max-w-md flex-col gap-3 pt-10">
-      <h2 id="reminders-title" className="font-bold text-title">
-        Reminders
-      </h2>
-      {remindersSupported() ? (
-        <OnThisPhone />
-      ) : (
-        <p className="text-pretty text-muted">For now, reminders come only from the Android app.</p>
-      )}
-    </section>
+  return remindersSupported() ? (
+    <OnThisPhone />
+  ) : (
+    <p className="text-pretty text-muted">For now, reminders come only from the Android app.</p>
   )
 }
 

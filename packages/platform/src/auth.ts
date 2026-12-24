@@ -253,6 +253,28 @@ export const finishReset = (
     return auth.getSession()
   })
 
+/** The code that already proved who this is, so a refused password can be tried again. */
+let used: string | undefined
+
+/** For someone signed in: a code from `sendCode('reset', email)` and the new password. The session stays. */
+export const changePassword = (
+  email: string,
+  token: string,
+  password: string,
+): Promise<AuthProblem | null> =>
+  attempt(async (auth) => {
+    if (used !== token) {
+      const { error } = await auth.verifyOtp({ email, token, type: 'recovery' })
+      if (error) return { error }
+      used = token
+    }
+    const { error } = await auth.updateUser({ password })
+    // It already is the password, which is what the user wants.
+    if (error && error.code !== 'same_password') return { error }
+    used = undefined
+    return auth.getSession()
+  })
+
 /** Forgets a reset that was left halfway. */
 export async function leaveReset(): Promise<void> {
   if (!proven) return
