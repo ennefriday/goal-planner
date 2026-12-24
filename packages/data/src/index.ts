@@ -1,5 +1,6 @@
 export type { ActivityLine } from './features/activity'
 export type { Badge } from './features/badges'
+export type { CalendarDay, CalendarItem, DayOverview } from './features/calendar'
 export type { CheckInSaved } from './features/check-ins'
 export type { ExportFiles } from './features/export'
 export { arrangeGoals, type GoalChoice, type GoalFilter, type GoalSort } from './features/goal-list'

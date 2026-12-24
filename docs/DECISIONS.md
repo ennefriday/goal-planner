@@ -120,6 +120,12 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 112 | Life areas on Progress are a wall of tiles, each as large as its share, not a donut. | Ten thin slices are hard to compare | Asked |
 | 113 | No single productivity score, and no average mood. | Neither would mean anything | Our call |
 | 114 | What an address holds is checked, and a value that makes no sense becomes undefined. | The router passes on what is only left out | Our call |
+| 115 | A habit of "3 times a week" or a month counts in a day's share only on days it was done. | It asks for a week, not for that day | Our call |
+| 116 | Today has no shade in the calendar. | What is still open is not missing | Our call |
+| 117 | A task is on its due date in the calendar, done or not. One without a date is on the day it was finished. | It never jumps to another day when ticked | Our call |
+| 118 | More than two days back the calendar shows only routines that were finished. | Routines don't keep their old days | Our call |
+| 119 | A task can be dragged only to today or later. Any other date goes through its sheet. | A day that has passed would make it overdue | Our call |
+| 120 | Habits in the calendar are lines like tasks, not tiles. | In one mixed list a tap always does the same | Our call |
 
 ## To recheck before release
 

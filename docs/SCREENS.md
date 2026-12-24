@@ -269,7 +269,7 @@ Its own screen, under "More" on a phone and in the sidebar on a desktop. A tap o
 - **What it shows:** tasks by due date, milestones and goals on their dates, habits and routines on their planned days,
   and the mood of the check-in. Habits ahead are one quiet line, "4 habits", that opens on tap.
 - **What it does:** a tap opens the item. "Add" on a day makes a task for that day. A task can be dragged to another day,
-  or moved with "Change date" in its sheet. Ticking works as on Today, for today and the two days before.
+  or moved with "Date" in its sheet, which then says where it went, with Undo. Ticking works as on Today, for today and the two days before.
 - **Empty:** "Nothing planned." with Add.
 
 ### Progress

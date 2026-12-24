@@ -139,7 +139,8 @@ describe('wrong tries', () => {
     lock.lockNow()
     expect(await wrongly(lock, 1)).toEqual(['wrong'])
     expect(lock.state().waitLeft).toBe(0)
-  })
+    // Its slow hash is slow on purpose, and this tries it many times.
+  }, 20_000)
 
   it('neither a restart nor another date makes the wait shorter', async () => {
     const lock = await device.start()
