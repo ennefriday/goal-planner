@@ -12,7 +12,7 @@ import {
 } from '../habits/open'
 import { onAndroid } from '../phone'
 import { goTo } from '../signed-in'
-import { card, offlineTest, saveBadges } from './open'
+import { card, saveBadges } from './open'
 
 const count = (days: number) => Array.from({ length: days }, (_, n) => n + 1)
 const pray: SeedHabit = { id: habitId(1), name: 'Pray', area: 'spiritual' }
@@ -132,11 +132,16 @@ test('a message with Undo rises above the card, and both can be reached', async 
   await expect(card(page)).toHaveCount(0)
 })
 
-offlineTest('without a connection it is just the same', async ({ page, context, openApp }) => {
-  await openApp(page, [read])
-  await context.setOffline(true)
-  await onToday(page, 'Read').click()
-  await expect(card(page)).toContainText('2 new badges')
+test.describe('offline', () => {
+  // The browser itself logs each request that can't leave. That is no mistake of the app.
+  test.use({ watched: undefined })
+
+  test('without a connection it is just the same', async ({ page, context, openApp }) => {
+    await openApp(page, [read])
+    await context.setOffline(true)
+    await onToday(page, 'Read').click()
+    await expect(card(page)).toContainText('2 new badges')
+  })
 })
 
 test('a badge that comes from another device is not celebrated', async ({

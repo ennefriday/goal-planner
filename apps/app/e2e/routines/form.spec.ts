@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { goTo } from '../signed-in'
-import { daysAgo, expect, habitId, logs, press, restart, run, step, test } from './open'
+import { daysAgo, expect, habitId, logs, press, restart, run, settled, step, test } from './open'
 
 const form = (page: Page, name = 'Add a routine') => page.getByRole('dialog', { name })
 const card = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(name) })
@@ -128,6 +128,7 @@ test('steps move with a drag, with the arrow keys and with buttons, and Undo bri
   await press(page, 'Move One down')
   await expect.poll(() => stepsIn(page)).toEqual(['Three', 'One', 'Two'])
   await form(page, 'Edit routine').getByLabel('Name').focus()
+  await settled(page)
   const from = await grip('Three').boundingBox()
   const to = await grip('Two').boundingBox()
   if (!from || !to) throw new Error('nothing to drag')

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, habitId, settled, TODAY, test } from '../habits/open'
 import { rowsOf } from '../phone'
 import { goTo } from '../signed-in'
-import { offlineTest, type SeedBadge, saveBadges } from './open'
+import { type SeedBadge, saveBadges } from './open'
 
 const SOME: SeedBadge[] = [
   { key: 'first_habit', day: '2026-11-02', name: 'Pray' },
@@ -81,12 +81,17 @@ test('a badge keeps the name of a habit that was deleted', async ({
   await expect(page.getByRole('dialog')).toContainText('A 30 day streak with “Skip rope”.')
 })
 
-offlineTest('opens without a connection', async ({ page, context, openApp, server, me }) => {
-  saveBadges(server, me, SOME)
-  await openApp(page)
-  await context.setOffline(true)
-  await goTo(page, 'Progress')
-  await expect(page.getByText('4 of 15 badges')).toBeVisible()
+test.describe('offline', () => {
+  // The browser itself logs each request that can't leave. That is no mistake of the app.
+  test.use({ watched: undefined })
+
+  test('opens without a connection', async ({ page, context, openApp, server, me }) => {
+    saveBadges(server, me, SOME)
+    await openApp(page)
+    await context.setOffline(true)
+    await goTo(page, 'Progress')
+    await expect(page.getByText('4 of 15 badges')).toBeVisible()
+  })
 })
 
 async function problems(page: Page) {

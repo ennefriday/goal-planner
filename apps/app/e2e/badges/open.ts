@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { fixedId } from '../../../../packages/data/src/ids'
 import type { FakeSupabase } from '../fake-supabase'
-import { TODAY, test } from '../habits/open'
+import { TODAY } from '../habits/open'
 
 export type SeedBadge = { key: string; day?: string; name?: string }
 
@@ -15,8 +15,3 @@ export function saveBadges(server: FakeSupabase, user: { id: string }, badges: S
 
 /** The card that rises when something is earned. */
 export const card = (page: Page) => page.locator('[data-reward]')
-
-/** Without a connection the browser itself logs every request that fails, so the log says nothing about the app. */
-export const offlineTest = test.extend<{ watched: undefined }>({
-  watched: ({ page: _ }, use) => use(undefined),
-})
