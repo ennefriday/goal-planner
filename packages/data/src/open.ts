@@ -13,6 +13,7 @@ import { plans } from './features/plans'
 import { notificationSettings, profile } from './features/profile'
 import { reminderFacts } from './features/reminders'
 import { routines } from './features/routines'
+import { search } from './features/search'
 import { tasks } from './features/tasks'
 import { dayPlan } from './features/today'
 import { trash } from './features/trash'
@@ -81,6 +82,7 @@ export function dataOf(store: Store) {
     journal: journal(store),
     profile: profile(store),
     notificationSettings: notificationSettings(store),
+    search: search(store),
     trash: trash(store),
     activity: activity(store),
     badges: badges(store),
