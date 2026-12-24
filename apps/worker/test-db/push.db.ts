@@ -19,8 +19,10 @@ async function rpc(claims: { role: string; sub?: string }, name: string, args: o
     const text = JSON.stringify(claims)
     await client.query("select set_config('request.jwt.claims', $1, true)", [text])
     await client.query(`set local role ${claims.role}`)
+    // A list of words is an array in SQL. Everything else that isn't plain stays JSON.
+    const isWords = (value: unknown) => Array.isArray(value) && typeof value[0] === 'string'
     const values = Object.values(args).map((value) =>
-      typeof value === 'object' ? JSON.stringify(value) : value,
+      typeof value === 'object' && !isWords(value) ? JSON.stringify(value) : value,
     )
     const list = Object.keys(args).map((arg, n) => `${arg} => $${n + 1}`)
     const { rows } = await client.query(`select public.${name}(${list}) as answer`, values)
@@ -64,9 +66,9 @@ afterEach(() => {
 
 const wake = () => run(envWith({ PUSH_SECRET: secret }))
 const asUser = (name: string, args: object) => rpc({ role: 'authenticated', sub: user }, name, args)
-const save = async (items: Item[], device = phone) => {
+const save = async (items: Item[], device = phone, platform = 'android') => {
   const token = `token of ${device}`
-  const answer = await asUser('save_push_plan', { device, platform: 'android', token, items })
+  const answer = await asUser('save_push_plan', { device, platform, token, items })
   expect(answer.status).toBe(200)
 }
 const planned = (id: number, inSeconds: number): Item => ({
@@ -103,6 +105,19 @@ it('a plan is sent at its time, once, with whose it is', async () => {
   await pass('1 hour')
   await wake()
   expect(sent().at(-1)).toEqual([`token of ${phone}`, 'show', '2'])
+})
+
+it('an iPhone gets its plan too, and nothing for what was ticked elsewhere', async () => {
+  const iPhone = crypto.randomUUID()
+  await save([planned(1, 60), planned(2, 60)], iPhone, 'web')
+  await asUser('tell_devices', { device: phone, done: [slot(1)] })
+  await wake()
+  expect(sent()).toEqual([])
+  await pass('1 minute')
+  await wake()
+  expect(sent()).toEqual([[`token of ${iPhone}`, 'show', '2']])
+  expect(outside.sent[0]).toMatchObject({ webpush: { headers: { Urgency: 'high' } } })
+  expect(outside.sent[0]).not.toHaveProperty('android')
 })
 
 it('what Firebase could not take comes again, and what it took does not', async () => {
