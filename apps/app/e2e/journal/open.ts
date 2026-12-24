@@ -142,6 +142,8 @@ export async function setPin(page: Page, pin = PIN) {
   await page.getByRole('button', { name: 'Next' }).click()
   await typePin(page, pin)
   await expect(page.getByText('Your journal has a lock now')).toBeVisible()
-  // The sheet takes its step out of the history as it closes, and a reload in that moment is refused.
+  // The sheet takes its step out of the history as it closes. A page that is opened in that moment is refused, so
+  // this waits as long as a hand would.
   await page.waitForFunction(() => !history.state?.goalwrenSheets)
+  await page.waitForTimeout(300)
 }
