@@ -78,6 +78,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 70 | The user can add a life area while adding a habit: a name and one of the ten colours with its icon. | There is no other screen for it yet | Our call |
 | 71 | Each counting habit can set how much one tap adds, such as 5 minutes. The default is 1. | 20 taps for "Read 20 minutes" is not one tap | Our call, suggested to the user |
 | 72 | Phase 3 is built from the plan in `SCREENS.md`. | The user said to continue on 2026-12-24, after being asked to approve it | User |
+| 73 | Search forgives one slip in words of 4 or 5 letters and two in longer ones. Every word typed has to match. | Short words have too many neighbours | Our call |
+| 74 | A habit linked to a goal gets its life area from the goal, so the form hides the area. | Two colours for one thing would confuse | Our call |
 
 ## To recheck before release
 
