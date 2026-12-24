@@ -267,14 +267,17 @@ test('a newer version in another tab reloads this one', async ({ page, me }) => 
   await page.goto('/')
   await expect(title(page, 'Today')).toBeVisible()
   await page.evaluate(() => Object.assign(window, { old: true }))
-  await page.evaluate(async (name) => {
-    const [{ version = 0 } = {}] = await indexedDB.databases()
-    const request = indexedDB.open(name, version + 10)
-    await new Promise((done) => {
-      request.onsuccess = done
-    })
-    request.result.close()
-  }, `goalwren-${me.id}`)
+  // The page may reload before this answers, which is what the test waits for next.
+  await page
+    .evaluate(async (name) => {
+      const [{ version = 0 } = {}] = await indexedDB.databases()
+      const request = indexedDB.open(name, version + 10)
+      await new Promise((done) => {
+        request.onsuccess = done
+      })
+      request.result.close()
+    }, `goalwren-${me.id}`)
+    .catch(() => {})
   await page.waitForFunction(() => !('old' in window))
   await expect(title(page, 'Today')).toBeVisible()
 })
