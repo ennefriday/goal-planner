@@ -1,0 +1,21 @@
+/* Faces and bars draw themselves in once. */
+.mood-drawn {
+  animation: mood-drawn var(--time-pop) var(--ease-pop) backwards;
+}
+
+.mood-bar {
+  transform-origin: left;
+  animation: mood-bar var(--time-reward) var(--ease-out);
+}
+
+@keyframes mood-drawn {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+@keyframes mood-bar {
+  from {
+    transform: scaleX(0);
+  }
+}

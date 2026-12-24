@@ -64,7 +64,7 @@ describe('how far it moved', () => {
     ]
     expect(moveOver(days, MARCH)).toEqual({
       points: [
-        { day: '2026-03-01', percent: 30 },
+        { day: '2026-02-28', percent: 30 },
         { day: '2026-03-05', percent: 35 },
         { day: '2026-03-09', percent: 42 },
         { day: '2026-03-31', percent: 42 },
@@ -80,7 +80,7 @@ describe('how far it moved', () => {
     ]
     expect(moveOver(days, MARCH)).toEqual({
       points: [
-        { day: '2026-03-01', percent: 50 },
+        { day: '2026-02-28', percent: 50 },
         { day: '2026-03-31', percent: 40 },
       ],
       moved: -10,
@@ -90,16 +90,17 @@ describe('how far it moved', () => {
   it('is a flat line when nothing changed', () => {
     expect(moveOver([{ day: '2025-02-20', percent: 50 }], MARCH)).toEqual({
       points: [
-        { day: '2026-03-01', percent: 50 },
+        { day: '2026-02-28', percent: 50 },
         { day: '2026-03-31', percent: 50 },
       ],
       moved: 0,
     })
   })
 
-  it('starts at nothing on the first day of a new goal', () => {
+  it('starts at nothing before the first day of a new goal', () => {
     expect(moveOver([{ day: '2026-03-10', percent: 25 }], MARCH)).toEqual({
       points: [
+        { day: '2026-03-09', percent: 0 },
         { day: '2026-03-10', percent: 25 },
         { day: '2026-03-31', percent: 25 },
       ],

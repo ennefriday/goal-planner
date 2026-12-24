@@ -1,11 +1,6 @@
 /** Small counts for Progress. Each is written out in docs/ANALYTICS.md. */
 import { addDays, type Day, daysBetween, type Period } from './day'
 
-/** How many of the days fall in each bar. */
-export function perBar(bars: readonly Period[], days: readonly Day[]): number[] {
-  return bars.map(({ start, end }) => days.filter((day) => day >= start && day <= end).length)
-}
-
 /** Of the finished tasks that have a due date: how many were done by then? A task without one is never late. */
 export function onTime(finished: readonly { completedDay: Day | null; dueDate: Day | null }[]): {
   count: number

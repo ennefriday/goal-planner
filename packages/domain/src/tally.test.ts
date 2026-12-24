@@ -1,14 +1,5 @@
 import { expect, it } from 'vitest'
-import { barsOf, spanOf } from './span'
-import { daysCheckedIn, onTime, perBar } from './tally'
-
-it('puts each day in its bar, also in a week across two years', () => {
-  const week = spanOf('2027-01-01', 'week', 'monday')
-  const days = ['2026-12-27', '2026-12-28', '2026-12-31', '2027-01-01', '2027-01-01', '2027-01-04']
-  expect(perBar(barsOf(week, 'monday'), days)).toEqual([1, 0, 0, 1, 2, 0, 0])
-  const year = spanOf('2027-01-01', 'year', 'monday')
-  expect(perBar(barsOf(year, 'monday'), days)).toEqual([3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
-})
+import { daysCheckedIn, onTime } from './tally'
 
 it('is on time on the due date itself, and says nothing about tasks without one', () => {
   const task = (completedDay: string, dueDate: string | null) => ({ completedDay, dueDate })

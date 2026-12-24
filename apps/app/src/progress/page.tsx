@@ -19,6 +19,9 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { BadgesBlock } from '../badges/section'
 import { Screen } from '../shell/screen'
+import { GoalsBlock } from './goals'
+import { MoodBlock } from './mood'
+import { TasksBlock } from './tasks'
 
 const UNITS: { value: SpanUnit; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -88,6 +91,9 @@ export function ProgressPage() {
         </div>
       </div>
       <div className="flex flex-col gap-12">
+        <GoalsBlock span={span} today={today} weekStart={weekStart} />
+        <TasksBlock span={span} today={today} weekStart={weekStart} />
+        <MoodBlock span={span} today={today} weekStart={weekStart} />
         <BadgesBlock />
       </div>
     </Screen>

@@ -22,7 +22,7 @@ export const isQuiet = (done: number): boolean => done <= FEW
 export const isWorthReview = (firstUse: Day | null, week: Span): boolean =>
   firstUse !== null && daysBetween(firstUse, week.end) >= 2
 
-/** "21–27 December", "28 December – 3 January". */
+/** "21 – 27 December". It names a year only where the week crosses into another. */
 export function weekWords(week: Pick<Span, 'start' | 'end'>, locale?: string): string {
   const range = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })
   // Thin spaces around the dash would keep a search in the journal from finding it.
