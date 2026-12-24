@@ -316,6 +316,22 @@ const bytes = (text: string) => new TextEncoder().encode(text)
 const hex = (data: Uint8Array) =>
   Array.from(data, (byte) => byte.toString(16).padStart(2, '0')).join('')
 
+/**
+ * Removes the account and everything it has on the server. Clear this device afterwards, with `signOut`. Needs a
+ * connection and a session.
+ */
+export async function deleteAccount(): Promise<AuthProblem | null> {
+  try {
+    const { error } = await (await connect()).rpc('delete_account')
+    // Already gone, on another device perhaps.
+    if (!error || error.message === 'account_gone') return null
+    console.error('Delete account', error)
+    return navigator.onLine ? 'unknown' : 'offline'
+  } catch {
+    return 'offline'
+  }
+}
+
 /** Forgets the account and the session. Clear the user's things first, with `sync.signOut`. */
 export async function signOut(): Promise<void> {
   const saved = await secureStorage.getItem(SESSION)
