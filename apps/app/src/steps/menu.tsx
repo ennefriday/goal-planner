@@ -69,7 +69,7 @@ export function Menu({ label, items }: { label: string; items: readonly MenuItem
             aria-label={label}
             data-raised
             onKeyDown={onKeyDown}
-            className="absolute top-full right-0 z-20 mt-1 max-h-[70dvh] w-max min-w-56 max-w-[calc(100vw-2rem)] animate-rise-in overflow-y-auto rounded-md bg-bg p-1.5 shadow-float"
+            className="absolute top-full right-0 z-20 mt-1 max-h-[70dvh] w-max min-w-[min(14rem,100vw-32px)] max-w-[calc(100vw-32px)] animate-rise-in overflow-y-auto rounded-md bg-bg p-1.5 shadow-float"
           >
             {items.map((item) => (
               <div

@@ -1,12 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { deadlineWords, distanceWords, periodWords, shortDate, spanWords } from './deadline'
+import {
+  deadlineWords,
+  distanceWords,
+  longDate,
+  periodWords,
+  shortDate,
+  spanWords,
+} from './deadline'
 
 const TODAY = '2026-12-23'
 const GB = 'en-GB'
 
-it('leaves out the year only when it is this one', () => {
-  expect(shortDate('2026-12-30', TODAY, GB)).toBe('30 Dec')
-  expect(shortDate('2027-01-02', TODAY, GB)).toBe('2 Jan 2027')
+it('gives the year only when a date could be mistaken without it', () => {
+  expect(shortDate('2026-01-02', TODAY, GB)).toBe('2 Jan')
+  expect(shortDate('2027-01-02', TODAY, GB)).toBe('2 Jan')
+  expect(shortDate('2027-09-02', TODAY, GB)).toBe('2 Sept 2027')
+  expect(shortDate('2025-12-30', TODAY, GB)).toBe('30 Dec 2025')
+  expect(longDate('2027-01-02', TODAY, GB)).toBe('Saturday 2 January')
 })
 
 describe('how far away a day is', () => {
@@ -37,7 +47,7 @@ it('names a close day, and gives the date of any other', () => {
 })
 
 it('says a period with whatever dates there are', () => {
-  expect(periodWords('2026-12-01', '2027-03-12', TODAY, GB)).toBe('1 Dec to 12 Mar 2027')
+  expect(periodWords('2026-12-01', '2027-03-12', TODAY, GB)).toBe('1 Dec to 12 Mar')
   expect(periodWords('2026-12-01', '2026-12-01', TODAY, GB)).toBe('1 Dec')
   expect(periodWords('2026-12-01', null, TODAY, GB)).toBe('From 1 Dec')
   expect(periodWords(null, '2026-12-31', TODAY, GB)).toBe('Until 31 Dec')

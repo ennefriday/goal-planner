@@ -64,7 +64,7 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
   const { plans, trash } = useData()
   const { setPlan } = useStatus()
   const navigate = useNavigate()
-  const { show, close, props, id: taskId } = useSheets<'edit' | 'move' | 'delete' | 'task'>()
+  const { show, close, props, keyOf, id: taskId } = useSheets<'edit' | 'move' | 'delete' | 'task'>()
   const { view, setView } = useStepView()
   const openTask = useCallback((task: string) => show('task', task), [show])
 
@@ -140,11 +140,6 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
           />
         )}
         <section aria-label="Steps">
-          {progress === null && !finished && (
-            <p className="pb-2 text-muted">
-              What has to happen first? Add it as a task or milestone.
-            </p>
-          )}
           <StepList
             of={item}
             nodes={nodes}
@@ -152,12 +147,14 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
             onOpenTask={openTask}
             view={views ? view : 'list'}
             closed={finished}
+            emptyLine="What has to happen first?"
           />
         </section>
       </PageBody>
       <PlanSheet {...props('edit')} id={id} />
-      <TaskSheet {...props('task')} id={taskId} />
+      <TaskSheet key={keyOf('task')} {...props('task')} id={taskId} />
       <MoveSheet
+        key={keyOf('move')}
         {...props('move')}
         item={item}
         from={parentOfPlan(plan)}
@@ -165,7 +162,7 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
         move={(to) => plans.update(id, { parent: toGoal(to) })}
         undo={() => plans.update(id, { parent: parentOfPlan(plan), sort: plan.sort })}
       />
-      <DeleteSheet {...props('delete')} item={item} onDelete={remove} />
+      <DeleteSheet key={keyOf('delete')} {...props('delete')} item={item} onDelete={remove} />
     </Screen>
   )
 }

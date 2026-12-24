@@ -1,5 +1,6 @@
 import type { MilestoneNode, PlanNode, StepTask } from '@goalwren/data'
 import { useStepList } from './context'
+import { GroupTitle } from './group-title'
 import { Tasks } from './tasks'
 
 type OtherTasksProps = {
@@ -16,11 +17,7 @@ export function OtherTasks({ nodes, after, label }: OtherTasksProps) {
   const titled = after.some((node) => isShown('plan' in node ? node.plan : node.milestone))
   return (
     <>
-      {titled && (
-        <p aria-hidden className="pt-4 pb-1 font-bold text-label">
-          Other tasks
-        </p>
-      )}
+      {titled && <GroupTitle>Other tasks</GroupTitle>}
       <Tasks nodes={nodes} label={titled ? `Other ${label.toLowerCase()}` : label} />
     </>
   )

@@ -3,19 +3,18 @@ import { useData } from '@goalwren/data/react'
 import { Tick } from '@goalwren/ui/components'
 import { useId, useState } from 'react'
 import { showProblem } from '../problem'
-import { useStatus } from './change'
+import { useTick } from './use-tick'
 
 /** A milestone without tasks: tick it, or say how far it is. Needs a `data-area` around it. */
 export function ByHand({ milestone }: { milestone: Row<'milestones'> }) {
-  const { tickMilestone } = useStatus()
-  const done = milestone.status === 'completed'
+  const { done, tick } = useTick(milestone, 0)
   return (
     <div className="flex flex-col gap-3">
       <div className="[--tick-fill:var(--area)] [--tick-on:var(--on-area)]">
         <Tick
           label={done ? 'Done' : 'Mark as done'}
           checked={done}
-          onChange={() => void tickMilestone(milestone, 0)}
+          onChange={(next) => void tick(next)}
         />
       </div>
       {!done && <Percent key={milestone.manualProgress} milestone={milestone} />}

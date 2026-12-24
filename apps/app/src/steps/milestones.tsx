@@ -6,16 +6,24 @@ import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 import { showProblem } from '../problem'
 import { AddSteps } from './add-steps'
-import { useStatus } from './change'
 import { useStepList } from './context'
+import { GroupTitle } from './group-title'
 import { SmallLine } from './small-line'
 import { StepMark } from './step-mark'
 import { Tasks } from './tasks'
 import { type Order, OrderButtons, Toggle } from './toggle'
+import { useTick } from './use-tick'
 import { milestoneLine, taskCount } from './words'
 
+type MilestonesProps = {
+  nodes: MilestoneNode[]
+  label: string
+  /** Shown above them when something else stands there. */
+  title?: string | false
+}
+
 /** Milestones as stops on a path, in the user's own order. */
-export function Milestones({ nodes, label }: { nodes: MilestoneNode[]; label: string }) {
+export function Milestones({ nodes, label, title }: MilestonesProps) {
   const { milestones } = useData()
   const { isShown } = useStepList()
   const shown = nodes.filter(({ milestone }) => isShown(milestone))
@@ -26,19 +34,22 @@ export function Milestones({ nodes, label }: { nodes: MilestoneNode[]; label: st
   }
   if (shown.length === 0) return null
   return (
-    <ul aria-label={label}>
-      {shown.map((node, index) => (
-        <Stop
-          key={node.milestone.id}
-          node={node}
-          order={{
-            isFirst: index === 0,
-            isLast: index === shown.length - 1,
-            onMove: (by) => move(node.milestone.id, by),
-          }}
-        />
-      ))}
-    </ul>
+    <>
+      {title && <GroupTitle>{title}</GroupTitle>}
+      <ul aria-label={title || label}>
+        {shown.map((node, index) => (
+          <Stop
+            key={node.milestone.id}
+            node={node}
+            order={{
+              isFirst: index === 0,
+              isLast: index === shown.length - 1,
+              onMove: (by) => move(node.milestone.id, by),
+            }}
+          />
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -46,11 +57,11 @@ function Stop({ node, order }: { node: MilestoneNode; order: Order }) {
   const { milestone, progress, tasks } = node
   const { id, title, status } = milestone
   const { today, ordering, isOpen, setOpen } = useStepList()
-  const { tickMilestone } = useStatus()
   const inside = useId()
   const finished = isFinished(milestone)
   const open = !ordering && isOpen(id)
-  const { done, total } = taskCount(tasks)
+  const count = taskCount(tasks)
+  const { done, tick } = useTick(milestone, count.total - count.done)
   return (
     <li className="@container relative">
       {!order.isLast && (
@@ -65,15 +76,15 @@ function Stop({ node, order }: { node: MilestoneNode; order: Order }) {
       <div className="flex flex-wrap items-start">
         <span className="focus-ring-within relative -ml-2 grid size-11 shrink-0 place-items-center rounded-md">
           <StepMark
-            state={status === 'completed' ? 'done' : status === 'cancelled' ? 'cancelled' : 'open'}
+            state={status === 'cancelled' ? 'cancelled' : done ? 'done' : 'open'}
             progress={progress}
           />
           {status !== 'cancelled' && (
             <input
               type="checkbox"
               aria-label={title}
-              checked={status === 'completed'}
-              onChange={() => void tickMilestone(milestone, total - done)}
+              checked={done}
+              onChange={(event) => void tick(event.target.checked)}
               className="absolute inset-0 size-full cursor-pointer appearance-none outline-none"
             />
           )}
@@ -83,12 +94,17 @@ function Stop({ node, order }: { node: MilestoneNode; order: Order }) {
           params={{ id }}
           className="pressable @max-[13rem]:order-last flex min-h-11 min-w-0 flex-1 @max-[13rem]:basis-full flex-col justify-center rounded-md px-1 py-2"
         >
-          <span className={cx('break-words leading-tight', finished ? 'text-muted' : 'font-bold')}>
+          <span
+            className={cx(
+              'line-clamp-3 break-words leading-tight',
+              finished ? 'text-muted' : 'font-bold',
+            )}
+          >
             {title}
           </span>
           <SmallLine line={milestoneLine(node, today)} />
         </Link>
-        <span className="@max-[13rem]:ml-auto -mr-2.5">
+        <span className="@max-[13rem]:ml-auto">
           {ordering ? (
             <OrderButtons name={title} order={order} />
           ) : (
