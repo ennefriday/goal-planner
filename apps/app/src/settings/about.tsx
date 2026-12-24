@@ -1,6 +1,7 @@
 import { Disclosure } from '@goalwren/ui/components'
 import { useState } from 'react'
 import { SeeWelcomeAgain } from '../onboarding/again'
+import { NewVersion } from '../updates/new-version'
 
 const PRIVACY = [
   'Saved on this device first, so it works offline.',
@@ -59,6 +60,7 @@ export function About() {
   return (
     <>
       <p className="font-semibold">Goalwren {__APP_VERSION__}</p>
+      <NewVersion />
       <ul aria-label="Privacy" className="rounded-lg bg-surface">
         {PRIVACY.map((line) => (
           <li

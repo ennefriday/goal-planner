@@ -9,6 +9,7 @@ import { startReminders } from './reminders/start'
 import { routeTree } from './routeTree.gen'
 import './styles.css'
 import { startTheme } from './theme'
+import { startUpdates } from './updates/updates'
 
 // The component gallery is for development only. The build drops this line and the files behind it.
 if (import.meta.env.DEV) (await import('./dev/routes')).addDevRoutes(routeTree)
@@ -29,6 +30,7 @@ declare module '@tanstack/react-router' {
 startTheme()
 startIconMotion()
 startReminders()
+startUpdates()
 void startAuth()
 void followBackButton()
 // An export that was shared last time is not left lying in the cache.
