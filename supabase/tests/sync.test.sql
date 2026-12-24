@@ -346,5 +346,12 @@ select is((select step from habits where id = tests.id('step')), 5::numeric, 'an
 select is(tests.push_code(tests.change('habits', 'step', '{"step": 0}')), 'bad_value step', 'A tap has to add something');
 select is(tests.push(tests.change('habits', 'step', '{"step": null}')) ->> 'ok', 'true', 'It can be taken away again');
 
+-- When a task reminds
+select is(tests.push(tests.change('tasks', 'reminds', '{"title": "Call", "remind": "1h"}')) ->> 'ok', 'true',
+  'A task can say when it reminds');
+select is((select remind from tasks where id = tests.id('reminds')), '1h', 'and it is saved');
+select is(tests.push_code(tests.change('tasks', 'reminds', '{"remind": "soon"}')), 'bad_value remind', 'Only what the app knows');
+select is(tests.push(tests.change('tasks', 'reminds', '{"remind": null}')) ->> 'ok', 'true', 'Empty is at its time');
+
 select * from finish();
 rollback;

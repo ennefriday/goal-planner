@@ -26,7 +26,7 @@ to 6 (Saturday).
 
 | Table | Main columns |
 |---|---|
-| `profiles` | display_name, theme, week_start, day_ends_at, time_zone, onboarding_step, onboarding_done_at |
+| `profiles` | display_name, theme, week_start, day_ends_at, time_zone, onboarding_step, onboarding_done_at, news_seen_at (when the bell was last opened) |
 | `notification_settings` | one row per type: enabled, time, follow_ups, channels. The row of type `all` is the main switch and holds the quiet hours: quiet_from, quiet_to. The row `habits` holds the general habit reminder's time and the usual follow-ups |
 | `devices` | platform, push_token, app_version, last_seen_at |
 | `user_sync` | rev (the user's latest change number). Not synced itself |
@@ -41,7 +41,7 @@ to 6 (Saturday).
 | `goal_progress_days` | goal_id, day, percent (one per goal per day) |
 | `plans` | goal_id, title, notes, status, start_date, end_date, sort |
 | `milestones` | goal_id or plan_id, title, status, due_date, manual_progress, completed_at, sort |
-| `tasks` | goal_id, plan_id or milestone_id, category_id, title, notes, status, priority, due_date, due_time, duration_min, reminder_at, completed_at, completed_day, sort |
+| `tasks` | goal_id, plan_id or milestone_id, category_id, title, notes, status, priority, due_date, due_time, duration_min, remind (empty: at its time), reminder_at (for a chosen moment), completed_at, completed_day, sort |
 | `checklist_items` | task_id, title, done, sort |
 
 **Habits**

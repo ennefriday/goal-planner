@@ -2,7 +2,7 @@
  * What users may enter. The limits are the server's, so nothing gets saved here that it would refuse later.
  * The messages are shown to the user as they are.
  */
-import type { Schedule, Weekday } from '@goalwren/domain'
+import { type Schedule, TASK_REMINDS, type Weekday } from '@goalwren/domain'
 import * as z from 'zod/mini'
 import { cleanText } from './wire'
 
@@ -175,6 +175,7 @@ export const taskPatch = some({
   dueDate: z.nullable(day),
   dueTime: z.nullable(time),
   durationMin: z.nullable(whole(1, 10_080)),
+  remind: z.nullable(z.enum(TASK_REMINDS, 'Choose when to remind')),
   reminderAt: z.nullable(moment),
   sort,
 })
@@ -287,6 +288,7 @@ export const profileInput = some({
   timeZone: z.nullable(z.string().check(z.regex(/^[A-Za-z0-9_+/-]{1,64}$/, 'Choose a time zone'))),
   onboardingStep: note(60),
   onboardingDoneAt: z.nullable(moment),
+  newsSeenAt: z.nullable(moment),
 })
 export const notificationType = z
   .string()

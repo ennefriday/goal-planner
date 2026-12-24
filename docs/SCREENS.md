@@ -296,7 +296,7 @@ From top to bottom, with one switch for all of it: Week, Month, Year, and arrows
 
 ## Phase 7: notifications
 
-Waiting for the user's approval. What is sent and when is in `docs/NOTIFICATIONS.md`.
+Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATIONS.md`.
 
 - **Settings > Notifications** (now "Reminders"): the main switch, then one line for each type with its switch. A type
   with a time shows it, and a tap changes it. Then quiet hours, "Send a test", and "Reminders not arriving?".

@@ -276,6 +276,7 @@ export function syncScenarios(getServer: () => TestServer) {
       parent: { type: 'milestones', id: milestone },
       dueDate: today,
       dueTime: '09:30',
+      remind: 'chosen',
       reminderAt: '2027-01-01T08:00:00+01:00',
       priority: 2,
       durationMin: 30,
