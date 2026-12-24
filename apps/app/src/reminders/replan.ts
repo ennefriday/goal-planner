@@ -10,11 +10,13 @@ import {
   askForReminders,
   clearReminders,
   openExactAlarmSettings,
+  openNotificationSettings,
   type ReminderAccess,
   reminderAccess,
 } from '@goalwren/platform/reminders'
 import { askForAddress, saveForServer, serverPart, showServersAfter } from '../push/saving'
 import { useLookedAt } from '../review/looked-at'
+import { forgetHere } from './here'
 import { readNote, saveNote } from './phone-store'
 import { currentSnoozes, forgetTaps } from './taps'
 import { forgetTests } from './test-log'
@@ -26,13 +28,16 @@ const ASKED = 'goalwren.reminders-asked'
 /** Between opening the user's data and leaving it. */
 let following = false
 let facts: ReminderFacts | undefined
+/** False on a computer that shouldn't remind. Then there is no plan, and what was set goes. */
+let here = true
 let timer: ReturnType<typeof setTimeout> | undefined
 let passes: Promise<void> = Promise.resolve()
 
 /** Plans again soon, from new facts or the ones it has. The screen never waits for it. */
-export function replan(latest = facts) {
+export function replan(latest = facts, isHere = here) {
   if (!following) return
   facts = latest
+  here = isHere
   if (facts) timer ??= setTimeout(replanNow, WAIT)
 }
 
@@ -46,6 +51,7 @@ export function replanNow() {
 
 async function pass() {
   if (!facts) return
+  if (!here) return applyReminders([], () => false)
   const current = facts
   const moment: ReminderMoment = {
     now: new Date(),
@@ -74,6 +80,7 @@ export function startPlanning() {
 export function stopPlanning() {
   following = false
   facts = undefined
+  here = true
   clearTimeout(timer)
   timer = undefined
 }
@@ -87,6 +94,7 @@ export async function removeReminders() {
   await passes
   forgetTaps()
   forgetTests()
+  forgetHere()
   await clearReminders().catch((error) => console.error('Reminders', error))
 }
 
@@ -103,6 +111,9 @@ export async function allowExactTime(): Promise<ReminderAccess> {
   replan()
   return access
 }
+
+/** Windows doesn't say when the choice was made there. Coming back to the app looks again. */
+export const allowInWindows = (): Promise<ReminderAccess> => openNotificationSettings()
 
 /**
  * For the forms: call it after something with a time to remind at is saved. The phone asks to allow notifications the
