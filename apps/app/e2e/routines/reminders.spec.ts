@@ -14,7 +14,8 @@ const next = (page: Page, count: number) =>
   page.evaluate(
     (count) =>
       Object.values(window.phone.records)
-        .filter((each) => each.extra.slot && Date.parse(each.extra.at) > Date.now())
+        .filter(({ extra }) => ['habit', 'routine'].includes(extra.slots[0]?.type ?? ''))
+        .filter((each) => Date.parse(each.extra.at) > Date.now())
         .sort((a, b) => a.extra.at.localeCompare(b.extra.at))
         .slice(0, count)
         .map((each) => `${each.extra.at.slice(5, 16)} ${each.title}`),
@@ -101,7 +102,8 @@ test('a tap opens the routine on its day, and Snooze comes back in ten minutes',
 test('the notification of a routine has no Done', async ({ page }) => {
   const type = await page.evaluate(
     () =>
-      (Object.values(window.phone.records)[0] as unknown as { actionTypeId: string }).actionTypeId,
+      Object.values(window.phone.records).find(({ extra }) => extra.slots[0]?.type === 'routine')
+        ?.actionTypeId,
   )
   expect(type).toBe('reminder-several')
 })
