@@ -71,11 +71,10 @@ test('a large goal opens only what comes next, and stays quick', async ({ page, 
   // From the tap until the new progress is on the screen, measured inside the page.
   const took = await page.evaluate(async () => {
     const bar = document.querySelector('[role=progressbar]')
-    const task = [...document.querySelectorAll('li label')].find(
-      (l) => l.textContent === 'Task 1.1.1',
-    )
+    const task = document.querySelector<HTMLElement>('input[aria-label="Task 1.1.1"]')
+    if (!task) throw new Error('Task 1.1.1 is not on the screen')
     const start = performance.now()
-    ;(task as HTMLElement).click()
+    task.click()
     await new Promise<void>((done) => {
       new MutationObserver(() => done()).observe(bar as Element, { attributes: true })
     })
