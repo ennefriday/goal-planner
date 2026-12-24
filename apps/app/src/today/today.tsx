@@ -32,6 +32,7 @@ import { type ReactNode, useCallback, useState } from 'react'
 import { CheckIn } from '../check-in/check-in'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
+import { NewsBell } from '../news/bell'
 import { NextHint } from '../onboarding/next-hint'
 import { ReviewOnToday } from '../review/card'
 import { Screen } from '../shell/screen'
@@ -172,13 +173,16 @@ function Plan({ plan, today, onDay }: PlanProps) {
       <Screen
         title={titleOf(day, today, allDone)}
         action={
-          anything && (
-            <span className="hidden desk:block">
-              <Button icon={Plus} onClick={add}>
-                Add
-              </Button>
-            </span>
-          )
+          <span className="-mr-2.5 ml-auto flex shrink-0 items-center gap-2 desk:mr-0">
+            {day === today && <NewsBell today={today} />}
+            {anything && (
+              <span className="hidden desk:block">
+                <Button icon={Plus} onClick={add}>
+                  Add
+                </Button>
+              </span>
+            )}
+          </span>
         }
         line={
           <DayLine
@@ -303,9 +307,15 @@ function DayLine({ day, today, onDay, canGoBack, view, onView, children }: DayLi
         <Link
           to="/calendar"
           search={day === today ? {} : { on: day }}
-          className="pressable -mx-2 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-2"
+          // The icon stands apart, or the words after the link would line up with its foot.
+          className="pressable -mx-2 relative inline-block whitespace-nowrap rounded-md py-2.5 pr-2 pl-9"
         >
-          <CalendarDays role="img" aria-label="Calendar" className="size-5" strokeWidth={2} />
+          <CalendarDays
+            role="img"
+            aria-label="Calendar"
+            className="absolute top-1/2 left-2 size-5 -translate-y-1/2"
+            strokeWidth={2}
+          />
           {dayWords(day, { weekday: 'short', day: 'numeric', month: 'short' })}
         </Link>
         {children && (

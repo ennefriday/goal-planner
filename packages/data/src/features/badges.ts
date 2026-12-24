@@ -88,7 +88,7 @@ export async function awardForCheckIns(writer: Writer): Promise<void> {
   for (const n of CHECK_INS) if (count >= n) await award(writer, `check_ins_${n}`)
 }
 
-const badgeOf = ({ badgeKey, earnedOn, detail }: Row<'badges_earned'>): Badge[] => {
+export const badgeOf = ({ badgeKey, earnedOn, detail }: Row<'badges_earned'>): Badge[] => {
   if (!isBadge(badgeKey)) return []
   return [{ key: badgeKey, earnedOn, item: detail?.name ? String(detail.name) : undefined }]
 }
