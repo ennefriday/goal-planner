@@ -1,3 +1,4 @@
+import { openPage } from '../settings/open'
 import { goTo } from '../signed-in'
 import {
   card,
@@ -119,7 +120,7 @@ test('leaving a new entry untouched, or emptying it, leaves nothing behind', asy
   await page.goBack()
   await expect(page.getByText('Your thoughts, kept private.')).toBeVisible()
   await expect.poll(() => saved(server, me)).toEqual([])
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await expect(page.getByText('Nothing in the trash.')).toBeVisible()
 })
 
@@ -251,7 +252,7 @@ test('deleting can be undone, and an entry comes back from the trash', async ({
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(card(page, 'Keep me')).toBeVisible()
   await remove()
-  await page.goto('/settings')
+  await page.goto('/settings/data')
   await page.getByRole('button', { name: 'Restore Keep me' }).click()
   await goTo(page, 'Journal')
   await expect(card(page, 'Keep me')).toBeVisible()
@@ -275,6 +276,7 @@ test('signing out right after typing loses nothing', async ({ page, server, me, 
   await page.keyboard.type('Last words')
   await page.getByRole('button', { name: 'Back' }).click()
   await goTo(page, 'Settings')
+  await openPage(page, 'Account')
   await page.getByRole('button', { name: 'Sign out' }).click()
   const sync = page.getByRole('dialog').getByRole('button', { name: 'Sync, then sign out' })
   await sync.click()

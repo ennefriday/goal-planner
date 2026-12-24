@@ -216,15 +216,16 @@ select tests.push(tests.change('categories', 'area', '{"name": "Music", "icon": 
   tests.change('habits', 'in area', pg_temp.link('category_id', 'area') || '{"name": "Habit"}', '95 days'),
   pg_temp.trash('categories', 'area'));
 select pg_temp.days_pass(30);
-select is(tests.row('goals', 'g2') ->> 'category_id', null, 'Life area: its goals stay, without an area');
+select is(tests.row('goals', 'g2') ->> 'category_id', tests.id('area')::text,
+  'Life area: its goals stay in it, so they keep its colour');
 select is(tests.row('goals', 'g2') ->> 'title', 'Other goal', 'Life area: and are otherwise untouched');
-select is(tests.row('tasks', 'in area') ->> 'title' || coalesce(tests.row('tasks', 'in area') ->> 'category_id', ''),
-  'Task', 'Life area: a standalone task stays too');
-select is(tests.row('habits', 'in area') ->> 'name' || coalesce(tests.row('habits', 'in area') ->> 'category_id', ''),
-  'Habit', 'Life area: and a standalone habit');
+select is(tests.row('tasks', 'in area') ->> 'category_id', tests.id('area')::text,
+  'Life area: a standalone task too');
+select is(tests.row('habits', 'in area') ->> 'category_id', tests.id('area')::text,
+  'Life area: and a standalone habit');
+select is(tests.row('categories', 'area') ->> 'color', 'mental', 'Life area: the deleted area keeps its colour');
 select is(tests.push_code(tests.change('tasks', 'in area 2', pg_temp.link('category_id', 'area') || '{"title": "Task"}')),
-  'ok', 'Life area: a late task for a purged area is accepted');
-select is(tests.row('tasks', 'in area 2') ->> 'category_id', null, 'Life area: without the area');
+  'ok', 'Life area: a late task for a deleted area is accepted');
 
 -- Journal copies outlive their original
 select tests.push(tests.change('journal_entries', 'j', '{"day": "2026-09-01", "title": null, "body": {}, "plain_text": "Phone"}', '99 days', 'j1'));

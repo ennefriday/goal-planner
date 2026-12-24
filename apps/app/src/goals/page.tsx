@@ -87,7 +87,7 @@ const DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const
 function Goal({ details, today }: { details: GoalDetails; today: Day }) {
   const { goal, counts } = details
   const { id } = goal
-  const { area, areaName } = areaOf(details.area)
+  const { area, areaName, areaIcon } = areaOf(details.area)
   const look = lookOf(goal)
   const [editing, setEditing] = useState<{ open: boolean; key: number; part?: Part }>({
     open: false,
@@ -126,7 +126,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
           <div className="flex flex-col gap-1.5 pt-2 pb-2">
             {goal.why && <p className="whitespace-pre-line text-pretty">{goal.why}</p>}
             <p className="flex flex-wrap items-center gap-x-1.5 text-label text-muted">
-              <AreaIcon area={area} size="sm" />
+              <AreaIcon area={area} icon={areaIcon} size="sm" />
               {areaName}
               {/* A goal that rests or is done says so further down. */}
               {look === 'open' && (

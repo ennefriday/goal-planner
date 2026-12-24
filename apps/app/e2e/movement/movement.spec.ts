@@ -40,7 +40,7 @@ test('numbers roll to their new value, and only that is on the page', async ({ p
   expect(all.filter((name) => name === 'flicker')).toHaveLength(1)
   await onToday(page, 'Drink water').click()
   await expect(onToday(page, 'Drink water')).toContainText('1 of 8 glasses')
-  expect(await moved(page)).toContain('roll-in')
+  await expect.poll(() => moved(page)).toContain('roll-in')
 })
 
 test('a streak that gets shorter doesn’t flicker', async ({ page, openApp }) => {

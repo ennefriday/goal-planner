@@ -80,7 +80,7 @@ function Habit({ details, today, weekStart }: HabitProps) {
   const [editing, setEditing] = useState({ open: false, key: 0 })
   const edit = () => setEditing({ open: true, key: editing.key + 1 })
   const { habit, streak, consistency } = details
-  const { area, areaName } = areaOf(details.area)
+  const { area, areaName, areaIcon } = areaOf(details.area)
   const resting = habit.archivedAt ? 'Archived' : restWords(details, today)
   return (
     <Screen
@@ -108,7 +108,7 @@ function Habit({ details, today, weekStart }: HabitProps) {
         <div data-area={area} className="flex flex-col gap-1 pt-2 pb-2">
           <p>{planWords(details, weekStart)}</p>
           <p className="flex items-center gap-1.5 text-label text-muted">
-            <AreaIcon area={area} size="sm" />
+            <AreaIcon area={area} icon={areaIcon} size="sm" />
             {areaName}
           </p>
           <BelongsLine details={details} />

@@ -80,6 +80,8 @@ to 6 (Saturday).
   app has a bug.
 - `category_id` on a task or habit is the life area of a standalone item. When the item belongs to a goal,
   the goal's area is used and this one is ignored. The colour always comes from the area.
+- A deleted life area is never purged (`purge_trash` skips `categories`), so what is in it keeps its colour. The app
+  shows that colour and leaves the area out of every list.
 - When a goal is removed for good, the tasks and habits that were anywhere under it and have no area of their own
   get the goal's area, so their colour doesn't change. An area the user chose always stays.
 
@@ -172,3 +174,30 @@ in `supabase/README.md`.
 
 Installed apps can be old, so changes only add: new tables, new optional columns. Removing or renaming
 waits until no supported version uses the old one. The app checks a minimum version and asks to update.
+
+## Export
+
+Settings, Your data makes two files on the device (`packages/data/src/features/export.ts`):
+`goalwren-<date>.json` with everything, and `goalwren-journal-<date>.md` with the journal as text, oldest first.
+
+The JSON file:
+
+| Key | Holds |
+|---|---|
+| `format`, `version`, `exportedAt` | `goalwren-export`, the format's number (now 1), and when it was made |
+| `account` | `email`, and `name` if there is one |
+| `settings` | `weekStartsOn`, `dayEndsAt` as `02:00`, `timeZone`, `reminders` |
+| `areas` | `name`, `icon`, `colour`, `builtIn` |
+| `goals`, `goalUpdates`, `goalProgress`, `plans`, `milestones` | As the tables above, with camelCase names |
+| `tasks` | Each with its `checklist` |
+| `habits` | Each with its `schedules`, `times`, `pauses` and `log` |
+| `routines` | Each with its `steps` and `runs` |
+| `checkIns` | One per day |
+| `journal` | Each entry with `text`, `formatted` (the editor's document) and `tags` |
+| `history`, `badges` | What happened when, and the badges earned |
+
+- Items link to each other by `id`, `goalId`, `planId`, `milestoneId`, `taskId`, `categoryId`, `habitId`.
+- Empty fields are left out. An item with `deletedAt` was in the trash.
+- Never in it: sync numbers, what waits to be sent, devices, the login session or the journal PIN.
+- With a journal lock, the PIN or fingerprint is asked every time.
+- A renamed or removed key, or a changed meaning, raises `version`. A new key doesn't.

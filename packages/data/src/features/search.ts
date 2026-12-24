@@ -151,7 +151,7 @@ async function everything({ db }: Store): Promise<About[]> {
     [...plans, ...milestones, ...tasks].map((row) => [row.id, row]),
   )
   const goalById = new Map(goals.map((goal) => [goal.id, goal]))
-  const areaById = new Map(live(categories).map((category) => [category.id, category]))
+  const areaById = new Map(categories.map((category) => [category.id, category]))
   const checked = new Map<string, string[]>()
   for (const { taskId, title } of live(checklist)) {
     checked.set(taskId, [...(checked.get(taskId) ?? []), title])
