@@ -7,6 +7,7 @@
  */
 import {
   type AreaColour,
+  type Day,
   goalTitle,
   type Hint,
   nextHint,
@@ -39,6 +40,8 @@ export interface Welcome {
   habit: Written & { when: TimeOfDay }
   /** Opened again from Settings. It then only adds, and leaves the account's own welcome alone. */
   again: boolean
+  /** The day on which the last screen was reached. */
+  endedOn: Day | null
 }
 
 /** What changes while typing. */
@@ -62,6 +65,7 @@ const NEW: Welcome = {
   goal: NOTHING,
   habit: { ...NOTHING, when: 'any' },
   again: false,
+  endedOn: null,
 }
 
 /** The ten areas as the server makes them on the first sync, in its order. */
@@ -116,10 +120,7 @@ export function welcome(store: Store) {
     if (now && !now.again) {
       if (!account?.onboardingDoneAt) return 'yes'
       // The last screen comes back too, but not on another day.
-      const last = now.step === 'end'
-      return last && (await store.dayOf(account.onboardingDoneAt)) === (await store.today())
-        ? 'yes'
-        : 'no'
+      return now.step === 'end' && now.endedOn === (await store.today()) ? 'yes' : 'no'
     }
     if (account?.onboardingDoneAt) return 'no'
     if (await isUsed()) return state?.complete ? 'used' : 'no'
@@ -131,6 +132,7 @@ export function welcome(store: Store) {
     store.write(async (writer): Promise<Welcome> => {
       const now = (await get()) ?? NEW
       const next = { ...now, ...(await work(now, writer)) }
+      if (next.step === 'end') next.endedOn ??= writer.today
       await rows.put(next)
       if (next.again) return next
       const { onboardingDoneAt } = (await profile()) ?? {}
@@ -266,8 +268,11 @@ export function welcome(store: Store) {
         })
       }),
 
-    /** The next useful thing for someone who had the welcome less than two weeks ago. */
-    hint: async (): Promise<Hint | null> => {
+    /**
+     * The next useful thing for someone who had the welcome less than two weeks ago. A check-in only counts while
+     * its card is on the screen.
+     */
+    hint: async ({ canCheckIn = true } = {}): Promise<Hint | null> => {
       const { onboardingStep, onboardingDoneAt } = (await profile()) ?? {}
       if (!onboardingStep || !onboardingDoneAt) return null
       const has = async (table: TableName) => live(await db.table(table).toArray()).length > 0
@@ -275,7 +280,7 @@ export function welcome(store: Store) {
         {
           goal: await has('goals'),
           habit: await has('habits'),
-          check_in: await has('check_ins'),
+          check_in: !canCheckIn || (await has('check_ins')),
           journal: await has('journal_entries'),
         },
         { welcomed: await store.dayOf(onboardingDoneAt), today: await store.today() },

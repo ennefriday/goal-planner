@@ -36,6 +36,13 @@ export function toggleArea(chosen: readonly AreaColour[], area: AreaColour): Are
   return chosen.length < MOST_AREAS ? [...chosen, area] : null
 }
 
+/** The area that something written now belongs to: the one it was given, as long as it is still chosen. */
+export const areaFor = (
+  given: AreaColour | null,
+  chosen: readonly AreaColour[],
+): AreaColour | null =>
+  given && (chosen.length === 0 || chosen.includes(given)) ? given : (chosen[0] ?? null)
+
 /** When a first habit is done, and the time that stands for it. */
 export const TIMES_OF_DAY = {
   morning: '07:00',

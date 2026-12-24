@@ -1,0 +1,192 @@
+/* The movements of the welcome. Only transform and opacity, and nothing with reduced motion (see styles.css). */
+
+/* A step comes in from the side it lies on, its parts one shortly after the other. All can be tapped at once. */
+.welcome-step > * {
+  animation: welcome-step var(--time-sheet) var(--ease-out) backwards;
+}
+.welcome-step > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.welcome-step > :nth-child(n + 3) {
+  animation-delay: 80ms;
+}
+
+@keyframes welcome-step {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+/* One of the five tiles at the top fills. */
+.step-tile > span {
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity var(--time-tick) var(--ease-out),
+    scale var(--time-pop) var(--ease-pop);
+
+  &[data-on] {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* The lines of the last screen come one after the other. */
+.welcome-end > * {
+  animation: rise-in var(--time-reward) var(--ease-out) backwards;
+  animation-delay: calc(120ms + 70ms * var(--n, 0));
+}
+.welcome-end > :nth-child(2) {
+  --n: 1;
+}
+.welcome-end > :nth-child(3) {
+  --n: 2;
+}
+.welcome-end > :nth-child(n + 4) {
+  --n: 3;
+}
+
+/* Colour that spreads from where the finger was. Taken off, it fades. */
+.spread {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--time-tick) var(--ease-out);
+
+  & > span {
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    width: 300%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    scale: 0;
+    border-radius: var(--radius-full);
+    background: var(--area);
+    transition: scale 0s var(--time-tick);
+  }
+
+  &[data-on] {
+    opacity: 1;
+    transition: none;
+  }
+
+  &[data-on] > span {
+    scale: 1;
+    transition: scale var(--time-icon) var(--ease-out);
+  }
+}
+
+/* An icon that turns into a tick. */
+.turns {
+  display: grid;
+
+  & > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--time-tick) var(--ease-out),
+      scale var(--time-pop) var(--ease-pop),
+      rotate var(--time-pop) var(--ease-pop);
+  }
+
+  &:not([data-on]) > :last-child,
+  &[data-on] > :first-child {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  &:not([data-on]) > :last-child {
+    rotate: -45deg;
+  }
+}
+
+/* The first tick sends a ring outwards. */
+.first-tick {
+  position: relative;
+  display: grid;
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    border: 3px solid var(--area);
+    border-radius: var(--radius-lg);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-on]::before {
+    animation: first-ring 600ms var(--ease-out);
+  }
+
+  &[data-on] > * {
+    animation: first-press var(--time-icon) var(--ease-pop);
+  }
+}
+
+@keyframes first-ring {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.08, 1.12);
+  }
+}
+@keyframes first-press {
+  40% {
+    transform: scale(0.97);
+  }
+}
+
+/* The last screen: the colour runs out from the tile that was ticked, and stays. */
+.flood {
+  position: fixed;
+  left: var(--x);
+  top: var(--y);
+  width: 10vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: var(--radius-full);
+  background: var(--area);
+  scale: 30;
+  animation: flood 700ms cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+@keyframes flood {
+  from {
+    scale: 0;
+  }
+}
+
+.flooded {
+  animation: fade-in 100ms 650ms backwards;
+}
+
+/* A bell that rings once, when the phone allows it. */
+.rings {
+  transform-origin: 50% 10%;
+  animation: rings 600ms var(--ease-out);
+}
+
+@keyframes rings {
+  20%,
+  60% {
+    transform: rotate(-16deg);
+  }
+  40%,
+  80% {
+    transform: rotate(14deg);
+  }
+}
+
+/* High contrast mode brings its own colours for what is chosen. */
+@media (forced-colors: active) {
+  .spread,
+  .flood {
+    display: none;
+  }
+}

@@ -80,6 +80,7 @@ export async function removeReminders() {
 }
 
 export async function allowReminders(): Promise<ReminderAccess> {
+  saveNote(ASKED, true)
   const access = await askForReminders()
   replan()
   return access
@@ -98,7 +99,6 @@ export async function allowExactTime(): Promise<ReminderAccess> {
 export async function offerReminders() {
   try {
     if (readNote(ASKED, false) || (await reminderAccess()).notifications !== 'ask') return
-    saveNote(ASKED, true)
     await allowReminders()
   } catch (error) {
     console.error('Reminders', error)

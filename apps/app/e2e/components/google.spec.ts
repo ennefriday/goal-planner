@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, signedOutTest as test } from '../signed-in'
+import { expect, signedOutTest as test, welcomed } from '../signed-in'
 
 /**
  * There is no Google Cloud project yet, so the built app offers no Google sign-in. The development server hands
@@ -19,6 +19,7 @@ async function withClientId(page: Page) {
 
 test('Google on the web: to Google and back', async ({ page, server }) => {
   const me = server.auth.addUser('me@gmail.com', '')
+  welcomed(server, me)
   await withClientId(page)
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Use email' })).toBeVisible()
@@ -45,7 +46,7 @@ test('Google on the web: saying no', async ({ page }) => {
 })
 
 test('signing in and out works while every effect runs twice', async ({ page, server }) => {
-  server.auth.addUser('me@example.com', 'secret words')
+  welcomed(server, server.auth.addUser('me@example.com', 'secret words'))
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/settings')

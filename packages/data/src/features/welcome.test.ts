@@ -215,6 +215,7 @@ describe('the hint after it', () => {
     expect(await data.welcome.hint()).toBe('habit')
     await data.habits.create({ name: 'H', schedule: { type: 'daily' } })
     expect(await data.welcome.hint()).toBe('check_in')
+    expect(await data.welcome.hint({ canCheckIn: false })).toBe('journal')
     await data.checkIns.saveEvening({ mood: 4 }, '2026-12-24')
     expect(await data.welcome.hint()).toBe('journal')
     await data.welcome.setHints(false)

@@ -1,6 +1,7 @@
 import { type Account, type AuthProblem, leaveReset } from '@goalwren/platform/auth'
 import { useBackToClose } from '@goalwren/ui/components'
-import { useState } from 'react'
+import { useRouter } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { CodeForm } from './code-form'
 import { EmailForm } from './email-form'
 import { NewPasswordForm, ResetForm } from './reset-forms'
@@ -25,6 +26,10 @@ export function SignIn({ problem = null, again }: SignInProps) {
   const first: Step = again ? { at: 'email', creating: false } : { at: 'welcome' }
   const [step, setStep] = useState<Step>(() => (again ? first : (keptStep() ?? first)))
   const [email, setEmail] = useState(again?.account.email ?? ('email' in step ? step.email : ''))
+
+  // Fetches its code while there is a connection, for someone who loses it right after signing up.
+  const router = useRouter()
+  useEffect(() => void router.preloadRoute({ to: '/welcome' }), [router])
 
   const go = (next: Step) => {
     keepStep(again ? null : next)
