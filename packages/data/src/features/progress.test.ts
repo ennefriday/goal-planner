@@ -229,6 +229,7 @@ it('has a tile for each day of a year, or of the last 53 weeks', async () => {
 it('sorts what was done by the area of the item, or of its goal', async () => {
   const { data } = world
   const health = await data.categories.create({ name: 'Health', icon: 'heart', color: 'health' })
+  at('2026-12-01', '09:00')
   const garden = await data.categories.create({ name: 'Garden', icon: 'leaf', color: 'financial' })
   const goal = await data.goals.create({ title: 'Get fit', categoryId: health })
   const walk = await make({
