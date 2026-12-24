@@ -70,21 +70,25 @@ for (const size of ['100%', '200%']) {
       )
       expect(wide).toEqual([])
     }
-    // No name on the wall is cut in the middle of a word or runs out of its tile.
-    const cut = await block(page, 'Life areas')
-      .getByRole('listitem')
-      .evaluateAll(
-        (tiles) =>
-          tiles.filter((tile) => {
-            const { right, bottom } = tile.getBoundingClientRect()
-            const words = document.createRange()
-            words.selectNodeContents(tile)
-            return [...words.getClientRects()].some(
-              (box) => box.right > right - 8 || box.bottom > bottom,
-            )
-          }).length,
-      )
-    expect(cut).toBe(0)
+    // No name on the wall is cut or runs out of its tile.
+    const tiles = block(page, 'Life areas').getByRole('listitem')
+    await expect(tiles.filter({ hasText: 'Spiritual' })).toBeVisible()
+    await settled(page)
+    const cut = await tiles.evaluateAll((all) =>
+      all.flatMap((tile) => {
+        const { right, bottom } = tile.getBoundingClientRect()
+        const texts = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT)
+        const found: string[] = []
+        while (texts.nextNode()) {
+          const words = document.createRange()
+          words.selectNodeContents(texts.currentNode)
+          const box = words.getBoundingClientRect()
+          if (box.right > right - 8 || box.bottom > bottom) found.push(words.toString())
+        }
+        return found
+      }),
+    )
+    expect(cut).toEqual([])
   })
 }
 
