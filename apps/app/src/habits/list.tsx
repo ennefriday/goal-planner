@@ -151,7 +151,7 @@ function Lines({ habits, today, weekStart, ordering }: LinesProps) {
           className="flex flex-wrap items-center border-line not-first:border-t"
         >
           <div className="@container min-w-0 flex-1 basis-40">
-            <Line item={item} today={today} weekStart={weekStart} brief={ordering} />
+            <HabitLine item={item} today={today} weekStart={weekStart} brief={ordering} />
           </div>
           {ordering && (
             <div className="-mr-2.5 ml-auto flex">
@@ -178,10 +178,10 @@ function Lines({ habits, today, weekStart, ordering }: LinesProps) {
 type LineProps = Omit<LinesProps, 'habits' | 'ordering'> & {
   item: HabitSummary
   /** Only the name, while the order is being changed. */
-  brief: boolean
+  brief?: boolean
 }
 
-function Line({ item, today, weekStart, brief }: LineProps) {
+export function HabitLine({ item, today, weekStart, brief }: LineProps) {
   const { area, areaName } = areaOf(item.area)
   return (
     <Link

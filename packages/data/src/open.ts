@@ -14,6 +14,7 @@ import { notificationSettings, profile } from './features/profile'
 import { reminderFacts } from './features/reminders'
 import { routines } from './features/routines'
 import { search } from './features/search'
+import { steps } from './features/steps'
 import { tasks } from './features/tasks'
 import { dayPlan } from './features/today'
 import { trash } from './features/trash'
@@ -74,6 +75,7 @@ export function dataOf(store: Store) {
     goals: goals(store),
     plans: plans(store),
     milestones: milestones(store),
+    steps: steps(store),
     tasks: tasks(store),
     categories: categories(store),
     habits: habits(store),
