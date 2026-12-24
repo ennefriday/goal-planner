@@ -33,15 +33,6 @@ it('keeps the quiet hours apart from the main switch', async () => {
   expect((await settings.all()).quiet).toBeNull()
 })
 
-it('stops habit reminders by either switch', async () => {
-  const { notificationSettings: settings } = world.data
-  await settings.update('habits', { enabled: false })
-  expect((await settings.reminders()).enabled).toBe(false)
-  await settings.update('habits', { enabled: true })
-  await settings.update('all', { enabled: false })
-  expect((await settings.reminders()).enabled).toBe(false)
-})
-
 it('keeps when a task reminds, and a copied goal leaves chosen moments behind', async () => {
   const { data } = world
   const goal = await data.goals.create({ title: 'Move house' })

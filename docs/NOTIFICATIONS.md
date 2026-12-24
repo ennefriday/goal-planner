@@ -26,6 +26,7 @@ time, and without an account anywhere. Push, for iPhones and what a phone can't 
 - The number of follow-ups (0, 1 or 2, default 2) has one general setting. A habit time can have its own.
 - A task has no follow-ups. It stays on Today as overdue. Whether its goal is on hold makes no difference, as on Today.
 - With nothing to say in the morning, or with Morning off, deadlines come alone at the same time.
+- The morning one leaves out a task whose "Remind me" is off, or that has a moment of its own.
 - Late tasks alone bring no morning one. It would say the same every day, and Today shows them.
 - "Late" on a day ahead is what will be late then if nothing changes. The plan is made again when something does.
 - Never sent: "your streak is in danger", "we miss you", or anything else that makes someone feel guilty. Never in a

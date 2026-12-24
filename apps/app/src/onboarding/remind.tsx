@@ -15,11 +15,11 @@ const failed = (error: unknown) => console.error('Reminders', error)
 export function Remind({ time }: { time: string }) {
   const [access, setAccess] = useState<ReminderAccess>()
   const [asked, setAsked] = useState(false)
-  const { value: settings } = useLive((data) => data.notificationSettings.reminders(), [])
+  const { value: settings } = useLive((data) => data.notificationSettings.all(), [])
   useEffect(() => {
     if (remindersSupported()) reminderAccess().then(setAccess, failed)
   }, [])
-  if (!access || !settings?.enabled) return null
+  if (!access || !(settings?.enabled && settings.habits.enabled)) return null
 
   if (access.notifications === 'ask' && !asked) {
     return (

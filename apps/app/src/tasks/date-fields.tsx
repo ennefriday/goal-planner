@@ -1,8 +1,8 @@
 import { useLive, useToday } from '@goalwren/data/react'
 import { addDays, type Day, nextWeek } from '@goalwren/domain'
-import { Chips, IconButton, type Option, TextField } from '@goalwren/ui/components'
+import { Chips, IconButton, type Option } from '@goalwren/ui/components'
 import { X } from 'lucide-react'
-import { type ComponentProps, useState } from 'react'
+import { Picker } from './picker'
 
 type DateFieldsProps = {
   date: Day | null
@@ -34,7 +34,7 @@ export function DateFields({ date, time, onChange, errors = {} }: DateFieldsProp
         onChange={(day) => onChange({ dueDate: day || null })}
       />
       <div className="flex flex-wrap items-end gap-x-2 gap-y-4">
-        <div className="min-w-0 flex-1 basis-40">
+        <div className="min-w-0 flex-1 basis-36">
           <Picker
             type="date"
             label="Date"
@@ -46,7 +46,7 @@ export function DateFields({ date, time, onChange, errors = {} }: DateFieldsProp
           />
         </div>
         {date && (
-          <div className="flex min-w-0 flex-1 basis-40 items-end">
+          <div className="flex min-w-0 flex-1 basis-46 items-end">
             <div className="min-w-0 flex-1">
               <Picker
                 type="time"
@@ -69,27 +69,5 @@ export function DateFields({ date, time, onChange, errors = {} }: DateFieldsProp
         )}
       </div>
     </div>
-  )
-}
-
-type PickerProps = Omit<ComponentProps<typeof TextField>, 'value' | 'onChange' | 'onBlur'> & {
-  stored: string | null
-  onPick: (value: string | null) => void
-}
-
-/** The device's own date or time field. A half-typed value waits until it is whole, and is dropped otherwise. */
-function Picker({ stored, onPick, ...rest }: PickerProps) {
-  const [half, setHalf] = useState<string | null>(null)
-  return (
-    <TextField
-      {...rest}
-      value={half ?? stored ?? ''}
-      onChange={({ target: { value, validity } }) => {
-        if (!validity.valid) return setHalf(value)
-        setHalf(null)
-        onPick(value || null)
-      }}
-      onBlur={() => setHalf(null)}
-    />
   )
 }
