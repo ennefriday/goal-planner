@@ -1,7 +1,7 @@
 import type { TaskGroups, TaskSummary } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
 import type { TaskGroup } from '@goalwren/domain'
-import { IconButton } from '@goalwren/ui/components'
+import { IconButton, Roll } from '@goalwren/ui/components'
 import { ArrowDown, ArrowUp, ClockAlert } from 'lucide-react'
 import { memo, useCallback, useId } from 'react'
 import { type RowOf, SortableList } from './sortable-list'
@@ -82,13 +82,15 @@ const Group = memo(function Group({ group, items, ordering, onOpen, onMove }: Gr
     [group, ordering, onOpen],
   )
   return (
-    <section aria-labelledby={heading}>
+    <section aria-labelledby={heading} data-glide={group}>
       <h2 id={heading} className="flex items-center gap-2 pb-1 font-bold text-title">
         {group === 'overdue' && (
           <ClockAlert aria-hidden className="size-5 shrink-0" strokeWidth={2.2} />
         )}
         {GROUP_NAMES[group]}
-        <span className="font-semibold text-body text-muted">{items.length}</span>
+        <span className="font-semibold text-body text-muted">
+          <Roll>{String(items.length)}</Roll>
+        </span>
       </h2>
       <SortableList
         label={GROUP_NAMES[group]}

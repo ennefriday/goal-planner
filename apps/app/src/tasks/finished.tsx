@@ -24,7 +24,11 @@ export function Finished({ onOpen }: { onOpen: (id: string) => void }) {
       <Disclosure label="Done" value={String(total)} open={open} onToggle={() => setOpen(!open)}>
         <ul aria-label="Done">
           {items.map((item) => (
-            <li key={item.task.id} className="border-line not-first:border-t">
+            <li
+              key={item.task.id}
+              data-glide={item.task.id}
+              className="border-line not-first:border-t"
+            >
               <TaskRow item={item} onOpen={onOpen} showGoal />
             </li>
           ))}

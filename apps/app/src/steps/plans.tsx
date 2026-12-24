@@ -49,7 +49,7 @@ function PlanItem({ node, order }: { node: PlanNode; order: Order }) {
   const finished = isFinished(plan)
   const open = isOpen(id)
   return (
-    <li>
+    <li data-glide={id}>
       <div
         className={cx(
           'flex items-start rounded-lg',

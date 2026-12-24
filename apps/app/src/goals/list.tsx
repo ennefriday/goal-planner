@@ -5,8 +5,10 @@ import {
   Button,
   EmptyState,
   ErrorState,
+  Glide,
   IconButton,
   Loading,
+  Roll,
   Skeleton,
 } from '@goalwren/ui/components'
 import {
@@ -121,7 +123,9 @@ function Goals({ goals, today, beside, ordering, setOrdering }: GoalsProps) {
       {(goals.length > 1 || filtered) && (
         <div className="flex min-h-11 flex-wrap items-center gap-x-3 pb-3">
           <p className="min-w-0 flex-1 basis-24 text-muted" role="status">
-            {filtered ? `${shown.length} shown` : `${count} ${count === 1 ? 'goal' : 'goals'}`}
+            <Roll>
+              {filtered ? `${shown.length} shown` : `${count} ${count === 1 ? 'goal' : 'goals'}`}
+            </Roll>
           </p>
           {filtered && (
             <button
@@ -158,19 +162,21 @@ function Goals({ goals, today, beside, ordering, setOrdering }: GoalsProps) {
           </div>
         </div>
       )}
-      {shown.length === 0 ? (
-        <Nothing filtered={filtered} />
-      ) : asList ? (
-        <Lines goals={shown} today={today} ordering={arrange} />
-      ) : (
-        <ul aria-label="Your goals" className="tile-grid">
-          {shown.map((item) => (
-            <li key={item.goal.id}>
-              <GoalCard item={item} today={today} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <Glide by={shown.map(({ goal }) => goal.id).join()}>
+        {shown.length === 0 ? (
+          <Nothing filtered={filtered} />
+        ) : asList ? (
+          <Lines goals={shown} today={today} ordering={arrange} />
+        ) : (
+          <ul aria-label="Your goals" className="tile-grid">
+            {shown.map((item) => (
+              <li key={item.goal.id} data-glide={item.goal.id}>
+                <GoalCard item={item} today={today} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Glide>
       <FilterSheet
         open={filtering}
         onClose={() => setFiltering(false)}
@@ -214,6 +220,7 @@ function Lines({ goals, today, ordering }: LinesProps) {
       {goals.map((item, index) => (
         <li
           key={item.goal.id}
+          data-glide={item.goal.id}
           className="flex flex-wrap items-center border-line not-first:border-t"
         >
           <div className="@container min-w-0 flex-1 basis-40">

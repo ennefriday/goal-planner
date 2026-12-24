@@ -7,13 +7,11 @@ import { areaOf } from '../habits/area'
 import { streakWords } from '../habits/habit-words'
 import type { View } from './view'
 
-/** "3 of 8 glasses", "1 of 3 this week" and the streak: whatever the habit has. */
-function detailOf({ habit, amount, targetAmount, period, streak }: HabitOnDay): string {
+/** "3 of 8 glasses" and "1 of 3 this week": whatever the habit has. */
+function detailOf({ habit, amount, targetAmount, period }: HabitOnDay): string {
   return [
     targetAmount !== null && amountWords(amount ?? 0, targetAmount, habit.unit),
     period && `${period.done} of ${period.target} this ${period.unit}`,
-    // One day is not a streak yet.
-    streak && streak.current > 1 && streakWords(streak),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -34,7 +32,7 @@ type HabitItemProps = {
 }
 
 export const HabitItem = memo(function HabitItem({ item, view, onTap, onHold }: HabitItemProps) {
-  const { habit, state } = item
+  const { habit, state, streak } = item
   const adds = habit.kind === 'amount'
   const Item = view === 'rows' ? Row : Tile
   return (
@@ -43,6 +41,12 @@ export const HabitItem = memo(function HabitItem({ item, view, onTap, onHold }: 
       name={habit.name}
       time={timeOf(item.times, view)}
       detail={detailOf(item)}
+      // One day is not a streak yet.
+      streak={
+        streak && streak.current > 1
+          ? { count: streak.current, words: streakWords(streak) }
+          : undefined
+      }
       state={state === 'open' ? 'todo' : state}
       adds={adds}
       onToggle={() => onTap(item)}

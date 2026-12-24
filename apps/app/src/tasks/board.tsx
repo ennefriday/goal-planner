@@ -6,6 +6,7 @@ import {
   EmptyState,
   ErrorState,
   FloatingButton,
+  Glide,
   IconButton,
   Loading,
   Skeleton,
@@ -50,6 +51,7 @@ export function TaskBoard() {
 
   const canOrder = groups?.some(({ items }) => items.length > 1) ?? false
   const arrange = canOrder && ordering
+  const ids = groups?.map(({ group, items }) => [group, ...items.map(({ task }) => task.id)])
   const empty = groups?.every(({ items }) => items.length === 0)
 
   return (
@@ -98,19 +100,24 @@ export function TaskBoard() {
             onPointerDown={stayLonger}
           >
             <QuickAdd today={today} onTyping={setTyping} onOpen={open} />
-            {empty ? (
-              <EmptyState>Nothing to do right now. Type your next task above.</EmptyState>
-            ) : (
-              <Groups groups={groups} ordering={arrange} onOpen={open} onMoved={onMoved} />
-            )}
-            {canOrder && !moved && !arrange && (
-              <p className="pt-4 text-label text-muted [@media(hover:hover)]:hidden">
-                Hold a task to move it.
-              </p>
-            )}
-            <div className={cx(empty ? 'pt-6' : 'pt-8')}>
-              <Finished onOpen={open} />
-            </div>
+            <Glide by={String(ids)}>
+              {empty ? (
+                <EmptyState>Nothing to do right now. Type your next task above.</EmptyState>
+              ) : (
+                <Groups groups={groups} ordering={arrange} onOpen={open} onMoved={onMoved} />
+              )}
+              {canOrder && !moved && !arrange && (
+                <p
+                  data-glide="hint"
+                  className="pt-4 text-label text-muted [@media(hover:hover)]:hidden"
+                >
+                  Hold a task to move it.
+                </p>
+              )}
+              <div data-glide="done" className={cx(empty ? 'pt-6' : 'pt-8')}>
+                <Finished onOpen={open} />
+              </div>
+            </Glide>
           </div>
         )}
       </Screen>

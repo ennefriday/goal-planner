@@ -1,6 +1,6 @@
 import type { GoalSummary } from '@goalwren/data'
 import type { Day } from '@goalwren/domain'
-import { AreaIcon, cx } from '@goalwren/ui/components'
+import { AreaIcon, cx, Roll } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { Archive, Check, CircleX, ClockAlert, Pause } from 'lucide-react'
 import { areaOf } from '../habits/area'
@@ -63,7 +63,11 @@ export function GoalCard({ item, today }: GoalItemProps) {
       </span>
       <span className="order-3 mt-auto flex flex-col gap-2 font-semibold text-label">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-          {look !== 'done' && <span className="font-extrabold">{percentWords(progress)}</span>}
+          {look !== 'done' && (
+            <span className="font-extrabold">
+              <Roll>{percentWords(progress)}</Roll>
+            </span>
+          )}
           <Time item={item} today={today} />
         </span>
         {look !== 'done' && <FillBar value={progress ?? 0} resting={look === 'resting'} />}
@@ -97,7 +101,9 @@ export function GoalLine({ item, today, brief }: GoalItemProps & { brief?: boole
           <span className="flex flex-col gap-1.5 text-label text-muted">
             <span className="flex flex-wrap justify-between gap-x-3">
               {look !== 'done' && (
-                <span className="font-bold text-ink">{percentWords(progress)}</span>
+                <span className="font-bold text-ink">
+                  <Roll>{percentWords(progress)}</Roll>
+                </span>
               )}
               <Time item={item} today={today} />
             </span>

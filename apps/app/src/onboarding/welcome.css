@@ -80,26 +80,18 @@
   }
 }
 
-/* An icon that turns into a tick. */
+/* An icon that turns into a tick. The tick pops by itself, as every icon of a button does (icon-motion.ts). */
 .turns {
   display: grid;
 
   & > * {
     grid-area: 1 / 1;
-    transition:
-      opacity var(--time-tick) var(--ease-out),
-      scale var(--time-pop) var(--ease-pop),
-      rotate var(--time-pop) var(--ease-pop);
+    transition: opacity var(--time-tick) var(--ease-out);
   }
 
   &:not([data-on]) > :last-child,
   &[data-on] > :first-child {
     opacity: 0;
-    scale: 0.4;
-  }
-
-  &:not([data-on]) > :last-child {
-    rotate: -45deg;
   }
 }
 

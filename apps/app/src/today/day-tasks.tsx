@@ -17,7 +17,7 @@ type DayTasksProps = Actions & { tasks: TaskOnDay[]; day: Day; today: Day }
 export function DayTasks({ tasks, day, today, onTick, onHold }: DayTasksProps) {
   const heading = useId()
   return (
-    <section aria-labelledby={heading}>
+    <section aria-labelledby={heading} data-glide="tasks">
       <h2 id={heading} className="pb-3 font-bold text-title">
         Tasks
       </h2>
