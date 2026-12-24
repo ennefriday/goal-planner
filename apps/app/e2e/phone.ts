@@ -5,6 +5,8 @@ import { expect } from './signed-in'
 export type PhoneOptions = {
   display?: 'granted' | 'prompt' | 'denied'
   exact?: boolean
+  /** Channels that the user switched off in the phone's settings. */
+  silenced?: string[]
   /** The tap that opened the app. The phone hands it to the first listener. */
   openedBy?: { actionId: 'done' | 'snooze' | 'tap'; notification: object }
 }
@@ -12,7 +14,9 @@ export type Sent = {
   id: number
   title: string
   body: string
-  extra: { at: string; slot: { habitId: string | null; day: string; time: string } | null }
+  channelId: string
+  actionTypeId?: string
+  extra: { at: string; slots: { type: string; id?: string; day: string; time: string }[] }
 }
 type Phone = {
   records: Record<string, Sent>
@@ -32,120 +36,130 @@ declare global {
  * memory of what was scheduled. The screens and the whole reminder code above it run for real.
  */
 export async function onAndroid(page: Page, options: PhoneOptions = {}) {
-  await page.addInitScript(({ display = 'granted', exact = true, openedBy }: PhoneOptions) => {
-    const load = <T>(key: string, fallback: T): T =>
-      JSON.parse(localStorage.getItem(`phone.${key}`) ?? 'null') ?? fallback
-    const keep = (key: string, value: unknown) =>
-      localStorage.setItem(`phone.${key}`, JSON.stringify(value))
-    const allowed = load('allowed', { display, exact })
-    const records: Phone['records'] = load('records', {})
-    const listeners: ((data: object) => void)[] = []
-    let held = openedBy ? [openedBy] : []
+  await page.addInitScript(
+    ({ display = 'granted', exact = true, silenced = [], openedBy }: PhoneOptions) => {
+      const load = <T>(key: string, fallback: T): T =>
+        JSON.parse(localStorage.getItem(`phone.${key}`) ?? 'null') ?? fallback
+      const keep = (key: string, value: unknown) =>
+        localStorage.setItem(`phone.${key}`, JSON.stringify(value))
+      const allowed = load('allowed', { display, exact })
+      const records: Phone['records'] = load('records', {})
+      const channels: Record<string, object> = load('channels', {})
+      const listeners: ((data: object) => void)[] = []
+      let held = openedBy ? [openedBy] : []
 
-    const remove = (which: (at: number) => boolean) => {
-      for (const { id, extra } of Object.values(records)) {
-        if (which(Date.parse(extra.at))) delete records[id]
-      }
-    }
-
-    const plugin: Record<string, (options: never) => unknown> = {
-      checkPermissions: () => ({ display: allowed.display }),
-      requestPermissions: () => {
-        allowed.display = 'granted'
-        keep('allowed', allowed)
-        return { display: allowed.display }
-      },
-      checkExactNotificationSetting: () => ({ exact_alarm: allowed.exact ? 'granted' : 'denied' }),
-      changeExactNotificationSetting: () => {
-        allowed.exact = true
-        keep('allowed', allowed)
-        return { exact_alarm: 'granted' }
-      },
-      listChannels: () => ({ channels: [] }),
-      createChannel: () => ({}),
-      registerActionTypes: () => ({}),
-      getPending: () => ({ notifications: Object.values(records) }),
-      schedule: ({ notifications }: { notifications: Sent[] }) => {
-        for (const each of notifications) records[each.id] = each
-        return { notifications }
-      },
-      cancel: ({ notifications }: { notifications: Sent[] }) => {
-        for (const { id } of notifications) {
-          if (Date.parse(records[id]?.extra.at ?? '') > Date.now()) delete records[id]
+      const remove = (which: (at: number) => boolean) => {
+        for (const { id, extra } of Object.values(records)) {
+          if (which(Date.parse(extra.at))) delete records[id]
         }
-      },
-      removeDeliveredNotificationsById: ({ ids }: { ids: number[] }) => {
-        for (const id of ids) delete records[id]
-      },
-      cancelAll: () => remove((at) => at > Date.now()),
-      removeAllDeliveredNotifications: () => remove((at) => at <= Date.now()),
-      removeListener: () => ({}),
-    }
-    /** The phone's Keystore. It uses the place where `signIn` in signed-in.ts leaves the session. */
-    const secure: Record<string, (given: { key: string; value: string }) => unknown> = {
-      get: ({ key }) => {
-        const value = localStorage.getItem(key)
-        if (value === null) throw new Error('Item with given key does not exist')
-        return { value }
-      },
-      set: ({ key, value }) => localStorage.setItem(key, value),
-      remove: ({ key }) => localStorage.removeItem(key),
-    }
-    const calls: string[] = []
-    const felt: string[] = []
-    window.phone = {
-      records,
-      calls,
-      felt,
-      tap: (tap) => {
-        for (const listener of listeners) listener(tap)
-      },
-    }
-    const header = (name: string, methods: string[]) => ({
-      name,
-      methods: [
-        ...methods.map((method) => ({ name: method, rtype: 'promise' })),
-        { name: 'addListener', rtype: 'callback' },
-      ],
-    })
-    Object.assign(window, {
-      androidBridge: { postMessage() {} },
-      Capacitor: {
-        PluginHeaders: [
-          header('LocalNotifications', Object.keys(plugin)),
-          header('SecureStoragePlugin', Object.keys(secure)),
-          header('SystemBars', ['setStyle']),
-          header('Haptics', ['impact']),
-        ],
-        nativePromise: async (name: string, method: string, given: unknown) => {
-          if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
-          if (name === 'Haptics') felt.push((given as { style: string }).style)
-          if (name !== 'LocalNotifications') return {}
-          calls.push(method)
-          // Everything crosses the bridge as text.
-          const answer = plugin[method]?.(JSON.parse(JSON.stringify(given ?? {})) as never)
-          keep('records', records)
-          return answer && JSON.parse(JSON.stringify(answer))
+      }
+
+      const plugin: Record<string, (options: never) => unknown> = {
+        checkPermissions: () => ({ display: allowed.display }),
+        requestPermissions: () => {
+          allowed.display = 'granted'
+          keep('allowed', allowed)
+          return { display: allowed.display }
         },
-        nativeCallback: (
-          name: string,
-          _method: string,
-          _given: unknown,
-          callback: (data: object) => void,
-        ) => {
-          if (name === 'LocalNotifications') {
-            listeners.push(callback)
-            const waiting = held
-            held = []
-            setTimeout(() => {
-              for (const tap of waiting) callback(tap)
-            })
+        checkExactNotificationSetting: () => ({
+          exact_alarm: allowed.exact ? 'granted' : 'denied',
+        }),
+        changeExactNotificationSetting: () => {
+          allowed.exact = true
+          keep('allowed', allowed)
+          return { exact_alarm: 'granted' }
+        },
+        listChannels: () => ({ channels: Object.values(channels) }),
+        createChannel: (channel: { id: string }) => {
+          const importance = silenced.includes(channel.id) ? 0 : 4
+          channels[channel.id] = { ...channel, importance }
+          keep('channels', channels)
+        },
+        registerActionTypes: () => ({}),
+        getPending: () => ({ notifications: Object.values(records) }),
+        schedule: ({ notifications }: { notifications: Sent[] }) => {
+          for (const each of notifications) records[each.id] = each
+          return { notifications }
+        },
+        cancel: ({ notifications }: { notifications: Sent[] }) => {
+          for (const { id } of notifications) {
+            if (Date.parse(records[id]?.extra.at ?? '') > Date.now()) delete records[id]
           }
-          return '1'
         },
-      },
-    })
-  }, options)
+        removeDeliveredNotificationsById: ({ ids }: { ids: number[] }) => {
+          for (const id of ids) delete records[id]
+        },
+        cancelAll: () => remove((at) => at > Date.now()),
+        removeAllDeliveredNotifications: () => remove((at) => at <= Date.now()),
+        removeListener: () => ({}),
+      }
+      /** The phone's Keystore. It uses the place where `signIn` in signed-in.ts leaves the session. */
+      const secure: Record<string, (given: { key: string; value: string }) => unknown> = {
+        get: ({ key }) => {
+          const value = localStorage.getItem(key)
+          if (value === null) throw new Error('Item with given key does not exist')
+          return { value }
+        },
+        set: ({ key, value }) => localStorage.setItem(key, value),
+        remove: ({ key }) => localStorage.removeItem(key),
+      }
+      const calls: string[] = []
+      const felt: string[] = []
+      window.phone = {
+        records,
+        calls,
+        felt,
+        tap: (tap) => {
+          for (const listener of listeners) listener(tap)
+        },
+      }
+      const header = (name: string, methods: string[]) => ({
+        name,
+        methods: [
+          ...methods.map((method) => ({ name: method, rtype: 'promise' })),
+          { name: 'addListener', rtype: 'callback' },
+        ],
+      })
+      Object.assign(window, {
+        androidBridge: { postMessage() {} },
+        Capacitor: {
+          PluginHeaders: [
+            header('LocalNotifications', Object.keys(plugin)),
+            header('SecureStoragePlugin', Object.keys(secure)),
+            header('SystemBars', ['setStyle']),
+            header('Haptics', ['impact']),
+          ],
+          nativePromise: async (name: string, method: string, given: unknown) => {
+            if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
+            if (name === 'Haptics') felt.push((given as { style: string }).style)
+            if (name !== 'LocalNotifications') return {}
+            calls.push(method)
+            // Everything crosses the bridge as text.
+            const answer = plugin[method]?.(JSON.parse(JSON.stringify(given ?? {})) as never)
+            keep('records', records)
+            return answer && JSON.parse(JSON.stringify(answer))
+          },
+          nativeCallback: (
+            name: string,
+            _method: string,
+            _given: unknown,
+            callback: (data: object) => void,
+          ) => {
+            if (name === 'LocalNotifications') {
+              listeners.push(callback)
+              const waiting = held
+              held = []
+              setTimeout(() => {
+                for (const tap of waiting) callback(tap)
+              })
+            }
+            return '1'
+          },
+        },
+      })
+    },
+    options,
+  )
 }
 
 export const PRAY = '11111111-1111-4111-8111-111111111111'
