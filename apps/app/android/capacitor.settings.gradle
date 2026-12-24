@@ -9,6 +9,9 @@ project(':aparajita-capacitor-biometric-auth').projectDir = new File('../../../n
 include ':capacitor-app'
 project(':capacitor-app').projectDir = new File('../../../node_modules/.pnpm/@capacitor+app@9.0.3_@capacitor+core@9.2.1/node_modules/@capacitor/app/android')
 
+include ':capacitor-filesystem'
+project(':capacitor-filesystem').projectDir = new File('../../../node_modules/.pnpm/@capacitor+filesystem@9.0.0_@capacitor+core@9.2.1/node_modules/@capacitor/filesystem/android')
+
 include ':capacitor-haptics'
 project(':capacitor-haptics').projectDir = new File('../../../node_modules/.pnpm/@capacitor+haptics@9.0.0_@capacitor+core@9.2.1/node_modules/@capacitor/haptics/android')
 
@@ -17,6 +20,9 @@ project(':capacitor-local-notifications').projectDir = new File('../../../node_m
 
 include ':capacitor-privacy-screen'
 project(':capacitor-privacy-screen').projectDir = new File('../../../node_modules/.pnpm/@capacitor+privacy-screen@3.0.1_@capacitor+core@9.2.1/node_modules/@capacitor/privacy-screen/android')
+
+include ':capacitor-share'
+project(':capacitor-share').projectDir = new File('../../../node_modules/.pnpm/@capacitor+share@9.0.3_@capacitor+core@9.2.1/node_modules/@capacitor/share/android')
 
 include ':capgo-capacitor-social-login'
 project(':capgo-capacitor-social-login').projectDir = new File('../../../node_modules/.pnpm/@capgo+capacitor-social-login@9.0.3_@capacitor+core@9.2.1/node_modules/@capgo/capacitor-social-login/android')
