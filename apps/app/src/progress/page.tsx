@@ -20,8 +20,11 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { BadgesBlock } from '../badges/section'
 import { Screen } from '../shell/screen'
+import { AreasBlock } from './areas'
 import type { BlockProps } from './blocks'
 import { DoneBlock } from './done'
+import { HabitsBlock } from './habits'
+import { YearBlock } from './year'
 
 const UNITS: { value: SpanUnit; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -60,7 +63,7 @@ export function ProgressPage() {
   /** The switch and the arrows change this screen and don't add to the way back. */
   const show = (next: { unit: SpanUnit; on: Day }) =>
     void navigate({
-      search: { unit: next.unit, ...(next.on < today && { on: next.on }) },
+      search: (now) => ({ ...now, unit: next.unit, on: next.on < today ? next.on : undefined }),
       replace: true,
     })
   const step = (by: 1 | -1) => {
@@ -94,7 +97,12 @@ export function ProgressPage() {
       </div>
       <div className="flex flex-col gap-12">
         {ready ? (
-          <DoneBlock {...block} />
+          <>
+            <DoneBlock {...block} />
+            <YearBlock {...block} />
+            <HabitsBlock {...block} />
+            <AreasBlock {...block} />
+          </>
         ) : (
           <EmptyState>Your history is still on its way to this device.</EmptyState>
         )}
