@@ -37,7 +37,11 @@ export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps
           </p>
           {isDone && <Check aria-hidden className="size-9" strokeWidth={2.8} />}
           {canUpdate && (
-            <Button onClick={() => setUpdating({ open: true, key: updating.key + 1 })}>
+            // At 100% the one thing left to do is to complete it.
+            <Button
+              variant={progress === 100 ? 'quiet' : 'primary'}
+              onClick={() => setUpdating({ open: true, key: updating.key + 1 })}
+            >
               Update
             </Button>
           )}
