@@ -152,7 +152,7 @@ function BelongsLine({ details }: { details: HabitDetails }) {
   if (!goal && !linked) return null
   const Icon = goal ? Flag : Link2
   return (
-    <p className="flex min-h-11 items-center gap-1.5 text-label text-muted">
+    <p className="-my-1.5 flex min-h-11 items-center gap-1.5 text-label text-muted">
       <Icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />
       <span className="min-w-0 break-words">
         {linked && `${linked.title}${goal ? ' · ' : ''}`}
