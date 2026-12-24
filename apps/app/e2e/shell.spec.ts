@@ -1,8 +1,17 @@
 import type { Page } from '@playwright/test'
 import { expect, goTo, test } from './signed-in'
 
-const PLACES = ['Today', 'Goals', 'Habits', 'Routines', 'Journal', 'Progress', 'Settings']
-const IN_MORE = ['Routines', 'Progress', 'Settings']
+const PLACES = [
+  'Today',
+  'Goals',
+  'Habits',
+  'Routines',
+  'Calendar',
+  'Journal',
+  'Progress',
+  'Settings',
+]
+const IN_MORE = ['Routines', 'Calendar', 'Progress', 'Settings']
 
 test('every screen in the menu opens and is marked as current', async ({ page, isMobile }) => {
   const errors: string[] = []
@@ -93,7 +102,13 @@ test('nothing is wider than a small phone', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'phones only')
   await page.setViewportSize({ width: 320, height: 640 })
   const pages = ['account', 'look', 'day', 'reminders', 'lock', 'areas', 'data', 'about']
-  for (const path of ['/', '/goals', '/settings', ...pages.map((name) => `/settings/${name}`)]) {
+  for (const path of [
+    '/',
+    '/goals',
+    '/calendar',
+    '/settings',
+    ...pages.map((name) => `/settings/${name}`),
+  ]) {
     await page.goto(path)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   }

@@ -1,5 +1,6 @@
 import { InputError } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
+import type { Day } from '@goalwren/domain'
 import {
   Button,
   ConfirmSheet,
@@ -18,14 +19,16 @@ type NewTaskProps = {
   open: boolean
   onClose: () => void
   parent?: TaskParent
+  /** The day it is due at first. */
+  date?: Day | null
 }
 
 /** Adds a task. Only the name is needed. */
-export function NewTask({ open, onClose, parent = null }: NewTaskProps) {
+export function NewTask({ open, onClose, parent = null, date = null }: NewTaskProps) {
   const data = useData()
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
-  const [fields, setFields] = useState<Fields>({ ...NO_FIELDS, parent })
+  const [fields, setFields] = useState<Fields>({ ...NO_FIELDS, parent, dueDate: date })
   const [items, setItems] = useState<ChecklistItem[]>([])
   const [typed, setTyped] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
