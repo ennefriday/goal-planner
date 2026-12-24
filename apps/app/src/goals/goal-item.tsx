@@ -43,7 +43,7 @@ const percentWords = (progress: number | null) =>
 /** A goal as a card in its area's colour: pale while it is open, solid once it is completed. */
 export function GoalCard({ item, today }: GoalItemProps) {
   const { goal, progress } = item
-  const { area, areaName } = areaOf(item.area)
+  const { area, areaName, areaIcon } = areaOf(item.area)
   const look = lookOf(goal)
   return (
     <Link
@@ -58,7 +58,7 @@ export function GoalCard({ item, today }: GoalItemProps) {
       {/* The name comes first for screen readers and sits in the middle on screen. */}
       <span className="order-2 line-clamp-4 break-words font-bold text-title">{goal.title}</span>
       <span className="order-1 flex min-h-7 items-center justify-between gap-2">
-        <AreaIcon area={area} label={areaName} size="sm" />
+        <AreaIcon area={area} icon={areaIcon} label={areaName} size="sm" />
         <Mark goal={goal} />
       </span>
       <span className="order-3 mt-auto flex flex-col gap-2 font-semibold text-label">
@@ -75,7 +75,7 @@ export function GoalCard({ item, today }: GoalItemProps) {
 /** The same as one line of a list. `brief` leaves only the name, while the order is being changed. */
 export function GoalLine({ item, today, brief }: GoalItemProps & { brief?: boolean }) {
   const { goal, progress } = item
-  const { area, areaName } = areaOf(item.area)
+  const { area, areaName, areaIcon } = areaOf(item.area)
   const look = lookOf(goal)
   return (
     <Link
@@ -88,7 +88,7 @@ export function GoalLine({ item, today, brief }: GoalItemProps & { brief?: boole
         {look === 'done' ? (
           <Check role="img" aria-label={areaName} className="size-6" strokeWidth={3} />
         ) : (
-          <AreaIcon area={area} label={areaName} />
+          <AreaIcon area={area} icon={areaIcon} label={areaName} />
         )}
       </span>
       <span className="grid min-w-0 @min-[36rem]:grid-cols-[1fr_16rem] items-center gap-x-6 gap-y-2">

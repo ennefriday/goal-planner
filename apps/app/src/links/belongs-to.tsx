@@ -136,7 +136,7 @@ function Named({
   line: Line<LinkOption>
   searching: boolean
 }) {
-  const { area, areaName } = areaOf(item.area)
+  const { area, areaName, areaIcon } = areaOf(item.area)
   const kind = item.type !== 'goals' && KINDS[item.type]
   const detail = searching ? [kind, ...above.slice(-1)].filter(Boolean).join(' in ') : kind
   return (
@@ -146,7 +146,7 @@ function Named({
           data-area={area}
           className="grid size-8 shrink-0 place-items-center rounded-sm bg-area-tint"
         >
-          <AreaIcon area={area} label={areaName} size="sm" />
+          <AreaIcon area={area} icon={areaIcon} label={areaName} size="sm" />
         </span>
       )}
       <span className="min-w-0">
