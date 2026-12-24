@@ -70,6 +70,8 @@ type LiveBlockProps<T> = Pick<BlockProps, 'title' | 'counted'> & {
   deps: DependencyList
   /** Pale blocks as large as what is coming, so that nothing below them jumps. */
   wait: ReactNode
+  /** One line under the title. */
+  line?: (value: T) => ReactNode
   /** One line that says what fills the block, while there is nothing in it. */
   empty: (value: T) => string | false
   /**
@@ -91,7 +93,16 @@ export function LiveBlock<T>(props: LiveBlockProps<T>) {
   )
 }
 
-function Reading<T>({ title, counted, read, deps, wait, empty, children }: LiveBlockProps<T>) {
+function Reading<T>({
+  title,
+  counted,
+  read,
+  deps,
+  wait,
+  line,
+  empty,
+  children,
+}: LiveBlockProps<T>) {
   const [tries, setTries] = useState(0)
   const { value: latest, error } = useLive(read, [...deps, tries])
   const value = useKept(latest)
@@ -106,7 +117,11 @@ function Reading<T>({ title, counted, read, deps, wait, empty, children }: LiveB
   }
   const nothing = value !== undefined && empty(value)
   return (
-    <Block title={title} counted={nothing ? undefined : counted}>
+    <Block
+      title={title}
+      counted={nothing ? undefined : counted}
+      line={value !== undefined && !nothing && line?.(value)}
+    >
       {value === undefined ? (
         wait
       ) : nothing ? (

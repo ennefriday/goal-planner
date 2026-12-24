@@ -69,7 +69,7 @@ export interface WallTile<T> extends Placed {
 export function wallOf<T extends { value: number }>(
   items: readonly T[],
   box: Box,
-  isReadable: (tile: Box) => boolean,
+  isReadable: (tile: WallTile<T>) => boolean,
 ): WallTile<T>[] {
   const sorted = items.filter(({ value }) => value > 0).sort((a, b) => b.value - a.value)
   const wallWith = (alone: number) => {
