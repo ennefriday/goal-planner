@@ -31,6 +31,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { showProblem } from '../problem'
@@ -83,6 +84,9 @@ const SILENT = {
   },
 }
 
+/** Lifting a task and letting go of it again moves nothing, whatever lies under the finger. */
+const FROM_HERE = 24
+
 type MoveTasksProps = { today: Day; span: Span; weekStart: WeekStart; children: ReactNode }
 
 /**
@@ -97,6 +101,8 @@ export function MoveTasks({ today, span, weekStart, children }: MoveTasksProps) 
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   )
+
+  const isOnItsWay = useRef(false)
 
   const task = moving?.task
   const put = useCallback(
@@ -145,11 +151,17 @@ export function MoveTasks({ today, span, weekStart, children }: MoveTasksProps) 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      collisionDetection={(found) => (isOnItsWay.current ? pointerWithin(found) : [])}
       accessibility={SILENT}
+      // The days stay in view by themselves, and would run away from under the finger.
+      autoScroll={false}
       onDragStart={({ active }) => {
         tapFeedback()
+        isOnItsWay.current = false
         setMoving({ task: active.data.current as Task })
+      }}
+      onDragMove={({ delta }) => {
+        if (Math.hypot(delta.x, delta.y) > FROM_HERE) isOnItsWay.current = true
       }}
       onDragEnd={({ over }) => (over ? void put(String(over.id)) : setMoving(null))}
       onDragCancel={() => setMoving(null)}
@@ -202,6 +214,8 @@ export function useDayTarget(day: Day) {
   const look = !moving ? undefined : isTarget ? 'target' : day < today ? 'closed' : 'open'
   return { setNodeRef, look }
 }
+
+export const useIsMoving = () => useMoving().moving !== null
 
 /** While a task is being moved with the keyboard, a day that is clicked takes it. */
 export function useChooseOrPut(onChoose: (day: Day) => void) {

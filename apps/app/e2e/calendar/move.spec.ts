@@ -87,6 +87,46 @@ test('a day that has passed takes nothing, and neither does a place that is no d
   await expect.poll(() => onDay(page)).toHaveLength(2)
 })
 
+test('from far down a long day, a task still finds the days', async ({
+  page,
+  openCalendar,
+  isMobile,
+}) => {
+  await openCalendar(page, {
+    plant: (server, me) => {
+      for (let n = 0; n < 20; n++) {
+        task(server, me, { title: `Task ${n}`, due: 0, time: `10:${n + 10}` })
+      }
+    },
+  })
+  await settled(page)
+  await drag(page, line(page, 'Task 17'), day(page, 'Tuesday 29'), {
+    isMobile,
+    over: () => expect(page.getByText('To Tuesday')).toBeVisible(),
+  })
+  await expect(message(page).getByText('Moved to Tuesday')).toBeVisible()
+})
+
+test('a task that is lifted and let go stays where it is', async ({
+  page,
+  openCalendar,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'fingers only')
+  await openCalendar(page, two)
+  await settled(page)
+  const box = await line(page, 'Call the bank').boundingBox()
+  if (!box) throw new Error('not on the screen')
+  const touch = await page.context().newCDPSession(page)
+  const at = { x: box.x + 60, y: box.y + 20 }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] })
+  await expect(page.getByText('Drop it on a day')).toBeVisible()
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(page.getByText('Drop it on a day')).toHaveCount(0)
+  await expect.poll(() => onDay(page)).toHaveLength(2)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
 test('a finger that moves at once scrolls, and moves no task', async ({
   page,
   openCalendar,
