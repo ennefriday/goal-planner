@@ -146,7 +146,8 @@ test('a finger that moves at once scrolls, and moves no task', async ({
     },
   })
   await settled(page)
-  const box = await line(page, 'Task 1').first().boundingBox()
+  const first = page.getByRole('main').getByRole('button', { name: /^Task/ }).first()
+  const box = await first.boundingBox()
   if (!box) throw new Error('not on the screen')
   const touch = await page.context().newCDPSession(page)
   await touch.send('Input.synthesizeScrollGesture', {
