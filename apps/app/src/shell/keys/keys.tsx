@@ -8,6 +8,8 @@ import { COVERED, commandOf, isTyping } from './commands'
 import { isMac, openSearch, showKeys, useKeys } from './store'
 
 const loadSearch = () => import('../../search/search-panel')
+// The tab bar stays, so a later moment could fall where the connection is already gone.
+const prepare = () => Promise.all([loadSearch(), import('../../tasks/task-sheet')])
 const SearchPanel = lazy(async () => ({ default: (await loadSearch()).SearchPanel }))
 const ShortcutsSheet = lazy(async () => ({
   default: (await import('./shortcuts-sheet')).ShortcutsSheet,
@@ -72,12 +74,11 @@ export function Keys() {
     addEventListener('popstate', popped)
     // Also after a reload with the search open.
     if (keptSearch() !== undefined) openSearch()
-    // If this fails, opening the search tries again.
-    const timer = setTimeout(() => loadSearch().catch(() => {}), 1000)
+    // After the first screen. If this fails, opening tries again.
+    prepare().catch(() => {})
     return () => {
       removeEventListener('keydown', down)
       removeEventListener('popstate', popped)
-      clearTimeout(timer)
       useKeys.setState({ search: false, list: false })
     }
   }, [])

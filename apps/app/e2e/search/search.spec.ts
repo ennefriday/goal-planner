@@ -23,6 +23,13 @@ const results = (page: Page) => search(page).getByRole('option')
 const chosen = (page: Page) => search(page).getByRole('option', { selected: true })
 const count = (page: Page) => search(page).getByRole('status').first()
 
+/**
+ * Until the sheet over the search has taken Escape from it, which it has once the search stops hearing the
+ * pointer. A test is faster than that, a person isn't.
+ */
+const takenOver = (page: Page) =>
+  expect(page.locator('[data-raised]').first()).toHaveCSS('pointer-events', 'none')
+
 /** Opens the search as a finger or a mouse does, from the task list. */
 async function openSearch(page: Page) {
   await page.getByRole('main').getByRole('button', { name: 'Search' }).click()
@@ -60,7 +67,7 @@ test('finds things despite typos and accents, and opens them', async ({
   await field(page).fill('botle')
   await results(page).filter({ hasText: 'Pack the bag' }).click()
   const task = page.getByRole('dialog', { name: 'Task' })
-  await expect(task).toBeVisible()
+  await takenOver(page)
   await page.keyboard.press('Escape')
   await expect(task).toHaveCount(0)
   await expect(search(page)).toBeVisible()
@@ -197,7 +204,7 @@ test('works with the keyboard alone, and without a connection', async ({
   await expect(count(page)).toHaveText('1 result')
   await keys.press('Enter')
   const task = page.getByRole('dialog', { name: 'Task' })
-  await expect(task).toBeVisible()
+  await takenOver(page)
   await keys.press('Escape')
   await expect(task).toHaveCount(0)
   await keys.press('Escape')
