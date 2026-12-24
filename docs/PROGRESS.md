@@ -23,7 +23,7 @@ Phases 0 to 3 are built. They are done once the user has used them on their phon
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
 | Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Being built |
-| Check-in and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
+| Check-in, journal with its lock, and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
 | Goals, plans, milestones, tasks, search, habit links (Phase 3) | Built and tested in the browser. Needs the user's phone |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
 | Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |
@@ -54,8 +54,7 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Next for the sync engine
 
-- A journal tag that was removed, then added again after 30 days, is lost. Needs a fix in the database.
-- Journal search, and registering a phone for push.
+- Registering a phone for push.
 - Try it on a real Supabase project, and in several browser tabs.
 
 ## Good to know
