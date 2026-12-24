@@ -455,3 +455,31 @@ describe('badges', () => {
     expect((await get(id)).streak).toBeNull()
   })
 })
+
+describe('what a habit belongs to', () => {
+  it('has a name, and the goal and life area it gets from there', async () => {
+    const { data } = world
+    const area = await data.categories.create({ name: 'Body', color: 'health', icon: 'shapes' })
+    const goalId = await data.goals.create({ title: 'Run 10k', categoryId: area })
+    const planId = await data.plans.create({
+      title: 'Training',
+      parent: { type: 'goals', id: goalId },
+    })
+    const taskId = await data.tasks.create({
+      title: 'Buy shoes',
+      parent: { type: 'plans', id: planId },
+    })
+    expect(await data.habits.linked({ type: 'tasks', id: taskId })).toMatchObject({
+      title: 'Buy shoes',
+      goal: { id: goalId, title: 'Run 10k' },
+      area: { name: 'Body' },
+    })
+    const alone = await data.tasks.create({ title: 'Stretch' })
+    expect(await data.habits.linked({ type: 'tasks', id: alone })).toMatchObject({
+      title: 'Stretch',
+      goal: null,
+    })
+    await data.tasks.trash(alone)
+    expect(await data.habits.linked({ type: 'tasks', id: alone })).toBeNull()
+  })
+})

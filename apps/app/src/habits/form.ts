@@ -9,6 +9,7 @@ import {
   type WeekStart,
 } from '@goalwren/domain'
 import type { Area } from '@goalwren/ui/areas'
+import type { Parent } from '../links/belongs-to'
 
 /** The habit form as it is typed. Numbers stay text until they are saved. */
 export interface HabitForm {
@@ -24,6 +25,8 @@ export interface HabitForm {
   /** What one tap adds. Empty means 1. */
   step: string
   categoryId: string | null
+  /** What the habit belongs to. Null is nothing. */
+  parent: Parent
   /** A life area to make when the habit is saved. */
   newArea: { name: string; color: Area } | null
 }
@@ -40,11 +43,21 @@ const NEW: HabitForm = {
   unit: '',
   step: '1',
   categoryId: null,
+  parent: null,
   newArea: null,
 }
 
-export function formOf(details?: HabitDetails): HabitForm {
-  if (!details) return NEW
+/** An item keeps only its nearest parent, so at most one of these is set. */
+export function parentOf({ goalId, planId, milestoneId, taskId }: HabitDetails['habit']): Parent {
+  if (taskId) return { type: 'tasks', id: taskId }
+  if (milestoneId) return { type: 'milestones', id: milestoneId }
+  if (planId) return { type: 'plans', id: planId }
+  return goalId ? { type: 'goals', id: goalId } : null
+}
+
+/** `parent` is what a new habit belongs to at first. */
+export function formOf(details?: HabitDetails, parent: Parent = null): HabitForm {
+  if (!details) return { ...NEW, parent }
   const { habit, schedule, targetAmount, times } = details
   return {
     ...NEW,
@@ -59,6 +72,7 @@ export function formOf(details?: HabitDetails): HabitForm {
     unit: habit.unit ?? '',
     step: String(habit.step ?? 1),
     categoryId: habit.categoryId,
+    parent: parentOf(habit),
   }
 }
 
@@ -99,6 +113,7 @@ export function changesOf(form: HabitForm, before: HabitForm) {
     ...(form.name !== before.name && { name: form.name }),
     ...(form.unit !== before.unit && { unit: form.unit }),
     ...(form.categoryId !== before.categoryId && { categoryId: form.categoryId }),
+    ...(!same(form.parent, before.parent) && { parent: form.parent }),
     ...(!same(scheduleOf(form), scheduleOf(before)) && { schedule: scheduleOf(form) }),
     ...(form.target !== before.target && { targetAmount: parseNumber(form.target) }),
     ...(!Object.is(stepOf(form), stepOf(before)) && { step: stepOf(form) }),
@@ -110,6 +125,7 @@ export const newHabitOf = (form: HabitForm) => ({
   name: form.name,
   unit: form.unit,
   categoryId: form.categoryId,
+  parent: form.parent,
   schedule: scheduleOf(form),
   times: form.times,
   ...(counts(form) && {
@@ -120,13 +136,14 @@ export const newHabitOf = (form: HabitForm) => ({
 })
 
 /** The parts of the form that open and close. */
-export type Part = 'schedule' | 'times' | 'target' | 'area'
+export type Part = 'schedule' | 'times' | 'target' | 'belongs' | 'area'
 
 /** Which part holds a wrong field, by the name the storage layer gives it. */
 export function partOf(field: string): Part | undefined {
   if (field.startsWith('schedule')) return 'schedule'
   if (field.startsWith('times')) return 'times'
   if (field === 'targetAmount' || field === 'unit' || field === 'step') return 'target'
+  if (field.startsWith('parent')) return 'belongs'
   if (field === 'categoryId' || field === 'newArea') return 'area'
   return undefined
 }
