@@ -36,6 +36,7 @@ test('a PIN hides the journal everywhere until it is typed', async ({
   await expect(page.getByText('Entry deleted')).toBeVisible()
   await setPin(page)
   // It was open for the person who set it. Closing the app locks it.
+  await openPage(page, 'Your data')
   await expect(page.getByRole('list', { name: 'Trash' })).toContainText(SECRET)
   await restart(page)
   await expect(page.getByRole('list', { name: 'Trash' })).toContainText('Journal entry')
