@@ -141,6 +141,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 133 | Quiet hours are off at first. When on, nothing comes in them, also not at times the user set. It is gathered into one at the end. | Quiet means quiet | Asked |
 | 134 | Things that fall on the same minute come as one notification. | Fewer, not more | Approved with the plan |
 | 135 | The in-app list is worked out from what is stored. Only when it was last opened is saved. | Nothing is kept twice | Approved with the plan |
+| 136 | Late tasks are only counted in a morning notification that has something due. Alone they send nothing. | A daily nag is not calm | Our call, from the approved plan |
+| 137 | Habits, routines and tasks with a time of their own stay apart, also at the same minute. Only the app's own ones become one. | Each has its own Done | Our call |
+| 138 | A notification for several types uses the next category when its first is silenced on the phone. | Silencing one type should not silence another | Our call |
+| 139 | Tasks of a goal on hold still remind. | Today still shows them | Our call |
+| 140 | Quiet hours: a check-in whose day is over is not asked for, and last night's habit still counts for last night. | What it says has to be true when it comes | Our call |
 
 ## To recheck before release
 

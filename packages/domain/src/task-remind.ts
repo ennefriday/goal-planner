@@ -1,15 +1,7 @@
 /** What "Remind me" on a task offers, when it will really come, and what a new date or time does to it. */
-import { TZDate } from '@date-fns/tz'
-import { format } from 'date-fns'
 import { addDays, type Day, dayOf, daysBetween, momentOf } from './day'
-import {
-  inQuietHours,
-  type NotifySettings,
-  type QuietHours,
-  type RemindingTask,
-  type TaskRemind,
-  taskReminderAt,
-} from './notify'
+import { type NotifySettings, type RemindingTask, type TaskRemind, taskReminderAt } from './notify'
+import { afterQuiet, timeAt } from './reminders/quiet'
 
 const EARLIER = ['10m', '1h', '1d'] as const
 const isEarlier = (remind: TaskRemind | null): remind is (typeof EARLIER)[number] =>
@@ -18,15 +10,8 @@ const isEarlier = (remind: TaskRemind | null): remind is (typeof EARLIER)[number
 /** What the calendar and the clock say at a moment. */
 export const momentParts = (at: Date, timeZone: string): { day: Day; time: string } => ({
   day: dayOf(at, timeZone),
-  time: format(new TZDate(at, timeZone), 'HH:mm'),
+  time: timeAt(at, timeZone),
 })
-
-/** The moment itself, or the end of the quiet hours it falls in. */
-function afterQuiet(quiet: QuietHours | null, at: Date, timeZone: string): Date {
-  const { day, time } = momentParts(at, timeZone)
-  if (!quiet || !inQuietHours(quiet, time)) return at
-  return momentOf(time < quiet.to ? day : addDays(day, 1), quiet.to, timeZone)
-}
 
 /**
  * What must be saved with a change to a task, so that its reminder still makes sense. Without a time there is no
@@ -120,8 +105,6 @@ export function remindChoices(
 
 export type RemindPlan =
   | { kind: 'none' | 'passed' }
-  /** Late tasks are counted in each morning notification. */
-  | { kind: 'every-morning' }
   /** The user switched off what it would come with. */
   | { kind: 'switched-off'; by: 'all' | 'tasks' | 'morning' }
   /** `held`: it was meant for the quiet hours, and comes at their end. */
@@ -144,6 +127,6 @@ export function remindPlan(
   if (!settings[type].enabled) return { kind: 'switched-off', by: type }
 
   const at = afterQuiet(settings.quiet, meant, timeZone)
-  if (at <= now) return { kind: own ? 'passed' : 'every-morning' }
+  if (at <= now) return { kind: 'passed' }
   return { kind: 'comes', ...momentParts(at, timeZone), held: at > meant }
 }

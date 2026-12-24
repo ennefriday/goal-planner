@@ -34,8 +34,6 @@ function wordsOf(plan: RemindPlan, today: string): string {
       return 'Off in Settings'
     case 'passed':
       return 'Already passed'
-    case 'every-morning':
-      return 'With the morning ones'
     case 'comes':
       return dueWords(plan.day, plan.time, today)
   }

@@ -130,9 +130,9 @@ describe('when it really comes', () => {
     expect(plan({ dueTime: '12:30' }, lunch)).toEqual(at)
     expect(plan({ dueTime: '13:00' }, lunch)).toEqual({ ...at, held: false })
   })
-  it('says what has passed. Late ones are counted each morning', () => {
+  it('says what has passed', () => {
     expect(plan({ dueDate: '2026-12-24' })).toEqual({ kind: 'passed' })
-    expect(plan({ dueDate: '2026-12-24', dueTime: null })).toEqual({ kind: 'every-morning' })
+    expect(plan({ dueDate: '2026-12-24', dueTime: null })).toEqual({ kind: 'passed' })
   })
   it('says what the user switched off, only if that is what is missing', () => {
     const off = { enabled: false }

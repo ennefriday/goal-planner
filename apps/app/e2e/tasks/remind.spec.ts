@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { onAndroid, rowsOf } from '../phone'
+import { planned } from '../reminders/open'
 import { daysAgo, expect, openTask, part, restart, row, settled, TOMORROW, test } from './open'
 
 const newSheet = (page: Page) => page.getByRole('dialog', { name: 'Add a task' })
@@ -179,6 +180,7 @@ test('saving asks for permission only when something would remind', async ({ pag
   }
   await add('Call', soon)
   await expect.poll(asked).toBe(1)
+  await expect.poll(() => planned(page)).toContain('12-24 09:00 tasks Call: It’s time.')
   await add('Call again', soon)
   expect(await asked()).toBe(1)
 })

@@ -1,24 +1,100 @@
 # Notifications
 
-What reminds the user, when, and what can go wrong. This covers habits and routines on Android. Tasks,
-check-ins and quiet hours come with their own phases. Push for the web version comes in Phase 7.
+What reminds the user, when, what it says, and what can go wrong. All of it runs on the Android phone itself: offline, on
+time, and without an account anywhere. Push, for iPhones and what a phone can't do alone, is planned at the end.
 
 ## Types
 
-| Reminder | When | Buttons |
+| Type | When | Buttons |
 |---|---|---|
 | Habit with set times | At each time | Done, Snooze 10 min |
 | Routine with a time | At that time, once for everything in it | Snooze 10 min |
-| Follow-up | 15 and 45 minutes after the set time, while the habit or routine is still open | As the first one |
-| Snoozed | 10 minutes after the tap | As the first one |
-| General | Once a day, naming the habits without a time that are still open | Snooze 10 min |
-| Test | From Settings, after 1, 5 or 30 minutes | Done, Snooze 10 min |
+| Follow-up of those two | 15 and 45 minutes after the set time, while still open | As the first one |
+| Open habits | Once a day, 20:00: the habits without a time that are still open | Snooze 10 min |
+| Task | At its due time, or when "Remind me" on it says: 10 minutes, 1 hour or 1 day before, or a chosen moment | Done, Snooze 10 min |
+| Morning | 8:00: the tasks due that day without a time, and then also how many are late | Snooze 10 min |
+| Deadlines | With the morning one: a goal 7 days and 1 day before and on the day, a milestone 1 day before and on the day | Snooze 10 min |
+| Evening check-in | 20:00, unless that day has one | Snooze 10 min |
+| Weekly review | 18:00 on the last day of the week, if there is something to look back on and it wasn't looked at yet | Snooze 10 min |
+| The last one | On the last evening of the seven days, if anything would come after it | None |
+| Test | From Settings, after 1, 5 or 30 minutes, also in quiet hours | Done, Snooze 10 min |
 
-- The general reminder has no Done button, because it stands for several habits. Tapping it opens Today.
-- It has no follow-ups. The default time is 20:00.
-- A routine's reminder has no Done either, because it stands for several steps. Tapping it opens the routine, on the
-  day the reminder was for.
+- All types are on at first. Each has its own switch and, where the table names an hour, its own time. The main switch turns
+  off everything. Routines and open habits go with the switch of habits.
+- Each type is a category of its own in Android's settings, so its sound can be chosen there. One switched off there
+  doesn't silence the others: what stands for several types then uses the next one.
 - The number of follow-ups (0, 1 or 2, default 2) has one general setting. A habit time can have its own.
+- A task has no follow-ups. It stays on Today as overdue. Whether its goal is on hold makes no difference, as on Today.
+- With nothing to say in the morning, or with Morning off, deadlines come alone at the same time.
+- Late tasks alone bring no morning one. It would say the same every day, and Today shows them.
+- "Late" on a day ahead is what will be late then if nothing changes. The plan is made again when something does.
+- Never sent: "your streak is in danger", "we miss you", or anything else that makes someone feel guilty. Never in a
+  notification: what the user wrote in the journal or a check-in.
+
+## Fewer, not more
+
+- The app's own ones (open habits, morning, deadlines, evening, review) that fall on the same minute come as one.
+- A habit, routine or task with its own time stays apart, also at the same minute, so that each can be ticked from its own.
+- What was one comes back from Snooze as one.
+- **After a week away** the phone has nothing left to send. So the last one says that reminders are paused. It stands in for
+  the app's own ones at that minute, and nothing comes after it. Each opening of the app moves it on.
+
+## Quiet hours
+
+- Off at first. When on, 22:00 to 7:00 until changed.
+- Nothing at all comes in that time: no set times, follow-ups or snoozes. What is still open comes at its end, each thing
+  once.
+- One thing alone keeps its own words and buttons. Several become one, together with the app's own ones at that minute.
+- Last night's habit is still ticked for last night, and the text says "from yesterday".
+- A check-in can't be answered once its day is over, so it isn't asked for in the morning. A morning one that was held back
+  speaks of the day it comes on.
+- A follow-up less than 15 minutes after a first one that was held back is left out.
+- A habit, routine or task with a time inside them says so in its form: "In your quiet hours".
+
+## What a tap opens
+
+| Tapped | Opens |
+|---|---|
+| Habit, open habits | Today. After quiet hours, the day before if all of it is from then |
+| Routine | The routine, on the day the reminder was for |
+| Task | The task, over the list of tasks |
+| Morning, and anything that stands for several types | Today |
+| One goal or milestone, or several | Its page, or the goals |
+| Evening | Today with the check-in, also before five and when it was put away |
+| Weekly review | The review, also before five |
+
+Done ticks a habit on the day the reminder was for, and a task on the day of the tap. If the thing was deleted, or its day
+or week is over, the app says so quietly.
+
+## The words
+
+Names in *italics* are the user's own. Up to three are named, then "and 2 more". Times look as the phone writes them.
+
+| What | Title | Text |
+|---|---|---|
+| Habit, routine | *Pray* | It’s time. |
+| Follow-up | *Pray* | Still open today. |
+| Snoozed habit, routine, task | *Pray* | Snoozed earlier. Still open. |
+| Held back, same day | *Pray* | Set for 6:00. Still open. |
+| Held back overnight | *Pray* | Still open from yesterday. (Or: from Monday.) |
+| Open habits, one | *Read* | Still open today. |
+| Open habits, several | 2 habits still open. (Or: 2 habits open from yesterday) | *Read* and *Walk*. |
+| Task at its time | *Call Ada* | It’s time. |
+| Task before it | *Call Ada* | Due tomorrow at 9:00. |
+| Task held back | *Call Ada* | Was due today at 6:00. |
+| Task without a date | *Call Ada* | You set this reminder. |
+| Morning, one task | *Buy milk* | Due today. And 1 from an earlier day. |
+| Morning, several | 2 tasks due today | *Buy milk* and *Post the letter*. And 2 from earlier days. |
+| One deadline | *Run 10 km* | Your goal is due in 7 days. (Or: Your milestone is due tomorrow.) |
+| Several deadlines | 3 dates coming up | *Paint* and *Exam* today, *Run 10 km* in 7 days. |
+| Evening | How was today? | One tap on a face is enough. |
+| Weekly review | Your week | Take a short look back. |
+| After quiet hours, several | After your quiet hours | Open from yesterday: *Stretch*. Still open: *Pray* and *Fly*. |
+| The last one | Reminders are paused | Until you open Goalwren. |
+
+When several come as one, the first keeps its title and text, in the order open habits, morning, deadlines, evening, review.
+The others follow as sentences: "Due today: *Buy milk*.", "Goal dates: *Exam*
+tomorrow.", "How was today?", "Your week is ready to look back on."
 
 ## Routines and the habits in them
 
@@ -35,46 +111,51 @@ check-ins and quiet hours come with their own phases. Push for the web version c
 - The habit is done, paused, ended, archived or in the trash, or isn't scheduled that day.
 - A weekly or monthly habit has reached its target for that week or month.
 - The routine is complete: every step is done or skipped.
-- Nothing without a time is open: no general reminder.
-- The main switch is off.
+- The task is done, cancelled or deleted. Moved to another day, its reminder moves too.
+- The goal is completed, on hold, cancelled or archived, or the milestone's plan rests.
+- The type or the main switch is off.
 
-Unticking brings back the reminders that are still ahead.
+Unticking brings back the reminders that are still ahead. One on the screen goes when the app opens and nothing in it is
+open any more.
 
 ## Timing rules
 
-- Times are clock times: 6:00 means 6:00 wherever the user is. Reminders move when the app is next opened there.
+- Times are clock times: 6:00 means 6:00 wherever the user is. Reminders move when the app is next opened there. Only a
+  task's chosen moment stays the same moment.
 - A time before "My day ends at" belongs to the day before. With the day ending at 3:00, 0:30 on Friday is
-  Thursday's reminder, and Done ticks Thursday.
+  Thursday's reminder, and Done ticks Thursday. A task's date and time are what the calendar and clock say.
 - Follow-ups stop at the habit's next set time and at the end of the user's day. A snooze doesn't: it was asked for.
 - A snooze replaces the remaining follow-ups of that set time. Later set times still come.
 - When clocks go forward and skip a time, it comes as much later as was skipped: 2:30 comes at 3:30. When a time
   happens twice, only the first one counts.
-- Two habits at the same time get a reminder each, so each can be ticked from its own.
 
 ## How it works
 
 ```
-habits, times, logs, settings → data.reminders() → planReminders() → applyReminders() → Android
-                                  packages/data     packages/domain   packages/platform
+what is stored → data.reminders() → planReminders() → toReminder() → applyReminders() → Android
+                 packages/data      packages/domain   words.ts       packages/platform
 ```
 
-- The plan covers seven days, at most 250 reminders, nearest first. Android refuses an app's 501st alarm.
-- It is made again when habits, routines, logs or settings change (also by sync), when the app comes to the front, when the
-  day rolls over and when the time zone changes. Changes within 0.3 seconds share one pass, and only one pass runs
-  at a time.
+- The plan covers seven days, at most 250 reminders, nearest first. Android refuses an app's 501st alarm. If there are more,
+  the last one comes on the first evening after the cut.
+- It is made again when anything it goes by changes (also by sync), when the app comes to the front, when the day rolls over
+  and when the time zone changes. Changes within 0.3 seconds share one pass, and only one pass runs at a time.
 - A pass compares the plan with what the phone holds and changes only what differs. The first pass after the app
   starts sets everything again, because Android can drop alarms without telling the app.
 - The same reminder always has the same number, so setting it twice can't show it twice.
-- Android gives a tap to the app only after opening it. The tap is kept on the phone until the user's data is open,
-  then ticks the day the reminder was for. Android can hand over an old tap again when it rebuilds the app, so
-  answered reminders are remembered and ignored.
-- Settings are in `notification_settings`: `all` (the switch) and `habits` (general time, follow-ups). Snoozes and
-  taps stay on the phone and are not synced.
+- Each notification keeps on the phone what it is about: a list of slots, each with a type, an id, a day and a time. The one
+  slot that versions before Phase 7 kept is still read.
+- Android gives a tap to the app only after opening it. The tap is kept on the phone until the user's data is open.
+  Android can hand over an old tap again when it rebuilds the app, so answered reminders are remembered and ignored.
+- Settings are in `notification_settings`, one row for each type, and `all` for the main switch and the quiet hours.
+  Snoozes, taps and the week that was looked back on last stay on the phone and are not synced.
+- Of tasks only the open ones are read. The indexes tell the thousands of finished ones apart.
 
 | In the app | Call it |
 |---|---|
-| `offerReminders()` in `reminders/replan.ts` | After saving a habit that has a time. The phone asks the first time only |
+| `offerReminders()` in `reminders/replan.ts` | After saving something with a time to remind at. The phone asks the first time only |
 | `removeReminders()` in `reminders/replan.ts` | When signing out. Removes every reminder of this user |
+| `reminderAccess()` in `platform/reminders.ts` | What the phone allows. `silenced` names the types that are off in its settings |
 
 ## What Android does
 
@@ -94,52 +175,15 @@ Checked in the source of `@capacitor/local-notifications` 9.0.1 and of Android 1
 ## Known gaps
 
 - **Phone off at the time:** the reminder is lost. Later follow-ups still come.
+- **Exact time not allowed:** Android may send one late, and so also a little way into the quiet hours.
 - **Ticked on another device:** the phone hears of it only when Goalwren is opened there, so it may still remind.
-  Push can solve this in Phase 7.
-- **Travelling:** until the app is opened, reminders come at the old zone's time.
-- **Not opened for a week:** reminders stop after seven days.
+  Push can solve this.
+- **Travelling:** until the app is opened, reminders come at the old zone's time, and quiet hours are the old zone's.
 - **Several at once:** a habit's first reminder and its follow-ups stay side by side on the screen until one is
   answered.
 - **Done opens the app** for a moment. Doing it in the background needs our own Android code.
 
-## Phase 7 plan
-
-Approved by the user on 2026-12-24, with push built right after part 1.
-
-**Part 1 runs on the phone itself**, like the habit reminders: offline, on time, and without an account anywhere.
-**Part 2 is push**, which needs a server. It is for what a phone can't do alone, above all reminders on iPhones.
-
-### Part 1: every type, on the phone
-
-| Type | When | At first |
-|---|---|---|
-| Habits and routines | As now | On |
-| Tasks | At its due time. Or when "Remind me" on the task says: 10 minutes, 1 hour or 1 day before, or a chosen moment | On |
-| Morning | 8:00: the tasks due today that have no time, and how many are late. Nothing due, nothing sent | On |
-| Deadlines | In the morning one: a goal 7 days and 1 day before and on the day, a milestone 1 day before and on the day | On |
-| Evening check-in | 20:00, unless today's is done | On |
-| Weekly review | 18:00 on the last day of the week, if there is something to look back on | On |
-
-- **Fewer, not more.** What falls on the same minute comes as one. At 20:00 the open habits and the check-in are one
-  notification, and deadlines never come alone when there is a morning one.
-- Each type has its own switch, and its own time where it has one. The main switch turns off everything.
-- With Morning off, deadlines come by themselves at the same time.
-- A task reminds once, with Done and Snooze 10 min. It has no follow-ups: it stays on Today as overdue.
-- Done, cancelled, deleted or moved to another day: its reminder goes or moves too. So do those of a goal that is
-  completed, on hold or archived.
-- Each type is its own category in Android's settings, so its sound can be chosen there.
-- **After a week away**, one last notification: "Reminders are paused until you open Goalwren." Without it they would
-  stop in silence, because the phone holds seven days of them.
-- Never sent: "your streak is in danger", "we miss you", or anything written to make someone feel guilty.
-
-### Quiet hours
-
-- Off at first. When on, 22:00 to 7:00 until changed.
-- Nothing comes in that time. What would have is gathered into one at its end, if it is still open.
-- A habit, routine or task with a time inside it says so in its form: "In your quiet hours".
-- A snooze that would end inside it waits for the end too.
-
-### In the app
+## The bell in the app
 
 A bell on Today with a dot when there is something new. It opens a list of the last 30 days: badges earned, deadlines
 that are near or have passed, goals and milestones completed, weekly reviews, and two versions of a journal entry that
@@ -148,7 +192,9 @@ need a look. Habits and tasks of today aren't in it, because Today shows them. A
 The list is worked out from what is stored, so nothing is saved twice. Only the moment it was last opened is kept, and it
 syncs.
 
-### Part 2: push
+## Push, the plan
+
+Approved by the user on 2026-12-24, to be built right after the types above.
 
 - **What it adds:** timed reminders on the iPhone web version, reminders after more than a week away, and a phone that
   hears at once when a habit was ticked on another device.

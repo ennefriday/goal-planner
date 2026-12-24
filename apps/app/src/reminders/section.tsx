@@ -49,7 +49,7 @@ export function NotificationsPage() {
       </div>
       {enabled && (
         <div className="flex animate-unfold flex-col gap-8">
-          <Types settings={settings} update={update} />
+          <Types settings={settings} update={update} silenced={phone.access?.silenced ?? []} />
           <QuietHoursSetting quiet={quiet} setQuiet={setQuiet} />
           {onPhone && (
             <div className="border-line border-b">
