@@ -13,6 +13,7 @@ import { journal } from './features/journal'
 import { journalSearch } from './features/journal-search'
 import { links } from './features/links'
 import { milestones } from './features/milestones'
+import { news } from './features/news'
 import { plans } from './features/plans'
 import { notificationSettings, profile } from './features/profile'
 import { progress } from './features/progress'
@@ -105,6 +106,8 @@ export function dataOf(store: Store) {
     trash: trash(store),
     activity: activity(store),
     badges: badges(store),
+    /** What the bell on Today lists. */
+    news: news(store),
     progress: progress(store),
     welcome: welcome(store),
     /** Is there enough on this device to show Today? False while a new device downloads for the first time. */
