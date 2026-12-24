@@ -1,10 +1,10 @@
+import { type Day, parseDay } from '@goalwren/domain'
 import { createFileRoute } from '@tanstack/react-router'
 import { RunScreen } from '../routines/run'
 
 export const Route = createFileRoute('/routines/$id')({
   component: RunRoute,
-  validateSearch: (search): { day?: string } =>
-    typeof search.day === 'string' ? { day: search.day } : {},
+  validateSearch: (search): { day?: Day | undefined } => ({ day: parseDay(search.day) }),
 })
 
 function RunRoute() {

@@ -1,11 +1,11 @@
+import { type Day, parseDay } from '@goalwren/domain'
 import { createFileRoute } from '@tanstack/react-router'
 import { Today } from '../today/today'
 
 export const Route = createFileRoute('/')({
   component: TodayRoute,
   // In the address, so that coming back from a habit shows the same day.
-  validateSearch: (search): { day?: string } =>
-    typeof search.day === 'string' ? { day: search.day } : {},
+  validateSearch: (search): { day?: Day | undefined } => ({ day: parseDay(search.day) }),
 })
 
 function TodayRoute() {

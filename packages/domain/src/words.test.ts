@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { spanOf } from './span'
 import {
   amountWords,
   countWords,
   dayWords,
   parseNumber,
   scheduleWords,
+  spanName,
   timeWords,
   weekdayName,
   weekdaysFrom,
@@ -73,4 +75,16 @@ describe('days, times and numbers', () => {
   ])('reads "%s" as %d', (text, value) => {
     expect(parseNumber(text)).toBe(value)
   })
+})
+
+it('names a week, a month and a year, with the year only when it is another one', () => {
+  const words = (day: string, unit: 'week' | 'month' | 'year', today = '2026-12-24') =>
+    spanName(spanOf(day, unit, 'monday'), today, 'en-GB')
+  expect(words('2026-12-24', 'week')).toBe('This week')
+  expect(words('2026-12-24', 'month')).toBe('December')
+  expect(words('2026-12-24', 'year')).toBe('2026')
+  expect(words('2026-12-15', 'week')).toMatch(/^14\s–\s20 Dec$/)
+  expect(words('2026-12-01', 'week')).toMatch(/^30 Nov\s–\s6 Dec$/)
+  expect(words('2025-12-30', 'week')).toMatch(/^29 Dec 2025\s–\s4 Jan 2026$/)
+  expect(words('2025-03-01', 'month')).toBe('March 2025')
 })
