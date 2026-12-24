@@ -163,6 +163,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 155 | A phone's address is Firebase's installation id, not the older token. | Google is replacing the tokens | Our call |
 | 156 | A push that comes twice is ignored. | The first may already have been answered | Our call |
 | 157 | Other phones hear what was done or put away, not every edit. The rest is right again when the app opens there. | Few cases, and each would cost a push | Our call |
+| 158 | On Windows, reminders stay off until switched on for anyone who also uses the Android app. | Nothing should remind twice | Asked |
+| 159 | Windows itself keeps the reminders, so there is no icon by the clock and nothing starts with the computer. | They come even when Goalwren is closed | Approved with the plan |
+| 160 | On an iPhone, adding Goalwren to the home screen comes before signing in. | A home screen app and Safari don't share what they store | Approved with the plan |
+| 161 | The web version, the Windows installer and its update file are hosted on Cloudflare, not in R2 or GitHub releases. | Free, and it still works when the repo becomes private | Approved with the plan |
 
 ## To recheck before release
 
