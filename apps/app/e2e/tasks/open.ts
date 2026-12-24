@@ -85,6 +85,12 @@ export const tick = (page: Page, title: string) =>
 /** The part of a row that opens the task. */
 export const row = (page: Page, title: string) =>
   page.getByRole('main').getByRole('button', { name: new RegExp(`^${title}`) })
+/** The tasks as the server has them, such as "Read done". */
+export const savedTasks = (server: FakeSupabase, me: { id: string }) =>
+  [...server.data.account(me.id).rows.values()]
+    .filter(({ table }) => table === 'tasks')
+    .map(({ row: { title, status } }) => `${title} ${status}`)
+    .sort()
 export const quickAdd = (page: Page) => page.getByRole('textbox', { name: 'Add a task' })
 
 export async function openTask(page: Page, title: string) {
