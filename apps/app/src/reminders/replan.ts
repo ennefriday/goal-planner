@@ -13,7 +13,7 @@ import {
   type ReminderAccess,
   reminderAccess,
 } from '@goalwren/platform/reminders'
-import { saveForServer, serverPart, showServersAfter } from '../push/saving'
+import { askForAddress, saveForServer, serverPart, showServersAfter } from '../push/saving'
 import { useLookedAt } from '../review/looked-at'
 import { readNote, saveNote } from './phone-store'
 import { currentSnoozes, forgetTaps } from './taps'
@@ -93,6 +93,7 @@ export async function removeReminders() {
 export async function allowReminders(): Promise<ReminderAccess> {
   saveNote(ASKED, true)
   const access = await askForReminders()
+  void askForAddress()
   replan()
   return access
 }

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "770604930418",
+    "project_id": "goalwren",
+    "storage_bucket": "goalwren.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:770604930418:android:09327cdc6d66e0f530f9eb",
+        "android_client_info": {
+          "package_name": "app.goalwren.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1Xv301A5RHjGY1YG24_RGla06AZ-A814"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:770604930418:android:e37689d4cbdf81ed30f9eb",
+        "android_client_info": {
+          "package_name": "app.goalwren.mobile.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1Xv301A5RHjGY1YG24_RGla06AZ-A814"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

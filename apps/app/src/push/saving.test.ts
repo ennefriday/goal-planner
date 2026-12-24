@@ -106,6 +106,29 @@ beforeEach(async () => {
   await restart()
 })
 
+describe('the address', () => {
+  it('is asked for once notifications are allowed, and as long as the server has a list', async () => {
+    await vi.advanceTimersByTimeAsync(0)
+    expect(phone.calls).toEqual(['register'])
+    phone.calls.length = 0
+    phone.access.notifications = 'ask'
+    await restart()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(phone.calls).toEqual([])
+    phone.access.notifications = 'on'
+    await push.askForAddress()
+    expect(phone.calls).toEqual(['register'])
+    phone.give('token')
+    await use()
+
+    phone.calls.length = 0
+    phone.access.notifications = 'off'
+    await restart()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(phone.calls).toEqual(['register'])
+  })
+})
+
 describe('saving', () => {
   it('needs an address, and without one the phone is on its own', async () => {
     expect(await use()).toBeUndefined()
