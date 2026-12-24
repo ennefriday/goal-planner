@@ -24,7 +24,7 @@ function withWish(item: HabitOnDay, wish: Wish | undefined): HabitOnDay {
 }
 
 /** The day's habits with every tap already in them, and what a tap does. */
-export function useTicks({ day, habits }: DayPlan) {
+export function useTicks({ day, habits }: Pick<DayPlan, 'day' | 'habits'>) {
   const data = useData()
   const { wishes, ask } = useWishes<Wish>(habits)
 
