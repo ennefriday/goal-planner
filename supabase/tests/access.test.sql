@@ -157,7 +157,7 @@ select throws_ok('select private.apply_change(gen_random_uuid(), ''{}'', now(), 
 select throws_ok('select private.write_row(gen_random_uuid(), ''goals'', gen_random_uuid(), false, ''{}'')',
   '42501', null, 'Signed in: no direct writing through write_row');
 select throws_ok('select * from private.' || t, '42501', null, 'Signed in: no reading private.' || t)
-  from unnest('{applied_changes,synced_tables,synced_fields,synced_row}'::text[]) t;
+  from unnest('{applied_changes,synced_tables,synced_fields,synced_row,push_devices,push_use,push_secret}'::text[]) t;
 select throws_ok('create table public.mine ()', '42501', null, 'Signed in: no creating tables');
 select tests.become('service_role');
 select throws_ok('select public.apply_changes(''[]'')', '42501', null, 'The Worker can''t use apply_changes');
@@ -173,7 +173,8 @@ select set_eq(
        and has_function_privilege(r, p.oid, 'execute') $$,
   $$ values ('apply_changes authenticated'), ('pull_changes authenticated'), ('delete_account authenticated'),
      ('purge_trash service_role'), ('ensure_account authenticated'), ('synced_table_names authenticated'),
-     ('iso authenticated') $$,
+     ('iso authenticated'), ('save_push_plan authenticated'), ('drop_push_plan authenticated'),
+     ('tell_devices authenticated'), ('take_pushes anon'), ('report_pushes anon') $$,
   'Each function can be called only by who needs it');
 select is_empty(
   $$ select proname from pg_proc
@@ -183,7 +184,8 @@ select is_empty(
 select set_eq(
   $$ select proname::text from pg_proc
      where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and prosecdef $$,
-  $$ values ('apply_changes'), ('purge_trash'), ('delete_account'), ('ensure_account'), ('synced_table_names') $$,
+  $$ values ('apply_changes'), ('purge_trash'), ('delete_account'), ('ensure_account'), ('synced_table_names'),
+     ('save_push_plan'), ('drop_push_plan'), ('tell_devices'), ('take_pushes'), ('report_pushes') $$,
   'Only these functions run with more rights than the caller');
 
 -- The map apply_changes works from matches the real tables
