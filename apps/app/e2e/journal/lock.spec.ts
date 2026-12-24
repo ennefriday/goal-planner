@@ -6,28 +6,19 @@ import {
   expect,
   go,
   newEntry,
+  PIN,
   paper,
   plant,
   restart,
   saved,
   setHidden,
+  setPin,
   test,
   typePin,
 } from './open'
 
-const PIN = '4826'
 const SECRET = 'The secret garden'
 const asksForPin = (page: Page) => page.getByRole('heading', { name: 'Enter your PIN' })
-
-/** Sets a PIN in Settings, as the user would. */
-async function setPin(page: Page, pin = PIN) {
-  await go(page, '/settings')
-  await page.getByRole('button', { name: 'Set a PIN' }).click()
-  await typePin(page, pin)
-  await page.getByRole('button', { name: 'Next' }).click()
-  await typePin(page, pin)
-  await expect(page.getByText('Your journal has a lock now')).toBeVisible()
-}
 
 test('a PIN hides the journal everywhere until it is typed', async ({
   page,

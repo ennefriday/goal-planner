@@ -131,3 +131,15 @@ export const setHidden = (page: Page, hidden: boolean) =>
 export async function typePin(page: Page, pin: string) {
   for (const digit of pin) await page.getByRole('button', { name: digit, exact: true }).click()
 }
+
+export const PIN = '4826'
+
+/** Sets a PIN in Settings, as the user would. */
+export async function setPin(page: Page, pin = PIN) {
+  await go(page, '/settings')
+  await page.getByRole('button', { name: 'Set a PIN' }).click()
+  await typePin(page, pin)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await typePin(page, pin)
+  await expect(page.getByText('Your journal has a lock now')).toBeVisible()
+}
