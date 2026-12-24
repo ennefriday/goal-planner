@@ -47,17 +47,17 @@ function roomyWall(
   rem: number,
   isReadable: (tile: WallTile<AreaShare>) => boolean,
 ) {
-  const walls = HEIGHTS.map((high) => {
+  const largest = Math.max(...areas.map(({ value }) => value))
+  let best: { wall: WallTile<AreaShare>[]; height: number; shared: number } | undefined
+  for (const high of HEIGHTS) {
     const height = high * rem
     // The gap lies outside of the box on every side, so that the outer tiles reach its edge.
-    const box = { width: width + GAP, height: height + GAP }
-    const wall = width > 0 && rem > 0 ? wallOf(areas, box, isReadable) : []
+    const wall = wallOf(areas, { width: width + GAP, height: height + GAP }, isReadable)
     const shared = wall.find(({ items }) => items.length > 1)?.value ?? 0
-    return { wall, height, shared }
-  })
-  const least = Math.min(...walls.map(({ shared }) => shared))
-  const enough = Math.max(least, ...areas.map(({ value }) => value))
-  return walls.find(({ shared }) => shared <= enough) ?? { wall: [], height: 20 * rem }
+    if (!best || shared < best.shared) best = { wall, height, shared }
+    if (shared <= largest) break
+  }
+  return best
 }
 
 const Wall = memo(function Wall({ areas }: { areas: AreaShare[] }) {
@@ -67,7 +67,9 @@ const Wall = memo(function Wall({ areas }: { areas: AreaShare[] }) {
   const rem = textSizeOf(wide)
   const layoutOf = (tile: WallTile<AreaShare>) =>
     tileLayout(tile.width - GAP, tile.height - GAP, wordsOn(tile), numberWords(tile.value), rem)
-  const { wall, height } = roomyWall(areas, width, rem, (tile) => layoutOf(tile) !== null)
+  const isReadable = (tile: WallTile<AreaShare>) => layoutOf(tile) !== null
+  const roomy = width > 0 && rem > 0 ? roomyWall(areas, width, rem, isReadable) : undefined
+  const wall = roomy?.wall ?? []
   const small = wall.find((tile) => !layoutOf(tile))
   const shared = wall.find(({ items }) => items.length > 1)
   return (
@@ -79,7 +81,12 @@ const Wall = memo(function Wall({ areas }: { areas: AreaShare[] }) {
       >
         {PROBE}
       </span>
-      <ul ref={measure} aria-label="Life areas" className="relative" style={{ height }}>
+      <ul
+        ref={measure}
+        aria-label="Life areas"
+        className="relative"
+        style={{ height: roomy?.height ?? `${HEIGHTS[0]}rem` }}
+      >
         {wall.map((tile, index) => (
           <li
             key={tile.items.length > 1 ? 'shared' : (tile.items[0]?.area?.id ?? 'none')}
