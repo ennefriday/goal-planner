@@ -35,6 +35,7 @@ import {
   useState,
 } from 'react'
 import { showProblem } from '../problem'
+import { remember, remembered } from '../remember'
 import { inside } from '../tasks/words'
 import { useMoved } from './moved'
 
@@ -43,6 +44,8 @@ type Task = TaskSummary['task']
 type Moving = { task: Task; byKey?: Day }
 
 type MoveContext = {
+  /** Has the user found out that a task can be dragged? Then the hint goes away for good. */
+  isKnown: boolean
   moving: Moving | null
   today: Day
   /** Starts or stops moving with the keyboard. */
@@ -84,6 +87,8 @@ const SILENT = {
   },
 }
 
+const MOVED_KEY = 'goalwren.calendar.moved'
+
 /** Lifting a task and letting go of it again moves nothing, whatever lies under the finger. */
 const FROM_HERE = 24
 
@@ -103,6 +108,7 @@ export function MoveTasks({ today, span, weekStart, children }: MoveTasksProps) 
   )
 
   const isOnItsWay = useRef(false)
+  const [isKnown, setKnown] = useState(() => remembered(MOVED_KEY) !== null)
 
   const task = moving?.task
   const put = useCallback(
@@ -113,6 +119,8 @@ export function MoveTasks({ today, span, weekStart, children }: MoveTasksProps) 
         await data.tasks.update(task.id, { dueDate: day })
         tapFeedback()
         tellMoved(task, day)
+        remember(MOVED_KEY, 'yes')
+        setKnown(true)
       } catch (error) {
         showProblem(error)
       }
@@ -145,8 +153,8 @@ export function MoveTasks({ today, span, weekStart, children }: MoveTasksProps) 
   )
 
   const context = useMemo(
-    () => ({ moving, today, pick, press, put: (day: Day) => void put(day) }),
-    [moving, today, pick, press, put],
+    () => ({ isKnown, moving, today, pick, press, put: (day: Day) => void put(day) }),
+    [isKnown, moving, today, pick, press, put],
   )
   return (
     <DndContext
@@ -231,6 +239,16 @@ export function useTaskGrip(task: Task) {
     disabled: task.status !== 'todo',
   })
   return { setNodeRef, listeners, isDragging }
+}
+
+/** For fingers, until a task was moved once. */
+export function MoveHint() {
+  if (useMoving().isKnown) return null
+  return (
+    <p data-glide="hint" className="pt-4 text-label text-muted [@media(hover:hover)]:hidden">
+      Hold a task to move it to another day.
+    </p>
+  )
 }
 
 /** Moves a task with the keyboard: pick it up, choose the day with the arrows, put it down. Not for fingers. */
