@@ -68,8 +68,8 @@ type LiveBlockProps<T> = Pick<BlockProps, 'title' | 'counted'> & {
   read: (data: Data) => Promise<T>
   /** The values that `read` uses, as in `useEffect`. */
   deps: DependencyList
-  /** Pale blocks as large as what is coming, so that nothing below them jumps. */
-  wait: ReactNode
+  /** About how tall it will be, in rem. What is further down then waits for its turn, and doesn't jump. */
+  height: number
   /** One line under the title. */
   line?: (value: T) => ReactNode
   /** One line that says what fills the block, while there is nothing in it. */
@@ -88,7 +88,7 @@ export function LiveBlock<T>(props: LiveBlockProps<T>) {
   if (near) return <Reading {...props} />
   return (
     <Block title={props.title} counted={props.counted} ref={ref}>
-      {props.wait}
+      <Waiting height={props.height} />
     </Block>
   )
 }
@@ -98,7 +98,7 @@ function Reading<T>({
   counted,
   read,
   deps,
-  wait,
+  height,
   line,
   empty,
   children,
@@ -123,7 +123,7 @@ function Reading<T>({
       line={value !== undefined && !nothing && line?.(value)}
     >
       {value === undefined ? (
-        wait
+        <Waiting height={height} />
       ) : nothing ? (
         <p className="text-muted">{nothing}</p>
       ) : (
@@ -133,7 +133,16 @@ function Reading<T>({
   )
 }
 
-/** True from the moment something is less than a screen away. */
+/** A pale block for what is on its way. */
+const Waiting = ({ height }: { height: number }) => (
+  <div
+    aria-hidden
+    className="animate-wait rounded-lg bg-surface"
+    style={{ height: `${height}rem` }}
+  />
+)
+
+/** True from the moment something is a quarter of a screen away. */
 function useNear(ref: RefObject<HTMLElement | null>): boolean {
   const [near, setNear] = useState(false)
   useEffect(() => {
@@ -142,7 +151,7 @@ function useNear(ref: RefObject<HTMLElement | null>): boolean {
       (seen) => {
         if (seen.some(({ isIntersecting }) => isIntersecting)) setNear(true)
       },
-      { rootMargin: '60% 0px' },
+      { rootMargin: '25% 0px' },
     )
     watcher.observe(ref.current)
     return () => watcher.disconnect()

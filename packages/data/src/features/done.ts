@@ -17,7 +17,7 @@ export async function doneIn(store: Store, { start, end }: Period): Promise<Done
   const { db } = store
   const [habits, logs, tasks, routines, steps, runs, place] = await Promise.all([
     db.habits.toArray(),
-    store.logs.all(await store.today()),
+    store.logs.between(await store.today(), { start, end }),
     db.tasks.where('completedDay').between(start, end, true, true).toArray(),
     db.routines.toArray(),
     db.routine_steps.toArray(),
@@ -31,7 +31,7 @@ export async function doneIn(store: Store, { start, end }: Period): Promise<Done
 
   const found = [
     ...live(logs)
-      .filter(({ day, done }) => done && day >= start && day <= end)
+      .filter(({ done }) => done)
       .map(({ day, habitId }) => ({ kind: 'habit' as const, day, item: habitById.get(habitId) })),
     ...live(runs)
       .filter(({ completedAt, stepStates }) => {

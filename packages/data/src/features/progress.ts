@@ -7,6 +7,7 @@ import {
   daySharesOf,
   isUsedIn,
   keptIn,
+  LONGEST_OCCASION,
   type Mark,
   marksOf,
   type Period,
@@ -20,6 +21,7 @@ import {
 } from '@goalwren/domain'
 import { allHabitRows, type Habit, type HabitRows, historyInUse } from '../history'
 import type { Store } from '../store'
+import type { Row } from '../tables'
 import { bySort, type Category, live, type Place, placer } from '../tree'
 import { doneIn } from './done'
 import { hasAllHistory } from './habits'
@@ -90,14 +92,14 @@ async function firstDayOfUse(store: Store): Promise<Day> {
 const within = ({ start, end }: Period, day: Day) => start <= day && day <= end
 
 /** Every habit that isn't in the trash. */
-async function habitsOf(store: Store): Promise<HabitRows[]> {
-  const habits = live(await store.db.habits.toArray()).sort(bySort)
-  return allHabitRows(store.db, habits, await store.logs.all(await store.today()))
-}
+const habitsOf = async (store: Store, logs: Row<'habit_logs'>[]): Promise<HabitRows[]> =>
+  allHabitRows(store.db, live(await store.db.habits.toArray()).sort(bySort), logs)
 
-/** The same, with archived ones up to the day they were archived. */
-async function habitsInUse(store: Store): Promise<HabitRows[]> {
-  const all = await habitsOf(store)
+/** The same with the logs of a period, and archived ones up to the day they were archived. */
+async function habitsIn(store: Store, { start, end }: Period): Promise<HabitRows[]> {
+  // A week or month that ends in the period began before it.
+  const period = { start: addDays(start, -LONGEST_OCCASION), end }
+  const all = await habitsOf(store, await store.logs.between(await store.today(), period))
   return Promise.all(
     all.map(async (rows) => ({ ...rows, history: await historyInUse(store, rows) })),
   )
@@ -139,7 +141,7 @@ export function progress(store: Store) {
       ])
       const recent = addDays(weekOf(today, weekStart).start, -7 * (WEEKS_ON_THE_WALL - 1))
       const { start, end } = span.unit === 'year' ? span : { start: recent, end: today }
-      const used = (await habitsInUse(store)).filter(({ history }) =>
+      const used = (await habitsIn(store, { start, end })).filter(({ history }) =>
         isUsedIn(history, { start, end }, today),
       )
       const habits = await Promise.all(
@@ -164,7 +166,11 @@ export function progress(store: Store) {
 
     /** How much of its plan each habit kept. */
     habits: async (span: Span): Promise<HabitsProgress> => {
-      const [today, place, all] = await Promise.all([store.today(), placer(db), habitsInUse(store)])
+      const [today, place, all] = await Promise.all([
+        store.today(),
+        placer(db),
+        habitsIn(store, span),
+      ])
       const used = await Promise.all(
         all
           .filter(({ history }) => isUsedIn(history, span, today))
@@ -187,7 +193,7 @@ export function progress(store: Store) {
     /** The streak of every habit as of today, by its id. Apart from the rest, because no other week changes it. */
     streaks: async (): Promise<Map<string, Streak>> => {
       const today = await store.today()
-      const all = await habitsOf(store)
+      const all = await habitsOf(store, await store.logs.all(today))
       return new Map(all.map(({ habit, history }) => [habit.id, streakOf(history, today)]))
     },
 

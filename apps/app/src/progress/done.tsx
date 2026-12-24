@@ -1,6 +1,6 @@
 import type { DoneSummary } from '@goalwren/data'
 import { numberWords, soFar } from '@goalwren/domain'
-import { Roll, Skeleton } from '@goalwren/ui/components'
+import { Roll } from '@goalwren/ui/components'
 import { Bars } from './bars'
 import { LiveBlock } from './block'
 import { type BlockProps, nothingIn } from './blocks'
@@ -13,7 +13,7 @@ export function DoneBlock({ span, today }: BlockProps) {
       counted="Each day a habit was done, each finished task, and each routine you completed that has steps of its own."
       read={(data) => data.progress.done(span)}
       deps={[span.start, span.unit, today]}
-      wait={<Skeleton shape="tile" />}
+      height={17}
       empty={(done) => done.total === 0 && nothingIn(done, 'What you finish shows up here.')}
     >
       {(done) => (

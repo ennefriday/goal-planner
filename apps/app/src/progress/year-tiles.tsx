@@ -1,9 +1,17 @@
 import type { YearWall } from '@goalwren/data'
-import { addDays, type Day, daysBetween, dayWords, numberWords, yearWall } from '@goalwren/domain'
+import {
+  addDays,
+  type Day,
+  daysBetween,
+  dayWords,
+  numberWords,
+  type WallLine,
+  yearWall,
+} from '@goalwren/domain'
 import { cx } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
-import { type KeyboardEvent, type PointerEvent, useMemo, useState } from 'react'
+import { type KeyboardEvent, memo, type PointerEvent, useMemo, useState } from 'react'
 import { areaOf } from '../habits/area'
 import { useWidth } from './use-width'
 
@@ -107,7 +115,8 @@ export function YearTiles({
             byDay={byDay}
             today={today}
             size={width / line.columns}
-            picked={day}
+            // The others stay as they are while someone goes from day to day.
+            picked={line.tiles.find((tile) => tile.day === day)}
           />
         ))}
       </div>
@@ -133,19 +142,18 @@ export function YearTiles({
 
 type LineProps = {
   index: number
-  line: ReturnType<typeof yearWall>[number]
+  line: WallLine
   byDay: Map<Day, YearDay>
   today: Day
   /** Of a tile with its gap. */
   size: number
-  picked: Day
+  /** The chosen day, if it is on this line. */
+  picked: WallLine['tiles'][number] | undefined
 }
 
-function Line({ index, line, byDay, today, size, picked }: LineProps) {
+const Line = memo(function Line({ index, line, byDay, today, size, picked }: LineProps) {
   const gap = Math.max(2, size * 0.14)
   const side = size - gap
-  const place = (column: number, row: number) => ({ x: column * size, y: row * size })
-  const ring = line.tiles.find((tile) => tile.day === picked)
   return (
     <div className="animate-rise-in" style={{ animationDelay: `${index * 60}ms` }}>
       <div aria-hidden className="relative h-6 text-label text-muted">
@@ -175,7 +183,7 @@ function Line({ index, line, byDay, today, size, picked }: LineProps) {
           const each = byDay.get(day)
           const look = each ? lookOf(each, today) : 'ahead'
           if (look === 'ahead') return null
-          const { x, y } = place(column, row)
+          const [x, y] = [column * size, row * size]
           if (look === 'blank') {
             return (
               <circle
@@ -201,7 +209,7 @@ function Line({ index, line, byDay, today, size, picked }: LineProps) {
             />
           )
         })}
-        {ring && (
+        {picked && (
           <rect
             x={-2}
             y={-2}
@@ -210,14 +218,14 @@ function Line({ index, line, byDay, today, size, picked }: LineProps) {
             rx={side * 0.28 + 2}
             className="fill-none stroke-2 stroke-ink transition-transform duration-(--time-tick) ease-out"
             style={{
-              transform: `translate(${place(ring.column, ring.row).x}px, ${place(ring.column, ring.row).y}px)`,
+              transform: `translate(${picked.column * size}px, ${picked.row * size}px)`,
             }}
           />
         )}
       </svg>
     </div>
   )
-}
+})
 
 /** What the shades mean. */
 const Key = ({ isOne }: { isOne: boolean }) => {

@@ -23,8 +23,12 @@ export const dayWords = (day: Day, options: Intl.DateTimeFormatOptions, locale?:
 export const timeWords = (time: string, locale?: string): string =>
   format(`2026-01-01T${time}Z`, { hour: 'numeric', minute: '2-digit' }, locale)
 
-export const numberWords = (value: number, locale?: string): string =>
-  value.toLocaleString(locale, { maximumFractionDigits: 3 })
+const numbers = new Map<string | undefined, Intl.NumberFormat>()
+export function numberWords(value: number, locale?: string): string {
+  const known = numbers.get(locale) ?? new Intl.NumberFormat(locale, { maximumFractionDigits: 3 })
+  numbers.set(locale, known)
+  return known.format(value)
+}
 
 export function weekdayName(
   weekday: Weekday,
