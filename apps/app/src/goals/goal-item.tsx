@@ -2,7 +2,7 @@ import type { GoalSummary } from '@goalwren/data'
 import type { Day } from '@goalwren/domain'
 import { AreaIcon, cx } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
-import { Check, ClockAlert, Pause } from 'lucide-react'
+import { Archive, Check, CircleX, ClockAlert, Pause } from 'lucide-react'
 import { areaOf } from '../habits/area'
 import { FillBar } from './fill-bar'
 import { isLate, type Look, lookOf, timeWords } from './words'
@@ -15,18 +15,21 @@ const COLOURS: Record<Look, string> = {
   resting: 'bg-surface text-muted',
 }
 
-function Mark({ look }: { look: Look }) {
+function Mark({ goal }: Pick<GoalSummary, 'goal'>) {
+  const look = lookOf(goal)
   if (look === 'done') return <Check aria-hidden className="size-7" strokeWidth={2.8} />
-  if (look === 'resting') return <Pause aria-hidden className="size-5" strokeWidth={2.4} />
-  return null
+  if (look === 'open') return null
+  const Icon = goal.archivedAt ? Archive : goal.status === 'cancelled' ? CircleX : Pause
+  return <Icon aria-hidden className="size-5" strokeWidth={2.4} />
 }
 
 function Time({ item: { goal }, today }: GoalItemProps) {
   const words = timeWords(goal, today)
   if (!words) return null
+  const late = isLate(goal, today)
   return (
-    <span className="min-w-0 break-words">
-      {isLate(goal, today) && (
+    <span className={cx('min-w-0 break-words', late && 'font-bold text-ink')}>
+      {late && (
         <ClockAlert aria-hidden className="mr-1 inline size-4 align-[-0.15em]" strokeWidth={2.4} />
       )}
       {words}
@@ -56,7 +59,7 @@ export function GoalCard({ item, today }: GoalItemProps) {
       <span className="order-2 line-clamp-4 break-words font-bold text-title">{goal.title}</span>
       <span className="order-1 flex min-h-7 items-center justify-between gap-2">
         <AreaIcon area={area} label={areaName} size="sm" />
-        <Mark look={look} />
+        <Mark goal={goal} />
       </span>
       <span className="order-3 mt-auto flex flex-col gap-2 font-semibold text-label">
         <span className="flex flex-wrap items-baseline justify-between gap-x-3">

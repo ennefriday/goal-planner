@@ -26,7 +26,9 @@ export function LinkedHabits({ habits }: { habits: HabitSummary[] }) {
                   </span>
                 )}
               </span>
-              <WeekSquares week={item.week} />
+              <span className="min-w-0">
+                <WeekSquares week={item.week} />
+              </span>
             </Link>
           </li>
         ))}

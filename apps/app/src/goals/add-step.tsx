@@ -13,7 +13,7 @@ const KINDS: { kind: Kind; label: string; help: string; Icon: LucideIcon }[] = [
   { kind: 'task', label: 'Task', help: 'One thing to do', Icon: CircleCheck },
   { kind: 'habit', label: 'Habit', help: 'Something you repeat', Icon: Repeat },
   { kind: 'milestone', label: 'Milestone', help: 'A point to reach on the way', Icon: Flag },
-  { kind: 'plan', label: 'Plan', help: 'A way there, with its own milestones', Icon: Route },
+  { kind: 'plan', label: 'Plan', help: 'Steps that belong together', Icon: Route },
 ]
 
 function Kinds({ onChoose }: { onChoose: (kind: Kind) => void }) {

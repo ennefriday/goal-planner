@@ -31,7 +31,7 @@ export function MeasureFields({ form, set, errors }: MeasureFieldsProps) {
       />
       <p className="text-label text-muted">{HELP[form.measure]}</p>
       {form.measure === 'number' && (
-        <div className="flex flex-wrap gap-4 *:flex-1 *:basis-24">
+        <div className="flex flex-wrap gap-4 *:min-w-0 *:flex-1 *:basis-24">
           <TextField
             label="From"
             inputMode="decimal"

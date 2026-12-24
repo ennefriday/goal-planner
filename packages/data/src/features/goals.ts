@@ -52,6 +52,9 @@ export interface GoalDetails extends GoalSummary {
   /** Newest first. */
   updates: Row<'goal_updates'>[]
   timeline: TimelineDay[]
+  /** Its start date, or else the day it was added. */
+  startedOn: Day
+  completedOn: Day | null
   /** Everything under it that is not in the trash. */
   counts: { plans: number; milestones: number; tasks: number; habits: number }
 }
@@ -269,6 +272,8 @@ export function goals(store: Store) {
         habits: (await habits(store).list()).filter(({ habit }) => linked.has(habit.id)),
         updates: await updatesOf(db, id),
         timeline: await timeline(goal, summary.progress),
+        startedOn: goal.startDate ?? (await store.dayOf(goal.createdAt)),
+        completedOn: goal.completedAt && (await store.dayOf(goal.completedAt)),
         counts: {
           plans: live(under.plans).length,
           milestones: live(under.milestones).length,

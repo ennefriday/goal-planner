@@ -150,7 +150,7 @@ export function GoalSheet({ open, onClose, goal, part: first, onAdded }: GoalShe
             'dates',
             'Dates',
             datesWords(form),
-            <div className="flex flex-wrap gap-4 *:flex-1 *:basis-40">
+            <div className="flex flex-wrap gap-4 *:min-w-0 *:flex-1 *:basis-40">
               <TextField
                 type="date"
                 label="Start"

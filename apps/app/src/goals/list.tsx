@@ -37,6 +37,7 @@ export function GoalList({ beside }: { beside: boolean }) {
       (await Promise.all([data.goals.list(), data.goals.list({ archived: true })])).flat(),
     [tries],
   )
+  const [ordering, setOrdering] = useState(false)
   const { add, sheet } = useAddGoal()
   const any = goals !== undefined && goals.length > 0
   return (
@@ -61,7 +62,13 @@ export function GoalList({ beside }: { beside: boolean }) {
             </div>
           </Loading>
         ) : any ? (
-          <Goals goals={goals} today={today} beside={beside} />
+          <Goals
+            goals={goals}
+            today={today}
+            beside={beside}
+            ordering={ordering}
+            setOrdering={setOrdering}
+          />
         ) : (
           <EmptyState
             action={
@@ -74,18 +81,23 @@ export function GoalList({ beside }: { beside: boolean }) {
           </EmptyState>
         )}
       </Screen>
-      {!beside && any && <FloatingAdd onClick={add} />}
+      {!beside && any && !ordering && <FloatingAdd onClick={add} />}
       {sheet}
     </>
   )
 }
 
-type GoalsProps = { goals: GoalSummary[]; today: Day; beside: boolean }
+type GoalsProps = {
+  goals: GoalSummary[]
+  today: Day
+  beside: boolean
+  ordering: boolean
+  setOrdering: (ordering: boolean) => void
+}
 
-function Goals({ goals, today, beside }: GoalsProps) {
+function Goals({ goals, today, beside, ordering, setOrdering }: GoalsProps) {
   const { status, areaId, sort, layout, set } = useGoalView()
   const [filtering, setFiltering] = useState(false)
-  const [ordering, setOrdering] = useState(false)
 
   const shown = arrangeGoals(goals, { status, areaId, sort })
   const filtered = status !== 'all' || areaId !== null
@@ -119,12 +131,14 @@ function Goals({ goals, today, beside }: GoalsProps) {
               onClick={() => setOrdering(!ordering)}
             />
           )}
-          <IconButton
-            icon={SlidersHorizontal}
-            label="Filter and sort"
-            onClick={() => setFiltering(true)}
-          />
-          {!beside && (
+          {!arrange && (
+            <IconButton
+              icon={SlidersHorizontal}
+              label="Filter and sort"
+              onClick={() => setFiltering(true)}
+            />
+          )}
+          {!beside && !arrange && (
             <IconButton
               icon={other === 'list' ? Rows3 : LayoutGrid}
               label={`Show as ${other}`}

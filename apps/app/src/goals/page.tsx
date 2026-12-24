@@ -101,6 +101,8 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
   const hasSteps = counts.plans + counts.milestones + counts.tasks > 0
   const isEmpty = !hasSteps && counts.habits === 0
   const canAdd = !goal.archivedAt && goal.status !== 'completed' && goal.status !== 'cancelled'
+  // A goal that got somewhere without steps doesn't need to be asked for one.
+  const asksFirst = isEmpty && look === 'open' && !details.progress
 
   return (
     <>
@@ -109,7 +111,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
         title={goal.title}
         bar={
           <Bar>
-            {canAdd && !isEmpty && (
+            {canAdd && !asksFirst && (
               <span className="mr-1 hidden desk:block">
                 <Button icon={Plus} onClick={steps.ask}>
                   Add
@@ -126,12 +128,17 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
             <p className="flex flex-wrap items-center gap-x-1.5 text-label text-muted">
               <AreaIcon area={area} size="sm" />
               {areaName}
-              <span aria-hidden>·</span>
-              {STATUS[goal.status]}
+              {/* A goal that rests or is done says so further down. */}
+              {look === 'open' && (
+                <>
+                  <span aria-hidden>·</span>
+                  {STATUS[goal.status]}
+                </>
+              )}
             </p>
-            {goal.targetDate && (
+            {goal.targetDate && look !== 'done' && (
               <p className="text-label">
-                <span className="text-muted">{dayWords(goal.targetDate, DATE)}</span>
+                <span className="text-muted">By {dayWords(goal.targetDate, DATE)}</span>
                 {look === 'open' && (
                   <span className="font-bold">
                     {' · '}
@@ -153,7 +160,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
         <div data-area={area} className="flex flex-col gap-8 pb-20">
           <RestNote goal={goal} changes={changes} />
           <ProgressPanel details={details} today={today} onComplete={changes.complete} />
-          {isEmpty && canAdd && <FirstStep onChoose={steps.add} />}
+          {asksFirst && <FirstStep onChoose={steps.add} />}
           <Next details={details} today={today} onOpenTask={steps.openTask} />
           {hasSteps && (
             <Section title="Steps">
@@ -177,7 +184,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
           <History goalId={id} today={today} />
         </div>
       </Screen>
-      {canAdd && !isEmpty && <FloatingButton icon={Plus} label="Add" onClick={steps.ask} />}
+      {canAdd && !asksFirst && <FloatingButton icon={Plus} label="Add" onClick={steps.ask} />}
       {steps.sheets}
       <GoalSheet
         key={editing.key}

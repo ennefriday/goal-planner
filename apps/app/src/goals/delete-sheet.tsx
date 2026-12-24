@@ -38,7 +38,9 @@ export function DeleteSheet({
       description={
         <>
           {going} {isAlone ? 'goes' : 'go'} to the trash, in Settings, for 30 days.
-          {staying && !withItems && ` ${staying} ${isOne ? 'stays' : 'stay'}, with all history.`}
+          {staying &&
+            !withItems &&
+            ` ${staying} ${isOne ? 'stays, with its' : 'stay, with their'} history.`}
         </>
       }
       footer={
@@ -63,7 +65,7 @@ export function DeleteSheet({
       }
     >
       {staying && (
-        <Switch label={`Delete ${staying} too`} checked={withItems} onChange={setWithItems} />
+        <Switch label={`Also delete the ${staying}`} checked={withItems} onChange={setWithItems} />
       )}
     </Sheet>
   )

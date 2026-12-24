@@ -12,12 +12,11 @@ type ProgressPanelProps = { details: GoalDetails; today: Day; onComplete: () => 
 
 /** How far the goal is, and how that is worked out. Solid once it is completed. */
 export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps) {
-  const { goal, progress, measure, counts } = details
+  const { goal, progress, measure, counts, completedOn } = details
   const [updating, setUpdating] = useState({ open: false, key: 0 })
   const look = lookOf(goal)
   const isDone = goal.status === 'completed'
-  const byUser = measure.mode !== 'steps'
-  const canUpdate = byUser && !isDone && !goal.archivedAt && goal.status !== 'cancelled'
+  const canUpdate = look === 'open' && measure.mode !== 'steps'
   const { done, rule } = progressWords(measure, goal.numberUnit)
 
   return (
@@ -32,7 +31,7 @@ export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps
               : 'bg-area-tint',
         )}
       >
-        <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="font-extrabold text-heading leading-none">
             {isDone ? 'Completed' : progress === null ? 'No steps yet' : `${progress}%`}
           </p>
@@ -45,9 +44,9 @@ export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps
         </div>
         {!isDone && progress !== null && <FillBar value={progress} resting={look === 'resting'} />}
         <div>
-          {isDone && goal.completedAt ? (
+          {isDone && completedOn ? (
             <p className="font-semibold">
-              {dayWords(goal.completedAt, { day: 'numeric', month: 'long', year: 'numeric' })}
+              {dayWords(completedOn, { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           ) : progress === null ? (
             <p>
@@ -64,7 +63,7 @@ export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps
         </div>
         {progress === 100 && look === 'open' && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-bg border-t-2 pt-4">
-            <p className="font-bold">Nothing left. Is this goal reached?</p>
+            <p className="font-bold">Ready to call it done?</p>
             <Button icon={Check} onClick={onComplete}>
               Complete goal
             </Button>

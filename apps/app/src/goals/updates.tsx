@@ -6,7 +6,7 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 import { showProblem } from '../problem'
 import { ShowAll } from './section'
-import { dateWords } from './words'
+import { dateWords, lookOf } from './words'
 
 const FEW = 3
 
@@ -37,16 +37,18 @@ export function Updates({ details, today }: { details: GoalDetails; today: Day }
           return (
             <li
               key={id}
-              className="-mr-2.5 flex min-h-11 items-center gap-4 border-line not-first:border-t"
+              className="flex min-h-11 items-center gap-3 border-line not-first:border-t"
             >
               <span className="min-w-0 flex-1 break-words font-semibold">{words}</span>
               <span className="text-label text-muted">{date}</span>
-              {!goal.archivedAt && (
-                <IconButton
-                  icon={X}
-                  label={`Remove ${words}, ${date}`}
-                  onClick={() => void remove(id)}
-                />
+              {lookOf(goal) === 'open' && (
+                <span className="-mr-2.5">
+                  <IconButton
+                    icon={X}
+                    label={`Remove ${words}, ${date}`}
+                    onClick={() => void remove(id)}
+                  />
+                </span>
               )}
             </li>
           )

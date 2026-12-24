@@ -35,9 +35,12 @@ export function ProgressLine({ days, today }: { days: TimelineDay[]; today: Day 
 
   return (
     <Section title="Over time">
-      <p aria-hidden className="pb-2">
-        <span className="font-bold">{picked.percent}%</span>{' '}
-        <span className="text-label text-muted">{dateWords(picked.day, today)}</span>
+      <p aria-hidden className="flex items-baseline justify-between gap-4 pb-1">
+        <span>
+          <span className="font-bold">{picked.percent}%</span>{' '}
+          <span className="text-label text-muted">{dateWords(picked.day, today)}</span>
+        </span>
+        <span className="text-label text-muted">100%</span>
       </p>
       <div className="focus-ring-within relative rounded-sm">
         <svg
@@ -49,7 +52,7 @@ export function ProgressLine({ days, today }: { days: TimelineDay[]; today: Day 
         >
           <path d={`M0 100 ${points} V100 Z`} className="fill-area-tint" />
           <path
-            d="M0 100 H100"
+            d="M0 0 H100 M0 100 H100"
             className="stroke-1 stroke-line"
             vectorEffect="non-scaling-stroke"
           />
