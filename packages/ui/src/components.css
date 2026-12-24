@@ -2,10 +2,17 @@
 
 @source "./components";
 
-/* Hover and press: a thin layer of the text colour over the control. */
+/*
+ * Hover and press: a thin layer of the text colour over the control, and it gives a little under the finger.
+ * A mouse only pushes it down by a pixel. Shrinking would move the edge away from under the pointer, and a click
+ * there would be lost. A finger keeps hold of what it touched.
+ */
 @utility pressable {
   position: relative;
   touch-action: manipulation;
+  transition:
+    scale var(--time-tick) var(--ease-out),
+    translate var(--time-tick) var(--ease-out);
 
   &::after {
     content: "";
@@ -25,6 +32,18 @@
 
   &:active::after {
     opacity: 0.14;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not([aria-disabled="true"], :has(:disabled)) {
+      @media (hover: none) {
+        scale: 0.97;
+      }
+
+      @media (hover: hover) {
+        translate: 0 1px;
+      }
+    }
   }
 
   &:is([aria-disabled="true"], :has(:disabled))::after {

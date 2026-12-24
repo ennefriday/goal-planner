@@ -39,7 +39,7 @@ export function ProgressBar({ label, value, area, text }: ProgressBarProps) {
       >
         <div
           className={cx(
-            'fill h-full rounded-full transition-transform duration-(--time-sheet) ease-out',
+            'fill h-full rounded-full transition-transform duration-(--time-reward) ease-out',
             area ? 'bg-area' : 'bg-ink',
           )}
           style={{ transform: `translateX(${now - 100}%)` }}

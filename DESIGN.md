@@ -173,12 +173,16 @@ thin line between rows.
 
 | Moment | Motion |
 |---|---|
-| Tick | a solid layer fades in while the tick scales from 0.8, 180ms |
+| Press | the control shrinks to 97% under a finger, or moves down 1px under a mouse, 180ms |
+| Tick | a solid layer fades in, 180ms, while the tick pops up from half its size, 260ms |
+| Progress bar | grows or shrinks to its new length, 400ms |
 | Screen change | 12px slide with fade, 200ms |
 | Sheet | slides up, 240ms |
+| Icon in the main menu | does one small thing of its own when tapped: a check lands, a flag waves, 420ms |
 | Streak mark or badge | one card rises and fades in, 400ms, then waits for a tap |
 
-Easing is `cubic-bezier(0.2, 0.8, 0.2, 1)`. With reduced motion on, changes are instant.
+Easing is `cubic-bezier(0.2, 0.8, 0.2, 1)`. Small things that land, such as a check or a star, may go a little
+too far and back: `cubic-bezier(0.3, 1.5, 0.5, 1)`. With reduced motion on, changes are instant.
 
 ## Do's and Don'ts
 

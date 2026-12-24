@@ -5,7 +5,6 @@ import { cx } from './cx'
 
 /** The mark alone: an open ring that turns into a check. The control around it says the state. */
 export function TickMark({ done, filled = false }: { done: boolean; filled?: boolean }) {
-  const move = 'transition-[opacity,transform] duration-(--time-tick) ease-out'
   return (
     <span aria-hidden className="relative grid size-7 shrink-0 place-items-center">
       <span
@@ -17,9 +16,9 @@ export function TickMark({ done, filled = false }: { done: boolean; filled?: boo
       <span
         className={cx(
           'grid size-full place-items-center rounded-full',
-          move,
+          'transition-[opacity,scale] duration-(--time-pop) ease-pop',
           filled && 'fill bg-(--tick-fill,var(--primary)) text-(--tick-on,var(--on-primary))',
-          !done && 'scale-80 opacity-0',
+          !done && 'scale-50 opacity-0',
         )}
       >
         <Check className={filled ? 'size-[70%]' : 'size-full'} strokeWidth={filled ? 3.2 : 2.8} />

@@ -15,8 +15,10 @@
 
   --time-tick: 180ms;
   --time-screen: 200ms;
+  --time-pop: 260ms;
   --time-sheet: 240ms;
   --time-reward: 400ms;
+  --time-icon: 420ms;
   color-scheme: light;
 }
 
@@ -199,4 +201,5 @@
   --breakpoint-desk: 56.25rem;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-pop: cubic-bezier(0.3, 1.5, 0.5, 1);
 }

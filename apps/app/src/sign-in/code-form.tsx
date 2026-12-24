@@ -14,6 +14,7 @@ type CodeFormProps = {
   onSent: () => void
   onDone: () => void
   onSignIn: () => void
+  onReset: () => void
   onOtherEmail: () => void
   onBack: () => void
 }
@@ -25,6 +26,7 @@ export function CodeForm({
   onSent,
   onDone,
   onSignIn,
+  onReset,
   onOtherEmail,
   onBack,
 }: CodeFormProps) {
@@ -59,7 +61,12 @@ export function CodeForm({
         </form>
         <SendAgain reason="new" email={email} sentAt={sentAt} onSent={onSent} />
         <div className="flex flex-col items-start gap-1">
-          {!sure && <TextButton onClick={onSignIn}>I already have an account</TextButton>}
+          {!sure && (
+            <>
+              <TextButton onClick={onSignIn}>I already have an account</TextButton>
+              <TextButton onClick={onReset}>No code? Reset password</TextButton>
+            </>
+          )}
           <TextButton onClick={onOtherEmail}>Use another email</TextButton>
         </div>
       </div>

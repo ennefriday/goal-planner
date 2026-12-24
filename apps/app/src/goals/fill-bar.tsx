@@ -20,7 +20,7 @@ export const FillBar = ({ value, resting, onPage }: FillBarProps) => (
   >
     <span
       className={cx(
-        'fill block h-full rounded-full transition-transform duration-(--time-sheet) ease-out',
+        'fill block h-full rounded-full transition-transform duration-(--time-reward) ease-out',
         resting ? 'bg-control' : 'bg-area',
       )}
       style={{ transform: `translateX(${value - 100}%)` }}

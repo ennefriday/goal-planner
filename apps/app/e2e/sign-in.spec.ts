@@ -69,6 +69,23 @@ test('an address that has an account looks like any other, and is told what help
   await expect(page.getByLabel('Email')).toHaveValue('known@example.com')
 })
 
+test('when no code comes, a reset is one tap away with the address filled in', async ({
+  page,
+  server,
+}) => {
+  server.auth.addUser('known@example.com', 'secret words')
+  await useEmail(page)
+  await button(page, 'New here? Create an account').click()
+  await page.getByLabel('Email').fill('known@example.com')
+  await password(page).fill('long enough')
+  await button(page, 'Create account').click()
+  await button(page, 'No code? Reset password').click()
+  await expect(title(page, 'Reset password')).toBeVisible()
+  await expect(page.getByLabel('Email')).toHaveValue('known@example.com')
+  await button(page, 'Send code').click()
+  await expect.poll(() => server.auth.emails.length).toBe(1)
+})
+
 test('a new code can be asked for after a minute', async ({ page, server }) => {
   await page.clock.install()
   await useEmail(page)

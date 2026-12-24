@@ -180,7 +180,7 @@ type ChoiceProps = {
 /** One task with a star that fills. A real checkbox lies over the whole line. */
 function Choice({ item: { task, goal }, day, chosen, full, onToggle }: ChoiceProps) {
   const facts = [whenWords(task, day), goal?.title].filter(Boolean).join(' · ')
-  const star = 'size-6 transition-[opacity,transform] duration-(--time-tick) ease-out'
+  const star = 'size-6 transition-[opacity,scale] duration-(--time-pop) ease-pop'
   return (
     <label className="pressable focus-ring-within flex min-h-14 items-center gap-3 rounded-md px-2 py-2">
       <input
@@ -193,7 +193,7 @@ function Choice({ item: { task, goal }, day, chosen, full, onToggle }: ChoicePro
       <span aria-hidden className={cx('relative shrink-0', full && !chosen && 'opacity-40')}>
         <Star className="size-6 text-muted" strokeWidth={2} />
         <Star
-          className={cx(star, 'absolute inset-0 fill-current', !chosen && 'scale-80 opacity-0')}
+          className={cx(star, 'absolute inset-0 fill-current', !chosen && 'scale-50 opacity-0')}
           strokeWidth={2}
         />
       </span>

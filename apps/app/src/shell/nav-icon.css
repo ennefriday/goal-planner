@@ -1,0 +1,129 @@
+/* Each icon of the main menu does one small thing of its own when it is tapped. It moves the parts of the Lucide
+   drawing, which are always in the same order. With reduced motion they stay still (see styles.css). */
+.nav-icon {
+  display: grid;
+
+  & svg {
+    overflow: visible;
+  }
+
+  & svg,
+  & svg > * {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Today: the check lands on the calendar. */
+  &[data-play="today"] svg > :nth-child(5) {
+    animation: nav-pop var(--time-icon) var(--ease-pop) backwards;
+  }
+
+  /* Goals: the flag waves from its pole. */
+  &[data-play="goals"] svg {
+    transform-origin: 20% 95%;
+    animation: nav-wave var(--time-icon) var(--ease-out);
+  }
+
+  /* Habits: round once more. Half a turn looks the same as where it began. */
+  &[data-play="habits"] svg {
+    animation: nav-round var(--time-icon) var(--ease-out);
+  }
+
+  /* Routines: the lines arrive one after another. */
+  &[data-play="routines"] svg > * {
+    animation: nav-arrive var(--time-icon) var(--ease-out) backwards;
+  }
+  &[data-play="routines"] svg > :nth-child(2),
+  &[data-play="routines"] svg > :nth-child(4) {
+    animation-delay: 60ms;
+  }
+  &[data-play="routines"] svg > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  /* Journal: the pen writes. */
+  &[data-play="journal"] svg > :nth-child(6) {
+    transform-origin: 0% 100%;
+    animation: nav-write var(--time-icon) var(--ease-out);
+  }
+
+  /* Progress: the columns grow, from left to right. */
+  &[data-play="progress"] svg > :nth-child(n + 2) {
+    transform-origin: 50% 100%;
+    animation: nav-grow var(--time-icon) var(--ease-pop) backwards;
+  }
+  &[data-play="progress"] svg > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  &[data-play="progress"] svg > :nth-child(2) {
+    animation-delay: 120ms;
+  }
+
+  /* Settings: the wheel turns a little. */
+  &[data-play="settings"] svg {
+    animation: nav-turn var(--time-icon) var(--ease-out);
+  }
+
+  /* More: the dots hop, from left to right. */
+  &[data-play="more"] svg > * {
+    animation: nav-hop var(--time-icon) var(--ease-out);
+  }
+  &[data-play="more"] svg > :nth-child(1) {
+    animation-delay: 60ms;
+  }
+  &[data-play="more"] svg > :nth-child(2) {
+    animation-delay: 120ms;
+  }
+}
+
+@keyframes nav-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes nav-wave {
+  30% {
+    transform: rotate(-12deg);
+  }
+  65% {
+    transform: rotate(7deg);
+  }
+}
+@keyframes nav-round {
+  from {
+    transform: rotate(-180deg);
+  }
+}
+@keyframes nav-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+@keyframes nav-write {
+  25% {
+    transform: translate(1.5px, -2px) rotate(8deg);
+  }
+  50% {
+    transform: translate(-1px, 0) rotate(-6deg);
+  }
+  75% {
+    transform: translate(1px, -1px) rotate(4deg);
+  }
+}
+@keyframes nav-grow {
+  from {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes nav-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+@keyframes nav-hop {
+  40% {
+    transform: translateY(-5px);
+  }
+}
