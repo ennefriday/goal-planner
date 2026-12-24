@@ -1,6 +1,6 @@
 import type { GoalDetails } from '@goalwren/data'
 import { type Day, dayWords, progressWords } from '@goalwren/domain'
-import { Button, cx } from '@goalwren/ui/components'
+import { Button, cx, Roll } from '@goalwren/ui/components'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { FillBar } from './fill-bar'
@@ -33,7 +33,9 @@ export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps
       >
         <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="font-extrabold text-heading leading-none">
-            {isDone ? 'Completed' : progress === null ? 'No steps yet' : `${progress}%`}
+            <Roll>
+              {isDone ? 'Completed' : progress === null ? 'No steps yet' : `${progress}%`}
+            </Roll>
           </p>
           {isDone && <Check aria-hidden className="size-9" strokeWidth={2.8} />}
           {canUpdate && (
@@ -60,7 +62,9 @@ export function ProgressPanel({ details, today, onComplete }: ProgressPanelProps
             </p>
           ) : (
             <>
-              <p className="font-semibold">{done}</p>
+              <p className="font-semibold">
+                <Roll>{done}</Roll>
+              </p>
               {rule && <p className="text-label">{rule}</p>}
             </>
           )}

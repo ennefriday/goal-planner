@@ -1,5 +1,6 @@
 import { buttonClass, EmptyState, ErrorState, Toaster } from '@goalwren/ui/components'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
+import { Rewards } from '../badges/rewards'
 import { WelcomeFirst } from '../onboarding/welcome-first'
 import { HabitReminders } from '../reminders/habit-reminders'
 import { SignedIn } from '../session/signed-in'
@@ -22,6 +23,7 @@ function Root() {
             <Outlet />
           </main>
           <Nav />
+          <Rewards />
         </WelcomeFirst>
       </SignedIn>
       <Toaster />

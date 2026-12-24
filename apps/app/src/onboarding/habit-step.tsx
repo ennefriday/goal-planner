@@ -7,7 +7,7 @@ import {
   type TimeOfDay,
   welcomeStep,
 } from '@goalwren/domain'
-import { Chips } from '@goalwren/ui/components'
+import { Chips, Roll } from '@goalwren/ui/components'
 import { Flag } from 'lucide-react'
 import { useState } from 'react'
 import { Ideas } from './ideas'
@@ -104,7 +104,7 @@ export function HabitStep({ now, edit, move, save, problem }: StepProps) {
           }}
         />
         <p role="status" className="text-label text-muted">
-          {whenWords(when)}
+          <Roll>{whenWords(when)}</Roll>
         </p>
       </div>
     </Step>

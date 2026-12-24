@@ -5,6 +5,7 @@ import {
   EmptyState,
   ErrorState,
   FloatingButton,
+  Glide,
   IconButton,
   Loading,
   Skeleton,
@@ -88,17 +89,19 @@ export function RoutineList() {
                 <RoutineOrder routines={routines} />
               </div>
             ) : (
-              <ul aria-label="Your routines" className="tile-grid">
-                {routines.map((item) => (
-                  <li key={item.routine.id}>
-                    <RoutineCard
-                      item={item}
-                      weekStart={profile?.weekStart ?? 'monday'}
-                      onMenu={() => setMenu({ item, open: true })}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <Glide by={routines.map(({ routine }) => routine.id).join()}>
+                <ul aria-label="Your routines" className="tile-grid">
+                  {routines.map((item) => (
+                    <li key={item.routine.id} data-glide={item.routine.id}>
+                      <RoutineCard
+                        item={item}
+                        weekStart={profile?.weekStart ?? 'monday'}
+                        onMenu={() => setMenu({ item, open: true })}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </Glide>
             )}
           </div>
         )}

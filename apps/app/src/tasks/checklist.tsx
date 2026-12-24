@@ -51,7 +51,7 @@ export function Checklist(props: ChecklistProps) {
   }, [count])
 
   return (
-    <div>
+    <div data-glide-scope className="relative">
       <SortableList
         label="Checklist"
         items={items}
@@ -112,7 +112,7 @@ export function Checklist(props: ChecklistProps) {
           </div>
         )}
       </SortableList>
-      <div className="flex items-center">
+      <div data-glide="add" className="flex items-center">
         <span aria-hidden className="-ml-2 grid size-11 shrink-0 place-items-center text-muted">
           <Plus className="size-5" strokeWidth={2.2} />
         </span>

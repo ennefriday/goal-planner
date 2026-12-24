@@ -135,7 +135,7 @@ means Health.
 Urbanist for everything, bundled with the app so it works offline. Weights 500, 600, 700 and 800.
 
 - Sizes: 14, 16, 20, 24, 32. One 32 per screen. Nothing below 14 except tab labels at 12.
-- Numbers in lists, times and charts line up (tabular figures).
+- Urbanist has no equal-width digits, so numbers that must line up in a column are right-aligned.
 - Sentence case everywhere. Journal text is 17 with 1.6 line height, at most 70 characters a line.
 
 ## Layout
@@ -164,6 +164,9 @@ thin line between rows.
 - **Tick:** one tap fills the tile, with a light vibration. Tapping again undoes it.
 - **Add:** one sheet with a name field. Everything else is optional and starts closed.
 - **Progress bar:** 8px, in the area's solid colour on its tint, with the number beside it.
+- **Badge:** a small tile with its own icon, on Progress. It is pale with a grey icon until it is earned, then solid
+  with a check. The fifteen use the area colours except the grey one, placed so that no two neighbours share one. They
+  are the only place where an area colour doesn't mean a part of life.
 - **Milestone path:** the goal page shows milestones as stops on a path, ending at the goal.
 - **Charts:** area colours for areas, ink for totals. Direct labels where they fit, no gridline clutter.
 - **Empty:** one line saying what goes here and one button. **Loading:** pale blocks in the final layout.
@@ -179,10 +182,21 @@ thin line between rows.
 | Screen change | 12px slide with fade, 200ms |
 | Sheet | slides up, 240ms |
 | Icon in the main menu | does one small thing of its own when tapped: a check lands, a flag waves, 420ms |
-| Streak mark or badge | one card rises and fades in, 400ms, then waits for a tap |
+| Any other icon | answers once when its button is used, 420ms: a plus turns, a magnifier swings, an arrow nudges, the filter's handles slide, a play, pause, star or check pops. The list is in `icon-motion.ts` |
+| A number that changes | the old one leaves and the new one comes in, up when it grows and down when it shrinks, 320ms |
+| A list that changes | what stays glides to its new place and what is new slides in 12px, 240ms. What is gone fades, 180ms |
+| Part of a form that opens | comes down 8px and fades in, 240ms |
+| Streak that grows | its flame flickers once, 420ms |
+| Message or card that leaves | sinks 12px and fades, 180ms |
+| Streak mark or badge | once the user has paused for a second, one card rises and fades in, 400ms. Its tiles fill, then it waits for a tap |
 
 Easing is `cubic-bezier(0.2, 0.8, 0.2, 1)`. Small things that land, such as a check or a star, may go a little
 too far and back: `cubic-bezier(0.3, 1.5, 0.5, 1)`. With reduced motion on, changes are instant.
+
+Movement never makes anyone wait. The page changes at once and only a picture of it moves, so storage, taps and
+screen readers don't notice. What is pressed while it glides stays under the finger until it is let go. More than
+three new or gone items are another list, not a change to this one, and don't fly in. In code: `Glide`, `Roll` and
+`Streak` in `packages/ui`.
 
 ## Do's and Don'ts
 

@@ -57,7 +57,7 @@ export function NextHint({ plan, onHabit }: { plan: DayPlan; onHabit: () => void
   return (
     <>
       {Icon && (
-        <div className="-mx-2 flex max-w-xl animate-fade-in items-center">
+        <div data-glide="next-hint" className="-mx-2 flex max-w-xl animate-fade-in items-center">
           <button
             type="button"
             onClick={act[hint]}

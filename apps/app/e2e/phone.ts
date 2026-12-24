@@ -17,6 +17,8 @@ export type Sent = {
 type Phone = {
   records: Record<string, Sent>
   calls: string[]
+  /** Every vibration, by its strength. */
+  felt: string[]
   tap: (tap: object) => void
 }
 declare global {
@@ -90,9 +92,11 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
       remove: ({ key }) => localStorage.removeItem(key),
     }
     const calls: string[] = []
+    const felt: string[] = []
     window.phone = {
       records,
       calls,
+      felt,
       tap: (tap) => {
         for (const listener of listeners) listener(tap)
       },
@@ -111,9 +115,11 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
           header('LocalNotifications', Object.keys(plugin)),
           header('SecureStoragePlugin', Object.keys(secure)),
           header('SystemBars', ['setStyle']),
+          header('Haptics', ['impact']),
         ],
         nativePromise: async (name: string, method: string, given: unknown) => {
           if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
+          if (name === 'Haptics') felt.push((given as { style: string }).style)
           if (name !== 'LocalNotifications') return {}
           calls.push(method)
           // Everything crosses the bridge as text.

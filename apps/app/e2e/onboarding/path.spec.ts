@@ -172,7 +172,8 @@ test('back and forward changes the same goal and habit', async ({ page, open }) 
 
   await press(page, 'Back')
   await expect(field(page)).toHaveValue('Walk')
-  // The phone's own back button does the same.
+  // The phone's own back button does the same, once the step is out of the browser's history.
+  await expect.poll(() => page.evaluate(() => history.state.goalwrenSheets)).toBe(2)
   await page.goBack()
   await expect(title(page, Q.goal)).toBeVisible()
   await expect(field(page)).toHaveValue('see the sea')
