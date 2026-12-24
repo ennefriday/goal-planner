@@ -16,6 +16,7 @@ const FEW = 6
 
 /** Each goal in progress with its line and how far it moved, and what is due next. */
 export function GoalsBlock({ span, today }: BlockProps) {
+  const [all, setAll] = useState(false)
   return (
     <LiveBlock
       title="Goals"
@@ -23,11 +24,11 @@ export function GoalsBlock({ span, today }: BlockProps) {
       read={async (data) => ({
         span,
         today,
-        goals: await data.progressWork.goals(span),
+        goals: await data.progressWork.goals(span, all ? undefined : FEW),
         // What is due says nothing about a time that is over.
         due: span.end < today ? [] : await data.progressWork.comingUp(),
       })}
-      deps={[span.start, span.unit, today]}
+      deps={[span.start, span.unit, today, all]}
       wait={
         <div className="tile-grid">
           <Skeleton shape="tile" />
@@ -45,7 +46,15 @@ export function GoalsBlock({ span, today }: BlockProps) {
         const period = { start: addDays(start, -1), end }
         return (
           <div className="flex flex-col gap-8">
-            {goals.length > 0 && <Lines goals={goals} period={period} today={shown.today} />}
+            {goals.length > 0 && (
+              <Lines
+                goals={goals}
+                period={period}
+                today={shown.today}
+                all={all}
+                onAll={() => setAll(true)}
+              />
+            )}
             {due.length > 0 && <ComingUp due={due} today={shown.today} />}
           </div>
         )
@@ -54,10 +63,15 @@ export function GoalsBlock({ span, today }: BlockProps) {
   )
 }
 
-type LinesProps = { goals: readonly GoalOver[]; period: Period; today: Day }
+type LinesProps = {
+  goals: readonly GoalOver[]
+  period: Period
+  today: Day
+  all: boolean
+  onAll: () => void
+}
 
-function Lines({ goals, period, today }: LinesProps) {
-  const [all, setAll] = useState(false)
+function Lines({ goals, period, today, all, onAll }: LinesProps) {
   const shown = all ? goals : goals.slice(0, FEW)
   return (
     <div>
@@ -77,7 +91,7 @@ function Lines({ goals, period, today }: LinesProps) {
       </ul>
       {shown.length < goals.length && (
         <div className="pt-4">
-          <ShowAll count={goals.length} onClick={() => setAll(true)} />
+          <ShowAll count={goals.length} onClick={onAll} />
         </div>
       )}
     </div>
