@@ -45,6 +45,8 @@ test('without a connection it opens, saves and is still there after closing the 
   const editor = page.waitForResponse(/paper-.*\.js/)
   await openJournal(page, [], '/')
   await (await editor).finished()
+  // The files it needs come next to it.
+  await page.waitForLoadState('networkidle')
   await goTo(page, 'Journal')
   // The server can't be reached, and neither can any file of the app.
   let connect = () => {}
