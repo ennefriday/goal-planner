@@ -31,10 +31,11 @@ export async function drag(
   // Clear of the tabs of a phone.
   await what.evaluate((node) => node.scrollIntoView({ block: 'center' }))
   const from = await centreOf(what)
-  const to = await centreOf(onto)
   if (!isMobile) {
     await page.mouse.move(from.x, from.y)
     await page.mouse.down()
+    await page.mouse.move(from.x + 10, from.y)
+    const to = await centreOf(onto)
     await page.mouse.move(to.x, to.y, { steps: 8 })
     await over?.()
     return page.mouse.up()
@@ -42,6 +43,8 @@ export async function drag(
   const send = await finger(page)
   await send('touchStart', from)
   await page.waitForTimeout(400)
+  // The days come into view once it is lifted.
+  const to = await centreOf(onto)
   for (let step = 1; step <= 8; step++) await send('touchMove', between(from, to, step / 8))
   await over?.()
   await send('touchEnd')

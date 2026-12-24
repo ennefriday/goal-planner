@@ -23,7 +23,7 @@ import {
   useState,
 } from 'react'
 import { areaOf } from '../habits/area'
-import { useChooseOrPut, useDayTarget } from './move-tasks'
+import { useChooseOrPut, useDayTarget, useIsMoving } from './move-tasks'
 import { useSwipe } from './use-swipe'
 
 type DaysProps = {
@@ -45,6 +45,7 @@ export function Days({ span, weekStart, today, chosen, glances, onChoose, onStep
   const swipe = useSwipe(onStep)
   const chooseOrPut = useChooseOrPut(onChoose)
   const from = useSide(span)
+  const isMoving = useIsMoving()
 
   useEffect(() => {
     if (!byKey.current) return
@@ -72,7 +73,14 @@ export function Days({ span, weekStart, today, chosen, glances, onChoose, onStep
   const hasShades = glances?.some(({ day, shade }) => day < today && shade !== null)
   const names = weekdaysFrom(weekStart)
   return (
-    <div className="-mx-2.5 overflow-x-clip [overflow-clip-margin:0.75rem] desk:mx-0">
+    <div
+      className={cx(
+        '-mx-2.5 overflow-x-clip [overflow-clip-margin:0.75rem] desk:mx-0',
+        // From far down a long day, a task still finds the days.
+        isMoving &&
+          'max-desk:sticky max-desk:top-0 max-desk:z-10 max-desk:bg-bg max-desk:pt-[max(0.5rem,env(safe-area-inset-top))] max-desk:pb-2',
+      )}
+    >
       <table
         ref={grid}
         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a table with keys of its own is a grid
