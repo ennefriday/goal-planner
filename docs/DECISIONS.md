@@ -156,6 +156,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 148 | A reminder goes back to the usual one when its task loses its time, or when a new date would leave only the reminder in the past. | No choice should be left that makes no sense | Our call |
 | 149 | With Morning off, the line of Deadlines shows and changes the time they share. | Otherwise it could not be changed | Our call |
 | 150 | Adding a task with only a date also asks for permission the first time. | The morning notification would name it | Our call |
+| 151 | A device's list of pushes may hold 200 items and 200 KB, and an account keeps ten devices. | Two hundred ordinary reminders come to over 100 KB | Our call |
+| 152 | A failed push is tried again after 2, 4, 8 and 16 minutes, for up to four hours. | A late reminder is worth less than none | Our call |
+| 153 | The Firebase key is the standard one of the project. | The project holds nothing but push, and a narrower key takes many more clicks | Our call |
 
 ## To recheck before release
 

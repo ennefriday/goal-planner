@@ -1,7 +1,6 @@
 # Setting up push
 
-For the owner. No coding needed. Part 1 takes about 15 minutes and can be done now. Part 2 comes once the server part
-is built, and is only pasting two keys into Cloudflare.
+For the owner. No coding needed. Part 1 takes about 15 minutes, and Part 2 about 20.
 
 Push is what lets a server send a notification while Goalwren is closed. Everyday reminders on your Android phone
 don't need it.
@@ -13,6 +12,7 @@ don't need it.
 | `google-services.json` | The Firebase **service account key** (a JSON file with `private_key` in it) |
 | The Firebase project ID | Supabase **secret** key (`sb_secret_…`) |
 | The Cloudflare account ID | The Cloudflare API token |
+| | The Worker's secret (`PUSH_SECRET`) |
 
 Google says that `google-services.json` holds
 [identifiers, not secrets](https://firebase.google.com/docs/projects/api-keys).
@@ -39,7 +39,124 @@ The free plan, called Spark, is enough. Don't add a card.
 2. Turn on two-factor authentication in your profile. This account will hold keys to all users' data.
 3. The free plan is enough for now. Skip adding a domain.
 
-## Part 2: later
+## Part 2: the keys
 
-When the server part is ready, this page gets the exact steps for the keys. They go straight from Firebase and Supabase
-into Cloudflare and GitHub, where nobody can read them back.
+About 20 minutes, once Part 1 is done. A small program called the **Worker** will send the notifications. It runs in your
+Cloudflare account. You give it two keys, which nobody can read back from there.
+
+Do the steps in this order. After step 3, wait for the word in chat that the Worker is on Cloudflare.
+
+### 1. Cloudflare: your account ID
+
+1. Open [dash.cloudflare.com](https://dash.cloudflare.com) and choose **Workers & Pages** on the left.
+2. If it asks for a name for your `workers.dev` address, choose any. Goalwren doesn't use it, but Cloudflare may want one
+   before the first Worker.
+3. Under **Account details**, copy the **Account ID**. It is 32 letters and numbers.
+
+You can also press `Ctrl` + `K`, type `Copy account ID` and choose it.
+
+### 2. Cloudflare: a token for GitHub
+
+With it, GitHub can put the Worker into your account.
+
+1. Go to **Manage account**, **Account API tokens**, and choose **Create Token**.
+2. Name: `Goalwren GitHub`.
+3. For the permissions, choose the ready-made set **Edit Cloudflare Workers**. It is under **Custom** in the permission
+   policies, or in a list of templates with **Use template** next to it.
+4. If it asks for accounts, choose only yours. If it asks for zones, which are domains, choose the
+   narrowest it allows. Goalwren uses none of them.
+5. Create it. Cloudflare shows the token **once**. Keep that window open for the next step.
+
+If you don't see **Account API tokens**, open your profile at the top right and choose **API Tokens**. The template has
+the same name there.
+
+### 3. GitHub: both of them
+
+1. Open the repository on GitHub, then **Settings**, **Secrets and variables**, **Actions**.
+2. On the **Secrets** tab, choose **New repository secret**. Add these two, one after the other:
+
+   | Name | Secret |
+   |---|---|
+   | `CLOUDFLARE_API_TOKEN` | the token from step 2 |
+   | `CLOUDFLARE_ACCOUNT_ID` | the account ID from step 1 |
+
+   The names must be exactly these.
+3. **You should see** both names in the list. GitHub never shows the values again.
+4. Close the Cloudflare window with the token, and say in chat that both are there.
+
+The Worker goes to Cloudflare the next time `main` is updated. **You should then see** a Worker called `goalwren` under
+**Workers & Pages**. Go on only when it is there.
+
+### 4. Supabase: the Worker's secret
+
+1. Open your project on [supabase.com/dashboard](https://supabase.com/dashboard), then **SQL Editor** on the left.
+2. Start a new query, paste this line and press **Run**:
+
+   ```sql
+   select private.new_push_secret();
+   ```
+3. **You should see** one row with 64 letters and numbers. Copy only those. They are shown once.
+
+If it says that the function does not exist, the database has not been updated yet. Say so in chat.
+
+### 5. Cloudflare: paste the secret
+
+1. In Cloudflare, open **Workers & Pages**, then `goalwren`, then **Settings**.
+2. Under **Variables and Secrets**, choose **Add**. Type: **Secret**. Name: `PUSH_SECRET`. Value: the 64 letters and
+   numbers.
+3. Press **Deploy**.
+4. **You should see** `PUSH_SECRET` in the list, with its value hidden. It must be of type **Secret**, because a plain
+   text one can be read and is lost the next time `main` is updated.
+
+### 6. Firebase: its key
+
+1. Open [console.firebase.google.com](https://console.firebase.google.com) and your project `goalwren`.
+2. Open the gear, **Project settings**, then the tab **Service accounts**.
+3. Choose **Generate new private key** and confirm. A file ending in `.json` is downloaded. It is not
+   `google-services.json`, and it must never be shared.
+4. Open that file with a simple text editor, such as Notepad. Select everything, from the first `{` to the last `}`, and
+   copy it.
+5. In Cloudflare, in the same place as before, add another one. Type: **Secret**. Name: `FCM_SERVICE_ACCOUNT`. Value: all
+   of the copied text. Press **Deploy**.
+6. **You should see** both names in the list.
+7. **Delete the downloaded file**, also from the recycle bin. You don't need a copy: you can always make a new key.
+
+### 7. Does it work?
+
+In Cloudflare, open `goalwren`, then **Observability** (it may be called **Logs**). The Worker writes one line each
+minute.
+
+| What it says | What it means |
+|---|---|
+| `Done.` | Everything works, and nothing had to be sent |
+| `Done.` with `sent` and a number | So many notifications went out |
+| `PUSH_SECRET is not set yet.` or `FCM_SERVICE_ACCOUNT is not set yet.` | Step 5 or 6 is missing, or the name is spelled differently |
+| `Supabase does not accept PUSH_SECRET.` | Do steps 4 and 5 again. The new secret ends the old one |
+| `Supabase has no push functions yet.` | The database has not been updated yet. Say so in chat |
+| `FCM_SERVICE_ACCOUNT is not the JSON file from Firebase.` | Not the whole file was pasted, or it was `google-services.json`. Do step 6 again |
+| `Google does not accept FCM_SERVICE_ACCOUNT.` or `Firebase does not accept FCM_SERVICE_ACCOUNT.` | The key was deleted, or is from another project. Do step 6 again |
+| Nothing at all after ten minutes | Say so in chat |
+
+`Done.` shows that Supabase let the Worker in. The Firebase key is only tried when there is something to send, so the
+last proof is the first notification on your phone. That needs the app's side of push, which comes next.
+
+You can copy any of these lines into chat. They never hold names, texts or keys.
+
+### If a key ever gets out
+
+| Key | What to do |
+|---|---|
+| Worker's secret | Steps 4 and 5 again. The old one stops at once |
+| Firebase key | Step 6 again. Then delete the old key: in the tab **Service accounts**, open **Manage service account permissions**, then the account that starts with `firebase-adminsdk`, then **Keys** |
+| Cloudflare token | Delete it where you made it, then steps 2 and 3 again |
+
+The names of the menus were checked on 2026-12-24 in the official pages, as far as a search shows them. The dashboards
+themselves could not be opened. Not confirmed: the question about a `workers.dev` name in step 1, the questions about
+accounts and zones in step 2, the word **Observability** in step 7, and the way to old Firebase keys. If something looks
+different, say in chat what you see.
+
+Sources: [GitHub and Cloudflare](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
+[account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/),
+[Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/),
+[GitHub secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),
+[Firebase key](https://firebase.google.com/docs/cloud-messaging/send/v1-api).
