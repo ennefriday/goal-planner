@@ -61,7 +61,8 @@ never gets someone else's reminders.
 
 ## Phase 8: iPhone web version and Windows
 
-Home-screen install, offline and push on iPhone. Sidebar, keyboard shortcuts, tray and updates on Windows.
+Home-screen install, offline and push on iPhone. Reminders, keyboard shortcuts and updates on Windows. The plan is in
+`DEVICES.md`.
 
 **Done when:** one iPhone and one Windows computer have been used for three days each.
 
