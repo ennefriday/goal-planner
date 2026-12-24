@@ -43,7 +43,6 @@ export function DayPage() {
       <div>
         <Chips
           label="A day ends at"
-          equal
           options={ENDS.map((minutes) => ({ value: String(minutes), label: endWords(minutes) }))}
           value={String(end)}
           onChange={(value) =>
