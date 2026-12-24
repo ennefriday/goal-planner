@@ -251,8 +251,10 @@ describe('reminders', () => {
     const { now, timeZone } = world.clock
     const moment = { now: new Date(now), timeZone, snoozes: [] }
     return planReminders(await world.data.reminders(), moment)
-      .filter((each) => each.day === TODAY && each.kind !== 'follow_up')
-      .map((each) => `${each.time} ${each.names.join()}`)
+      .filter(({ kind }) => kind !== 'follow_up')
+      .flatMap(({ parts }) => parts)
+      .filter(({ type, day }) => day === TODAY && ['habit', 'routine', 'general'].includes(type))
+      .map(({ time, names }) => `${time} ${names.join()}`)
   }
 
   it('come from the routine instead of its habits, until it is complete or gone', async () => {
