@@ -23,16 +23,15 @@ export function VersionsSheet({ id, open, onClose }: VersionsSheetProps) {
   }
   const keepOnly = (kept: Entry) =>
     act(async () => {
-      const others = versions.filter((version) => version.id !== kept.id)
       // First to the one that stays, so nobody sees the open one disappear.
       if (kept.id !== id) {
         await navigate({ to: '/journal/$id', params: { id: kept.id }, replace: true })
       }
-      for (const other of others) await journal.trash(other.id)
+      const others = await journal.keepOnly(kept.id)
       toast('The other text is in the trash', {
         onUndo: async () => {
           for (const other of others) {
-            await trash.restore('journal_entries', other.id).catch(showProblem)
+            await trash.restore('journal_entries', other).catch(showProblem)
           }
         },
       })
