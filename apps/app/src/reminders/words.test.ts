@@ -38,3 +38,12 @@ it('carries what a tap needs', () => {
     slot: { habitId: null, day: '2026-12-23', time: '06:00' },
   })
 })
+
+it('names a routine, and says which one a tap opens', () => {
+  const routine = { ...planned('first', ['Morning']), habitId: null, routineId: 'r1' }
+  expect(toReminder(routine)).toMatchObject({
+    title: 'Morning',
+    body: 'It’s time.',
+    slot: { habitId: null, routineId: 'r1', day: '2026-12-23', time: '06:00' },
+  })
+})

@@ -1,5 +1,5 @@
 export { AREA_ICONS, AreaBadge, AreaIcon } from './area-icon'
-export { useBackToClose } from './back'
+export { addedEntries, useBackToClose } from './back'
 export {
   Button,
   type ButtonVariant,

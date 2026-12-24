@@ -17,7 +17,7 @@ type NumberFieldProps = Omit<ComponentProps<'input'>, 'className' | 'value' | 'o
   }
 
 const STEP =
-  'pressable grid size-13 shrink-0 place-items-center rounded-md bg-surface text-ink aria-disabled:cursor-default aria-disabled:opacity-40'
+  'pressable grid size-13 max-w-1/4 shrink-0 place-items-center rounded-md bg-surface text-ink aria-disabled:cursor-default aria-disabled:opacity-40'
 
 /** A number to type, with a button on each side for one less and one more. */
 export function NumberField({

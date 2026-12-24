@@ -11,14 +11,18 @@ import {
 import type { Parent } from '../links/belongs-to'
 import type { AreaChoice } from './area'
 
-/** The habit form as it is typed. Numbers stay text until they are saved. */
-export interface HabitForm extends AreaChoice {
-  name: string
+/** How often, as it is typed. Numbers stay text until they are saved. */
+export interface RhythmForm {
   rhythm: Schedule['type']
   weekdays: Weekday[]
   perWeek: string
   perMonth: string
   everyDays: string
+}
+
+/** The habit form as it is typed. */
+export interface HabitForm extends AreaChoice, RhythmForm {
+  name: string
   times: HabitTime[]
   target: string
   unit: string
@@ -28,13 +32,18 @@ export interface HabitForm extends AreaChoice {
   parent: Parent
 }
 
+/** The form's fields for a schedule. The other kinds keep a sensible start, for when one is chosen. */
+export const rhythmOf = (schedule: Schedule): RhythmForm => ({
+  rhythm: schedule.type,
+  weekdays: schedule.type === 'weekdays' ? [...schedule.weekdays] : [1, 2, 3, 4, 5],
+  perWeek: schedule.type === 'weekly' ? String(schedule.timesPerPeriod) : '3',
+  perMonth: schedule.type === 'monthly' ? String(schedule.timesPerPeriod) : '4',
+  everyDays: schedule.type === 'every_n_days' ? String(schedule.everyNDays) : '3',
+})
+
 const NEW: HabitForm = {
   name: '',
-  rhythm: 'daily',
-  weekdays: [1, 2, 3, 4, 5],
-  perWeek: '3',
-  perMonth: '4',
-  everyDays: '3',
+  ...rhythmOf({ type: 'daily' }),
   times: [],
   target: '',
   unit: '',
@@ -59,11 +68,7 @@ export function formOf(details?: HabitDetails, parent: Parent = null): HabitForm
   return {
     ...NEW,
     name: habit.name,
-    rhythm: schedule.type,
-    ...(schedule.type === 'weekdays' && { weekdays: [...schedule.weekdays] }),
-    ...(schedule.type === 'weekly' && { perWeek: String(schedule.timesPerPeriod) }),
-    ...(schedule.type === 'monthly' && { perMonth: String(schedule.timesPerPeriod) }),
-    ...(schedule.type === 'every_n_days' && { everyDays: String(schedule.everyNDays) }),
+    ...rhythmOf(schedule),
     times,
     target: targetAmount === null ? '' : String(targetAmount),
     unit: habit.unit ?? '',
@@ -73,7 +78,7 @@ export function formOf(details?: HabitDetails, parent: Parent = null): HabitForm
   }
 }
 
-export function scheduleOf(form: HabitForm) {
+export function scheduleOf(form: RhythmForm) {
   switch (form.rhythm) {
     case 'weekdays':
       return { type: form.rhythm, weekdays: form.weekdays }
@@ -145,7 +150,7 @@ export function partOf(field: string): Part | undefined {
   return undefined
 }
 
-export function rhythmWords(form: HabitForm, weekStart: WeekStart): string {
+export function rhythmWords(form: RhythmForm, weekStart: WeekStart): string {
   const schedule = scheduleOf(form)
   const number = schedule.timesPerPeriod ?? schedule.everyNDays ?? 1
   if (!(number >= 1) || (form.rhythm === 'weekdays' && form.weekdays.length === 0)) {

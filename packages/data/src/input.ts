@@ -238,15 +238,19 @@ export const routinePatch = some({
   sort,
 })
 export const routineInput = z.extend(routinePatch, { name: name(200) })
-export const routineSteps = z.array(
-  z.union(
-    [
-      z.object({ id: z.optional(id), habitId: id }),
-      z.object({ id: z.optional(id), title: name(200) }),
-    ],
-    'Choose a habit or give the step a name',
-  ),
-)
+export const routineSteps = z
+  .array(
+    z.union(
+      [
+        z.object({ id: z.optional(id), habitId: id }),
+        z.object({ id: z.optional(id), title: name(200) }),
+      ],
+      'Choose a habit or give the step a name',
+    ),
+  )
+  // The server has room for the answers to a few hundred steps a day.
+  .check(z.minLength(1, 'Add at least one step'), z.maxLength(100, 'Keep it to 100 steps'))
+export const routineOrder = z.array(id)
 
 export const morningInput = z.object({
   topTaskIds: z.array(id).check(z.maxLength(3, 'Choose up to three')),

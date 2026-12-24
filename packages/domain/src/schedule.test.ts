@@ -7,6 +7,7 @@ import {
   type HabitPlan,
   isScheduledOn,
   occasionsOf,
+  recentDay,
   type Schedule,
   type ScheduleVersion,
   versionOn,
@@ -333,4 +334,13 @@ describe('firstEffectiveDay', () => {
     expect(firstEffectiveDay('2026-12-31', false)).toBe('2026-12-31')
     expect(firstEffectiveDay('2026-12-31', true)).toBe('2027-01-01')
   })
+})
+
+it('opens a day that can still be changed, and today instead of any other', () => {
+  const open = (asked?: Day) => recentDay(asked, '2026-12-23')
+  expect(open('2026-12-22')).toBe('2026-12-22')
+  expect(open('2026-12-21')).toBe('2026-12-21')
+  for (const other of ['2026-12-20', '2026-12-24', 'nonsense', undefined]) {
+    expect(open(other)).toBe('2026-12-23')
+  }
 })

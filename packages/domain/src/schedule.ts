@@ -52,6 +52,12 @@ export interface HabitHistory extends HabitPlan {
 /** Today and this many days before can still be changed. */
 export const LATE_DAYS = 2
 
+/** The day asked for if it can still be changed, or else today. */
+export function recentDay(asked: Day | undefined, today: Day): Day {
+  const back = asked ? daysBetween(asked, today) : 0
+  return asked && back > 0 && back <= LATE_DAYS ? asked : today
+}
+
 export type StreakUnit = 'day' | 'week' | 'month'
 
 export function versionOn(
