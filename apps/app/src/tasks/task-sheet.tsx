@@ -1,7 +1,9 @@
-import { useData } from '@goalwren/data/react'
-import { Button, Sheet, TextField } from '@goalwren/ui/components'
+import type { TaskDetails } from '@goalwren/data'
+import { useLive } from '@goalwren/data/react'
+import { EmptyState, ErrorState, Sheet } from '@goalwren/ui/components'
 import { useState } from 'react'
-import { problemOf } from '../problem'
+import { NewTask } from './new-task'
+import { OpenTask } from './open-task'
 
 type TaskSheetProps = {
   open: boolean
@@ -13,31 +15,32 @@ type TaskSheetProps = {
 }
 
 /** Adds a task, or shows one. Give it a new `key` each time it opens. */
-export function TaskSheet({ open, onClose, parent }: TaskSheetProps) {
-  const data = useData()
-  const [title, setTitle] = useState('')
-  const [error, setError] = useState<string>()
-  const save = async () => {
-    try {
-      await data.tasks.create({ title, parent })
-      onClose()
-    } catch (problem) {
-      setError(problemOf(problem))
-    }
+export function TaskSheet({ id, parent, ...sheet }: TaskSheetProps) {
+  return id ? <StoredTask id={id} {...sheet} /> : <NewTask parent={parent} {...sheet} />
+}
+
+type StoredTaskProps = Pick<TaskSheetProps, 'open' | 'onClose'> & { id: string }
+
+function StoredTask({ id, open, onClose }: StoredTaskProps) {
+  const [tries, setTries] = useState(0)
+  const { value, error } = useLive((data) => data.tasks.get(id), [id, tries])
+  // While the sheet slides away after Delete, it still shows the task.
+  const [last, setLast] = useState<TaskDetails>()
+  if (value && value !== last) setLast(value)
+
+  if (error || (value === null && open)) {
+    return (
+      <Sheet open={open} onClose={onClose} title="Task">
+        {error ? (
+          <ErrorState title="This task couldn’t open" onRetry={() => setTries(tries + 1)}>
+            Nothing is lost. It is still on this device.
+          </ErrorState>
+        ) : (
+          <EmptyState>This task was deleted. You can bring it back from the trash.</EmptyState>
+        )}
+      </Sheet>
+    )
   }
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Add a task"
-      footer={<Button onClick={save}>Add task</Button>}
-    >
-      <TextField
-        label="Name"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        error={error}
-      />
-    </Sheet>
-  )
+  // It opens once it has something to show, a few milliseconds later, instead of growing on the way up.
+  return last ? <OpenTask open={open} onClose={onClose} details={last} /> : null
 }

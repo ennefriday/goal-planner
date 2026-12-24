@@ -119,13 +119,13 @@ it('an earlier day shows only what was done on it', async () => {
   expect(await yesterday()).toEqual([])
 })
 
-it('tells a day without tasks from having none at all', async () => {
+it('tells a day without anything to do from having nothing at all', async () => {
   const { tasks, day } = world.data
-  expect((await day(TODAY)).anyTasks).toBe(false)
+  expect((await day(TODAY)).anything).toBe(false)
   const id = await tasks.create({ title: 'Some day' })
-  expect(await day(TODAY)).toMatchObject({ tasks: [], anyTasks: true })
-  await tasks.complete(id)
-  expect((await day(TODAY)).anyTasks).toBe(false)
+  expect(await day(TODAY)).toMatchObject({ tasks: [], anything: true })
+  await tasks.complete(id, '2026-12-20')
+  expect((await day(TODAY)).anything).toBe(false)
 })
 
 it('shows routines with steps that follow the habits in them', async () => {

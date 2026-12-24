@@ -1,8 +1,13 @@
 import type { TaskSummary } from '@goalwren/data'
-import { useData } from '@goalwren/data/react'
-import { Tick } from '@goalwren/ui/components'
+import { useToday } from '@goalwren/data/react'
+import type { TaskGroup } from '@goalwren/domain'
+import { AreaIcon, cx } from '@goalwren/ui/components'
+import { ClockAlert, Flag } from 'lucide-react'
+import { memo, type ReactNode } from 'react'
 import { areaOf } from '../habits/area'
-import { showProblem } from '../problem'
+import { TickBox } from './tick-box'
+import { useTaskTicks } from './ticks'
+import { PRIORITIES, whenWords } from './words'
 
 type TaskRowProps = {
   item: Pick<TaskSummary, 'task' | 'goal' | 'area' | 'checklist'>
@@ -10,20 +15,106 @@ type TaskRowProps = {
   onOpen: (id: string) => void
   /** Names the goal under the task. Leave it out where the goal is clear already. */
   showGoal?: boolean
+  /** The date heading it is under, if there is one. */
+  under?: TaskGroup
 }
 
 /** One task in any list. It ticks itself, and a tap beside the tick opens it. */
-export function TaskRow({ item }: TaskRowProps) {
-  const data = useData()
-  const { task } = item
+export const TaskRow = memo(
+  function TaskRow({ item, onOpen, showGoal, under }: TaskRowProps) {
+    const { task } = item
+    const { isDone, setDone } = useTaskTicks(task, { tell: true })
+    const done = isDone(task)
+    const { area } = areaOf(item.area)
+    return (
+      <div data-area={area} className="flex items-start gap-1">
+        <div className="-ml-2 pt-1.5">
+          <TickBox label={task.title} checked={done} onChange={(next) => setDone(task, next)} />
+        </div>
+        <button
+          type="button"
+          onClick={() => onOpen(task.id)}
+          className="pressable min-h-14 min-w-0 flex-1 rounded-md px-2 py-3 text-left"
+        >
+          <span
+            className={cx(
+              'line-clamp-2 break-words font-semibold leading-snug',
+              done && 'text-muted',
+              task.status === 'cancelled' && 'text-muted line-through',
+            )}
+          >
+            {task.title}
+          </span>
+          <Facts item={item} done={done} showGoal={showGoal} under={under} />
+        </button>
+      </div>
+    )
+  },
+  (a, b) =>
+    a.onOpen === b.onOpen &&
+    a.showGoal === b.showGoal &&
+    a.under === b.under &&
+    sameItem(a.item, b.item),
+)
+
+/** Every read brings new objects. Comparing what is shown keeps a long list from being drawn again. */
+const sameItem = (a: TaskRowProps['item'], b: TaskRowProps['item']) =>
+  a.task.id === b.task.id &&
+  a.task.updatedAt === b.task.updatedAt &&
+  a.goal?.id === b.goal?.id &&
+  a.goal?.updatedAt === b.goal?.updatedAt &&
+  a.area?.id === b.area?.id &&
+  a.area?.updatedAt === b.area?.updatedAt &&
+  a.checklist.done === b.checklist.done &&
+  a.checklist.total === b.checklist.total
+
+type FactsProps = Omit<TaskRowProps, 'onOpen'> & { done: boolean }
+
+/** The quiet line under the name: only what the task really has. */
+function Facts({ item, done, showGoal, under }: FactsProps) {
+  const { task, goal, checklist } = item
+  const today = useToday()
+  const { area, areaName } = areaOf(item.area)
+  const open = task.status === 'todo' && !done
+  const overdue = open && today && task.dueDate && task.dueDate < today
+  // Right after a tick, storage may not know yet that it is done.
+  const when = today && (open || task.status !== 'todo') && whenWords(task, today, under)
   return (
-    <Tick
-      label={task.title}
-      checked={task.status === 'done'}
-      area={areaOf(item.area).area}
-      onChange={(done) =>
-        void (done ? data.tasks.complete(task.id) : data.tasks.reopen(task.id)).catch(showProblem)
-      }
-    />
+    <span className="mt-0.5 line-clamp-2 break-words text-label text-muted empty:hidden">
+      {showGoal && (goal || item.area) && (
+        <Fact>
+          <span className="mr-1 inline-block align-[-0.2em] [&>svg]:size-4">
+            <AreaIcon area={area} label={goal ? areaName : undefined} size="sm" />
+          </span>
+          {goal?.title ?? areaName}
+        </Fact>
+      )}
+      {when && (
+        <Fact strong={Boolean(overdue)}>
+          {overdue && (
+            <ClockAlert
+              aria-hidden
+              className="mr-1 inline size-4 align-[-0.2em]"
+              strokeWidth={2.2}
+            />
+          )}
+          {when}
+        </Fact>
+      )}
+      {checklist.total > 0 && <Fact>{`${checklist.done} of ${checklist.total}`}</Fact>}
+      {open && Boolean(task.priority) && (
+        <Fact>
+          <Flag aria-hidden className="mr-1 inline size-3.5 align-[-0.15em]" strokeWidth={2.4} />
+          {PRIORITIES[task.priority ?? 0]}
+          <span className="sr-only"> priority</span>
+        </Fact>
+      )}
+    </span>
   )
 }
+
+const Fact = ({ strong, children }: { strong?: boolean; children: ReactNode }) => (
+  <span className="not-first:before:content-['_·_']">
+    <span className={cx(strong && 'font-semibold text-ink')}>{children}</span>
+  </span>
+)

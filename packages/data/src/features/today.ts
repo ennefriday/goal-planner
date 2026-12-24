@@ -42,8 +42,8 @@ export interface DayPlan {
   anyHabits: boolean
   /** Overdue ones first, then the day's, then others that were done on it. */
   tasks: TaskOnDay[]
-  /** False when nothing is left to do on any day. */
-  anyTasks: boolean
+  /** False when there is no running habit and no unfinished task at all, on any day. */
+  anything: boolean
   routines: RoutineOnDay[]
   checkIn: Row<'check_ins'> | null
 }
@@ -87,8 +87,6 @@ export async function dayPlan(
       checklist: counts.get(item.task.id) ?? { done: 0, total: 0 },
     })),
   )
-  const open = db.tasks.filter((task) => task.status === 'todo' && !task.deletedAt)
-  const anyTasks = (await open.first()) !== undefined
 
   const scheduled = live(await db.routines.toArray())
     .filter((routine) => {
@@ -104,7 +102,9 @@ export async function dayPlan(
     })),
   )
   const anyHabits = active.some((habit) => habit.status !== 'ended')
-  return { day, habits, anyHabits, tasks, anyTasks, routines, checkIn }
+  const openTask = db.tasks.filter((task) => task.status === 'todo' && !task.deletedAt)
+  const anything = anyHabits || tasks.length > 0 || (await openTask.first()) !== undefined
+  return { day, habits, anyHabits, tasks, anything, routines, checkIn }
 }
 
 function habitOn(
