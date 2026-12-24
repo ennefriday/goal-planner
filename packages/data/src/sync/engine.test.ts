@@ -408,12 +408,31 @@ describe('handing over what was sent', () => {
   })
 })
 
-it('sends which device this is without counting it among the user’s changes', async () => {
+it('sends which device this is along with the next sync, and never counts it as a change', async () => {
   const sync = start()
+  await sync.now()
+  waits.length = 0
   await dataOf(store).devices.seen(crypto.randomUUID(), 'web', '0.1.0')
-  expect(await store.db.outbox.count()).toBe(1)
+  await new Promise((done) => setTimeout(done, 50))
+  expect(waits).toEqual([])
+  await sync.now()
+  expect(await store.db.outbox.count()).toBe(0)
+
+  await dataOf(store).devices.seen(crypto.randomUUID(), 'web', '0.1.0')
   transport.apply = fail('failed')
   await sync.now()
   expect(sync.status()).toMatchObject({ waiting: 0, problems: [], failing: true })
   expect(await sync.signOut()).toEqual({ signedOut: true, unsent: 0 })
+})
+
+it('looks again when the app came to the front during a sync', async () => {
+  const sync = start()
+  const { pull } = transport
+  transport.pull = async (since, max) => {
+    const answer = await pull(since, max)
+    changed()
+    return answer
+  }
+  await sync.now()
+  expect(waits.at(-1)).toBe(SECOND)
 })
