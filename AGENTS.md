@@ -71,6 +71,7 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/ANALYTICS.md` | How every number and chart is counted |
 | `docs/NOTIFICATIONS.md` | Reminder types, timing and limits |
 | `docs/setup/sign-in.md` | What the owner sets up for sign-in: Gmail, Supabase, Google |
+| `docs/setup/push.md` | What the owner sets up for push: Firebase and Cloudflare |
 | `docs/LANDING.md` | Landing page story, words, download flow |
 
 Written when their part starts: TESTING, SECURITY, RELEASE, MIGRATION-EXPO (all in `docs/`), and README.
