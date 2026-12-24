@@ -4,7 +4,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import type { ReminderSlot } from '@goalwren/domain'
 
 const CHANNEL = 'reminders'
-/** The buttons for one habit, and for the general reminder. That one stands for several, so it has no Done. */
+/** The buttons for one habit, and for a routine or the general reminder. Those stand for several, so no Done. */
 const ONE = 'reminder'
 const SEVERAL = 'reminder-several'
 /** Android's IMPORTANCE_HIGH: makes a sound and drops down over the screen. */
@@ -123,7 +123,7 @@ export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutc
 let setSinceStart = false
 
 /**
- * Makes the phone's habit reminders match the plan, changing only what differs. Reminders on the screen that
+ * Makes the phone's reminders match the plan, changing only what differs. Reminders on the screen that
  * `isNeeded` no longer wants are taken away. The test reminder is left alone.
  */
 export async function applyReminders(plan: Reminder[], isNeeded: (slot: ReminderSlot) => boolean) {
@@ -159,7 +159,7 @@ export async function applyReminders(plan: Reminder[], isNeeded: (slot: Reminder
 
 /** For comparing: everything the user can notice, and the slot in a fixed order. */
 const textOf = ({ title, body, at, slot }: Reminder) =>
-  JSON.stringify([title, body, at, slot?.habitId, slot?.day, slot?.time])
+  JSON.stringify([title, body, at, slot?.habitId, slot?.routineId, slot?.day, slot?.time])
 
 /** Removes every reminder, set or on the screen. For signing out. */
 export async function clearReminders() {

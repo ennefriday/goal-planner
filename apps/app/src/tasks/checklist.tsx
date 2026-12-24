@@ -1,8 +1,9 @@
-import { cx, IconButton, iconButtonClass } from '@goalwren/ui/components'
-import { ArrowDown, ArrowUp, GripVertical, Plus, X } from 'lucide-react'
+import { cx, iconButtonClass } from '@goalwren/ui/components'
+import { Plus, X } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { afterPress } from '../after-press'
-import { type Grip, type MoveBy, SortableList } from './sortable-list'
+import { GripButton, Movers } from './move-buttons'
+import { SortableList } from './sortable-list'
 import { TickBox } from './tick-box'
 import { useTyping } from './typing'
 
@@ -172,68 +173,5 @@ function ItemName({ item, onRename, onRemove, onEnter }: ItemNameProps) {
       data-done={item.done || undefined}
       className="field-sizing-content min-h-11 min-w-0 flex-1 resize-none rounded-sm bg-transparent px-1 py-2.5 caret-ink data-done:text-muted"
     />
-  )
-}
-
-type GripButtonProps = { item: ChecklistItem; grip: Grip; move: MoveBy; onOpen: () => void }
-
-/** Drag it, press the arrow keys on it, or tap it for buttons. */
-const GripButton = ({ item, grip, move, onOpen }: GripButtonProps) => (
-  <button
-    type="button"
-    ref={grip.setActivatorNodeRef}
-    {...grip.listeners}
-    aria-label={`Move ${item.title}`}
-    title="Move"
-    onClick={onOpen}
-    onKeyDown={(event) => {
-      const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : null
-      if (!by) return
-      event.preventDefault()
-      move(item.id, by)
-    }}
-    className={cx(iconButtonClass, '-mr-1.5 cursor-grab touch-none! text-muted!')}
-  >
-    <GripVertical aria-hidden className="size-5" strokeWidth={2} />
-  </button>
-)
-
-type MoversProps = {
-  item: ChecklistItem
-  isFirst: boolean
-  isLast: boolean
-  move: MoveBy
-  onLeave: () => void
-}
-
-function Movers({ item, isFirst, isLast, move, onLeave }: MoversProps) {
-  const box = useRef<HTMLDivElement>(null)
-  // The grip that had the focus is gone.
-  const focusFirst = useEffectEvent(() =>
-    box.current?.querySelectorAll('button')[isLast ? 0 : 1]?.focus(),
-  )
-  useEffect(() => focusFirst(), [])
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: it only notices that the focus has left
-    <div
-      ref={box}
-      className="flex"
-      onBlur={({ relatedTarget }) => {
-        if (!box.current?.contains(relatedTarget)) onLeave()
-      }}
-    >
-      <IconButton
-        icon={ArrowUp}
-        label={`Move ${item.title} up`}
-        disabled={isFirst}
-        onClick={() => move(item.id, -1)}
-      />
-      <IconButton
-        icon={ArrowDown}
-        label={`Move ${item.title} down`}
-        disabled={isLast}
-        onClick={() => move(item.id, 1)}
-      />
-    </div>
   )
 }

@@ -1,4 +1,4 @@
-import type { DayPlan, HabitOnDay } from '@goalwren/data'
+import type { DayPlan, HabitOnDay, RoutineOnDay } from '@goalwren/data'
 import { useLive, useToday } from '@goalwren/data/react'
 import {
   addAmount,
@@ -8,7 +8,9 @@ import {
   type Day,
   daysBetween,
   dayWords,
+  inTimeOrder,
   LATE_DAYS,
+  recentDay,
 } from '@goalwren/domain'
 import { tapFeedback } from '@goalwren/platform/haptics'
 import {
@@ -34,6 +36,7 @@ import { useTaskSheet } from '../tasks/use-task-sheet'
 import { useAdd } from './add'
 import { DayTasks } from './day-tasks'
 import { HabitItem } from './habit-item'
+import { RoutineItem } from './routine-item'
 import { useTicks } from './ticks'
 import { useChoices, useView } from './view'
 
@@ -46,9 +49,7 @@ type TodayProps = {
 export function Today({ asked, onDay }: TodayProps) {
   const today = useToday()
   if (!today) return <Opening />
-  const back = asked ? daysBetween(asked, today) : 0
-  const day = asked && back > 0 && back <= LATE_DAYS ? asked : today
-  return <DayScreen day={day} today={today} onDay={onDay} />
+  return <DayScreen day={recentDay(asked, today)} today={today} onDay={onDay} />
 }
 
 function DayScreen({ day, today, onDay }: { day: Day; today: Day; onDay: TodayProps['onDay'] }) {
@@ -99,15 +100,18 @@ function Plan({ plan, today, onDay }: PlanProps) {
   const [said, setSaid] = useState('')
   const [typing, setTyping] = useState<{ item: AmountToSet; open: boolean; key: number }>()
 
-  const { day, anything } = plan
+  const { day, anything, routines } = plan
   // Paused habits rest on the Habits screen.
   const habits = items.filter(({ state }) => state !== 'paused')
-  const view = useView(habits.length)
+  const rows = inTimeOrder<RoutineOnDay | HabitOnDay>([...routines, ...habits], (item) =>
+    'routine' in item ? item.routine.time : (item.times[0]?.time ?? null),
+  )
+  const view = useView(rows.length)
   const tasks = plan.tasks.map((item) => ({
     ...item,
     state: isDone(item.task) ? ('done' as const) : ('open' as const),
   }))
-  const { done, total } = countDone(habits, tasks)
+  const { done, total } = countDone(habits, tasks, routines)
   const allDone = total > 0 && done === total
 
   const press = useCallback(
@@ -133,6 +137,14 @@ function Plan({ plan, today, onDay }: PlanProps) {
       }
     },
     [day, navigate, setHeld],
+  )
+
+  const run = useCallback(
+    (id: string) => {
+      const search = day === today ? {} : { day }
+      void navigate({ to: '/routines/$id', params: { id }, search })
+    },
+    [day, today, navigate],
   )
 
   const holdTask = useCallback(
@@ -164,7 +176,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
             today={today}
             onDay={onDay}
             view={view}
-            onView={habits.length > 0 ? setView : undefined}
+            onView={rows.length > 0 ? setView : undefined}
             canGoBack={anything}
           >
             {total > 0 && `${done} of ${total} done`}
@@ -173,23 +185,27 @@ function Plan({ plan, today, onDay }: PlanProps) {
       >
         {total > 0 ? (
           <div className="flex flex-col gap-8 pb-20 desk:pb-0">
-            {habits.length > 0 && (
+            {rows.length > 0 && (
               <List label={titleOf(day, today, false)}>
-                {habits.map((item) => (
-                  <HabitItem
-                    key={item.habit.id}
-                    item={item}
-                    view={view}
-                    onTap={press}
-                    onHold={hold}
-                  />
-                ))}
+                {rows.map((item) =>
+                  'routine' in item ? (
+                    <RoutineItem key={item.routine.id} item={item} view={view} onOpen={run} />
+                  ) : (
+                    <HabitItem
+                      key={item.habit.id}
+                      item={item}
+                      view={view}
+                      onTap={press}
+                      onHold={hold}
+                    />
+                  ),
+                )}
               </List>
             )}
             {tasks.length > 0 && (
               <DayTasks tasks={tasks} day={day} today={today} onTick={setDone} onHold={holdTask} />
             )}
-            {!held && (
+            {!held && habits.length + tasks.length > 0 && (
               <p className="-mt-4 text-label text-muted [@media(hover:hover)]:hidden">
                 Hold {habits.length > 0 ? 'a habit' : 'a task'} to open it.
               </p>

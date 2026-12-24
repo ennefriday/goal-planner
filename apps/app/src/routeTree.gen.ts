@@ -19,6 +19,8 @@ import { Route as GoalsIndexRouteImport } from './routes/goals.index'
 import { Route as GoalsIdRouteImport } from './routes/goals.$id'
 import { Route as GoalsTasksRouteImport } from './routes/goals.tasks'
 import { Route as HabitsIdRouteImport } from './routes/habits.$id'
+import { Route as RoutinesIndexRouteImport } from './routes/routines.index'
+import { Route as RoutinesIdRouteImport } from './routes/routines.$id'
 import { Route as GoalsMilestonesIdRouteImport } from './routes/goals.milestones.$id'
 import { Route as GoalsPlansIdRouteImport } from './routes/goals.plans.$id'
 
@@ -72,6 +74,16 @@ const HabitsIdRoute = HabitsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => HabitsRoute,
 } as any)
+const RoutinesIndexRoute = RoutinesIndexRouteImport.update({
+  id: '/routines/',
+  path: '/routines/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoutinesIdRoute = RoutinesIdRouteImport.update({
+  id: '/routines/$id',
+  path: '/routines/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GoalsMilestonesIdRoute = GoalsMilestonesIdRouteImport.update({
   id: '/goals/milestones/$id',
   path: '/goals/milestones/$id',
@@ -93,7 +105,9 @@ export interface FileRoutesByFullPath {
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
+  '/routines/$id': typeof RoutinesIdRoute
   '/goals/': typeof GoalsIndexRoute
+  '/routines/': typeof RoutinesIndexRoute
   '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
   '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
@@ -107,7 +121,9 @@ export interface FileRoutesByTo {
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
+  '/routines/$id': typeof RoutinesIdRoute
   '/goals': typeof GoalsIndexRoute
+  '/routines': typeof RoutinesIndexRoute
   '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
   '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
@@ -122,7 +138,9 @@ export interface FileRoutesById {
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
+  '/routines/$id': typeof RoutinesIdRoute
   '/goals/': typeof GoalsIndexRoute
+  '/routines/': typeof RoutinesIndexRoute
   '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
   '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
@@ -138,7 +156,9 @@ export interface FileRouteTypes {
     | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
+    | '/routines/$id'
     | '/goals/'
+    | '/routines/'
     | '/goals/milestones/$id'
     | '/goals/plans/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -152,7 +172,9 @@ export interface FileRouteTypes {
     | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
+    | '/routines/$id'
     | '/goals'
+    | '/routines'
     | '/goals/milestones/$id'
     | '/goals/plans/$id'
   id:
@@ -166,7 +188,9 @@ export interface FileRouteTypes {
     | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
+    | '/routines/$id'
     | '/goals/'
+    | '/routines/'
     | '/goals/milestones/$id'
     | '/goals/plans/$id'
   fileRoutesById: FileRoutesById
@@ -180,7 +204,9 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   GoalsIdRoute: typeof GoalsIdRoute
   GoalsTasksRoute: typeof GoalsTasksRoute
+  RoutinesIdRoute: typeof RoutinesIdRoute
   GoalsIndexRoute: typeof GoalsIndexRoute
+  RoutinesIndexRoute: typeof RoutinesIndexRoute
   GoalsMilestonesIdRoute: typeof GoalsMilestonesIdRoute
   GoalsPlansIdRoute: typeof GoalsPlansIdRoute
 }
@@ -257,6 +283,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitsIdRouteImport
       parentRoute: typeof HabitsRoute
     }
+    '/routines/': {
+      id: '/routines/'
+      path: '/routines'
+      fullPath: '/routines/'
+      preLoaderRoute: typeof RoutinesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/routines/$id': {
+      id: '/routines/$id'
+      path: '/routines/$id'
+      fullPath: '/routines/$id'
+      preLoaderRoute: typeof RoutinesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/goals/milestones/$id': {
       id: '/goals/milestones/$id'
       path: '/goals/milestones/$id'
@@ -294,7 +334,9 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   GoalsIdRoute: GoalsIdRoute,
   GoalsTasksRoute: GoalsTasksRoute,
+  RoutinesIdRoute: RoutinesIdRoute,
   GoalsIndexRoute: GoalsIndexRoute,
+  RoutinesIndexRoute: RoutinesIndexRoute,
   GoalsMilestonesIdRoute: GoalsMilestonesIdRoute,
   GoalsPlansIdRoute: GoalsPlansIdRoute,
 }

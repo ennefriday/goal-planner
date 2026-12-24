@@ -1,4 +1,4 @@
-import { ClockAlert, type LucideIcon, Pause, Plus } from 'lucide-react'
+import { ChevronRight, ClockAlert, type LucideIcon, Pause, Plus } from 'lucide-react'
 import { Children, memo, type ReactNode } from 'react'
 import { AREA_NAMES, type Area } from '../areas'
 import { AreaIcon } from './area-icon'
@@ -23,6 +23,8 @@ export type ItemProps = {
   onToggle: () => void
   /** Each tap adds one, as in "3 of 8 glasses". The button then isn't something that is on or off. */
   adds?: boolean
+  /** A tap opens it, such as a routine. It then isn't something that is on or off either. */
+  opens?: boolean
   /** What press and hold does. Mouse, keyboard and screen reader get a small button for it. */
   more?: { label: string; icon: LucideIcon; onSelect: () => void }
 }
@@ -33,11 +35,12 @@ function ItemButton({
   state,
   onToggle,
   adds,
+  opens,
   more,
   className,
   moreClassName,
   children,
-}: Pick<ItemProps, 'area' | 'state' | 'onToggle' | 'adds' | 'more'> & {
+}: Pick<ItemProps, 'area' | 'state' | 'onToggle' | 'adds' | 'opens' | 'more'> & {
   className: string
   moreClassName: string
   children: ReactNode
@@ -50,7 +53,7 @@ function ItemButton({
       {...hold}
       type="button"
       data-area={area}
-      aria-pressed={adds ? undefined : done}
+      aria-pressed={adds || opens ? undefined : done}
       aria-disabled={paused || undefined}
       onClick={paused ? undefined : onToggle}
       className={cx(
@@ -68,7 +71,7 @@ function ItemButton({
         )}
       />
       {children}
-      {adds && done && <span className="sr-only">Done</span>}
+      {(adds || opens) && done && <span className="sr-only">Done</span>}
     </button>
   )
   if (!more) return button
@@ -110,8 +113,12 @@ function Detail({ state, children }: { state: ItemState; children?: string }) {
   )
 }
 
-const Mark = ({ state, adds }: Pick<ItemProps, 'state' | 'adds'>) =>
-  state === 'paused' ? (
+const Mark = ({ state, adds, opens }: Pick<ItemProps, 'state' | 'adds' | 'opens'>) =>
+  opens && state === 'todo' ? (
+    <span aria-hidden className="grid size-7 shrink-0 place-items-center">
+      <ChevronRight className="size-6" strokeWidth={2.4} />
+    </span>
+  ) : state === 'paused' ? (
     <span aria-hidden className="grid size-7 shrink-0 place-items-center">
       <Pause className="size-5" strokeWidth={2.4} />
     </span>
@@ -141,6 +148,7 @@ export const Tile = memo(function Tile({
   state,
   onToggle,
   adds,
+  opens,
   more,
 }: ItemProps) {
   return (
@@ -149,6 +157,7 @@ export const Tile = memo(function Tile({
       state={state}
       onToggle={onToggle}
       adds={adds}
+      opens={opens}
       more={more}
       moreClassName="top-2 right-11"
       className="flex h-full min-h-39.5 flex-col justify-between gap-3 rounded-lg p-pad-md"
@@ -163,7 +172,7 @@ export const Tile = memo(function Tile({
           <AreaIcon area={area} label={areaName} size="sm" />
           {time && <span className="min-w-0 break-words font-semibold text-label">{time}</span>}
         </span>
-        <Mark state={state} adds={adds} />
+        <Mark state={state} adds={adds} opens={opens} />
       </span>
     </ItemButton>
   )
@@ -179,6 +188,7 @@ export const Row = memo(function Row({
   state,
   onToggle,
   adds,
+  opens,
   more,
 }: ItemProps) {
   const line = [time, detail].filter(Boolean).join(' · ')
@@ -188,6 +198,7 @@ export const Row = memo(function Row({
       state={state}
       onToggle={onToggle}
       adds={adds}
+      opens={opens}
       more={more}
       moreClassName="inset-y-0 right-12 my-auto"
       className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-x-3 px-pad-md py-pad-sm -outline-offset-3"
@@ -206,7 +217,7 @@ export const Row = memo(function Row({
         <AreaIcon area={area} label={areaName} />
       </span>
       <span className="@max-[13rem]:col-start-3 order-3">
-        <Mark state={state} adds={adds} />
+        <Mark state={state} adds={adds} opens={opens} />
       </span>
     </ItemButton>
   )

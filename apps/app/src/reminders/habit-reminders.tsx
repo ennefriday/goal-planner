@@ -22,7 +22,7 @@ function Follow() {
   return null
 }
 
-/** Plans again when the habits change, the day or time zone does, or the app comes to the front. */
+/** Plans again when the habits or routines change, the day or time zone does, or the app comes to the front. */
 function useFacts() {
   const day = useToday()
   const visit = useVisit()
@@ -73,7 +73,11 @@ function useAnswers() {
     if (waiting.length === 0) return
     handleTaps(async ({ action, slot }) => {
       if (action === 'open') {
-        await navigate({ to: '/' })
+        const { routineId: id, day } = slot
+        if (id) {
+          const search = day === (await data.today()) ? {} : { day }
+          await navigate({ to: '/routines/$id', params: { id }, search })
+        } else await navigate({ to: '/' })
         return
       }
       if (!slot.habitId) return

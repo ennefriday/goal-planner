@@ -1,18 +1,18 @@
 import {
   compareTasks,
   type Day,
+  inTimeOrder,
   isPausedOn,
   isScheduledOn,
-  occasionsOf,
   type Streak,
   streakOf,
 } from '@goalwren/domain'
-import { allHabitRows, type Habit, type HabitRows, toVersion } from '../history'
+import { allHabitRows, type Habit, type HabitRows, periodOn } from '../history'
 import type { Store } from '../store'
 import type { Row } from '../tables'
 import { bySort, live, type Place, placer } from '../tree'
 import { type HabitTime, hasAllHistory, targetOn, timesOf } from './habits'
-import { type RoutineOnDay, routineOn } from './routines'
+import { type RoutineOnDay, routinesOn } from './routines'
 import { checklistCounts, type TaskSummary } from './tasks'
 
 export interface HabitOnDay extends Place {
@@ -42,15 +42,12 @@ export interface DayPlan {
   anyHabits: boolean
   /** Overdue ones first, then the day's, then others that were done on it. */
   tasks: TaskOnDay[]
-  /** False when there is no running habit and no unfinished task at all, on any day. */
+  /** False when there is no running habit, no routine and no unfinished task at all, on any day. */
   anything: boolean
+  /** Planned for the day, with something to do on it. */
   routines: RoutineOnDay[]
   checkIn: Row<'check_ins'> | null
 }
-
-/** Set times first, in order. Then the user's own order. */
-const byTime = (a: { time?: string | null }, b: { time?: string | null }) =>
-  (a.time ?? '99').localeCompare(b.time ?? '99')
 
 /** Everything that is planned for a day. `keep` names tasks to show even if they no longer belong to it. */
 export async function dayPlan(
@@ -64,14 +61,18 @@ export async function dayPlan(
 
   const active = live(await db.habits.toArray()).filter((habit) => !habit.archivedAt)
   const complete = await hasAllHistory(store)
-  const onDay = (await allHabitRows(db, active, await store.logs.all(today)))
+  const habitRows = await allHabitRows(db, active, await store.logs.all(today))
+  const onDay = habitRows
     .flatMap((rows) => {
       const found = habitOn(rows, day, day < today ? day : today, complete)
       return found ? [found] : []
     })
-    .sort((a, b) => byTime(a.times[0] ?? {}, b.times[0] ?? {}) || bySort(a.habit, b.habit))
+    .sort((a, b) => bySort(a.habit, b.habit))
   const habits = await Promise.all(
-    onDay.map(async (item) => ({ ...item, ...(await place(item.habit)) })),
+    inTimeOrder(onDay, ({ times }) => times[0]?.time ?? null).map(async (item) => ({
+      ...item,
+      ...(await place(item.habit)),
+    })),
   )
 
   const checkIn = (await db.check_ins.where('day').equals(day).first()) ?? null
@@ -88,22 +89,17 @@ export async function dayPlan(
     })),
   )
 
-  const scheduled = live(await db.routines.toArray())
-    .filter((routine) => {
-      const startsOn = routine.startsOn ?? '0000-01-01'
-      const versions = [toVersion(routine, startsOn)]
-      return isScheduledOn({ firstDay: startsOn, versions, pauses: [] }, day)
-    })
-    .sort((a, b) => byTime(a, b) || bySort(a, b))
+  const { any: anyRoutines, planned } = await routinesOn(store, habitRows, day, today)
   const routines = await Promise.all(
-    scheduled.map(async (routine) => ({
-      ...(await place(routine)),
-      ...(await routineOn(store, routine, day)),
+    inTimeOrder(planned, ({ routine }) => routine.time).map(async (item) => ({
+      ...item,
+      ...(await place(item.routine)),
     })),
   )
   const anyHabits = active.some((habit) => habit.status !== 'ended')
   const openTask = db.tasks.filter((task) => task.status === 'todo' && !task.deletedAt)
-  const anything = anyHabits || tasks.length > 0 || (await openTask.first()) !== undefined
+  const anything =
+    anyHabits || anyRoutines || tasks.length > 0 || (await openTask.first()) !== undefined
   return { day, habits, anyHabits, tasks, anything, routines, checkIn }
 }
 
@@ -117,17 +113,12 @@ function habitOn(
   const paused = isPausedOn(history.pauses, day)
   if (!isScheduledOn(paused ? { ...history, pauses: [] } : history, day)) return null
   const log = rows.history.logs.find((entry) => entry.day === day) as Row<'habit_logs'> | undefined
-  const periodic = rows.schedules.some((row) => row.timesPerPeriod)
-  const occasion = periodic ? occasionsOf(history, asOf).at(-1) : undefined
   return {
     habit,
     state: paused ? 'paused' : log?.done ? 'done' : 'open',
     amount: log?.amount ?? null,
     targetAmount: targetOn(rows, day),
-    period:
-      occasion && occasion.unit !== 'day' && occasion.end >= asOf
-        ? { unit: occasion.unit, done: occasion.done, target: occasion.target }
-        : null,
+    period: periodOn(history, asOf),
     times: timesOf(rows),
     streak: complete ? streakOf(history, asOf) : null,
   }

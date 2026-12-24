@@ -1,13 +1,13 @@
 /**
- * Search over goals, plans, milestones, tasks and habits, on the device. The journal stays out: it gets
+ * Search over goals, plans, milestones, tasks, habits and routines, on the device. The journal stays out: it gets
  * its own search behind its lock.
  */
 import type MiniSearch from 'minisearch'
 import type { Store } from '../store'
 import type { Category, Parented } from '../tree'
-import { live } from '../tree'
+import { bySort, live } from '../tree'
 
-export type FoundType = 'goals' | 'plans' | 'milestones' | 'tasks' | 'habits'
+export type FoundType = 'goals' | 'plans' | 'milestones' | 'tasks' | 'habits' | 'routines'
 
 /** A piece of text, and whether it is one of the words that matched. */
 export interface Marked {
@@ -35,7 +35,7 @@ export type Find = (text: string) => Found[]
 interface Item {
   key: string
   title: string
-  /** Everything else that is searched: why, notes, checklist items. */
+  /** Everything else that is searched: why, notes, checklist items, steps. */
   texts: string[]
 }
 
@@ -134,15 +134,18 @@ interface About extends Item {
 
 /** Everything that can be found, with what a result shows besides the matched words. */
 async function everything({ db }: Store): Promise<About[]> {
-  const [goals, plans, milestones, tasks, checklist, habits, categories] = await Promise.all([
-    db.goals.toArray(),
-    db.plans.toArray(),
-    db.milestones.toArray(),
-    db.tasks.toArray(),
-    db.checklist_items.toArray(),
-    db.habits.toArray(),
-    db.categories.toArray(),
-  ])
+  const [goals, plans, milestones, tasks, checklist, habits, routines, routineSteps, categories] =
+    await Promise.all([
+      db.goals.toArray(),
+      db.plans.toArray(),
+      db.milestones.toArray(),
+      db.tasks.toArray(),
+      db.checklist_items.toArray(),
+      db.habits.toArray(),
+      db.routines.toArray(),
+      db.routine_steps.toArray(),
+      db.categories.toArray(),
+    ])
 
   const byId = new Map<string, Parented>(
     [...plans, ...milestones, ...tasks].map((row) => [row.id, row]),
@@ -152,6 +155,11 @@ async function everything({ db }: Store): Promise<About[]> {
   const checked = new Map<string, string[]>()
   for (const { taskId, title } of live(checklist)) {
     checked.set(taskId, [...(checked.get(taskId) ?? []), title])
+  }
+
+  const steps = new Map<string, string[]>()
+  for (const { routineId, title } of live(routineSteps).sort(bySort)) {
+    if (title) steps.set(routineId, [...(steps.get(routineId) ?? []), title])
   }
 
   // As `goalIdOf` does, without asking the database once per item.
@@ -190,6 +198,10 @@ async function everything({ db }: Store): Promise<About[]> {
       about('tasks', task, task.title, [task.notes, ...(checked.get(task.id) ?? [])]),
     ),
     ...live(habits).map((habit) => about('habits', habit, habit.name, [])),
+    // The habits in it are found themselves.
+    ...live(routines).map((routine) =>
+      about('routines', routine, routine.name, steps.get(routine.id) ?? []),
+    ),
   ]
 }
 
