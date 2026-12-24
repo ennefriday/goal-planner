@@ -57,13 +57,16 @@ it('shows each open deadline once, at its latest moment', async () => {
   })
   const on = async (day: string) => {
     at(`${day}T09:00:00`)
-    return short(await data.news.list()).filter(([kind]) => kind === 'deadline')
+    // Two of one morning come in the order of their ids, which are new each time.
+    return short(await data.news.list())
+      .filter(([kind]) => kind === 'deadline')
+      .sort((a, b) => String(a[1]).localeCompare(String(b[1])))
   }
   expect(await on('2026-12-12')).toEqual([])
   expect(await on('2026-12-18')).toEqual([['deadline', 'Course', '2026-12-13']])
   expect(await on('2026-12-21')).toEqual([
-    ['deadline', 'Paper', '2026-12-21'],
     ['deadline', 'Course', '2026-12-21'],
+    ['deadline', 'Paper', '2026-12-21'],
   ])
   await data.goals.setStatus(goal, 'on_hold')
   // A resting goal's deadlines are quiet, its milestones' too, as on Progress.
