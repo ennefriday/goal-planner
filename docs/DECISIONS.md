@@ -112,6 +112,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 104 | The badge card waits for a second without a touch, and until sheets, messages and routines are out of the way. | It must never steal a tap | Our call |
 | 105 | Lists glide with our own small code, not a library. More than three new or gone items at once don't fly in. | Light on a cheap phone, and calm | Our call |
 | 106 | Streaks have a small flame that flickers once when they grow. | The plan's streak flame | Approved with the Phase 5 plan |
+| 107 | Typed words of the welcome stay on the device. The account only remembers the step, the areas and that it is over. | Half-typed things are nobody else's business | Our call |
+| 108 | Anyone with any item, even in the trash, is quietly marked as past the welcome and gets no hints. | It is for new people only | Approved with the Phase 5 plan |
+| 109 | "Start anyway" without a connection is only for an account made on this device just now. | Others may have things still on their way | Our call |
+| 110 | After "Later today" the last screen stays pale. | Solid colour is earned | Our call |
+| 111 | Morning, afternoon and evening in the welcome mean 7:00, 13:00 and 20:00. | Common times, easy to change later | Our call |
 
 ## To recheck before release
 
