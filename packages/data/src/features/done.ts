@@ -17,7 +17,7 @@ export async function doneIn(store: Store, { start, end }: Period): Promise<Done
   const { db } = store
   const [habits, logs, tasks, routines, steps, runs, place] = await Promise.all([
     db.habits.toArray(),
-    store.logs.all(await store.today()),
+    store.logs.between(await store.today(), { start, end }),
     db.tasks.where('completedDay').between(start, end, true, true).toArray(),
     db.routines.toArray(),
     db.routine_steps.toArray(),
@@ -31,7 +31,7 @@ export async function doneIn(store: Store, { start, end }: Period): Promise<Done
 
   const found = [
     ...live(logs)
-      .filter(({ day, done }) => done && day >= start && day <= end)
+      .filter(({ done }) => done)
       .map(({ day, habitId }) => ({ kind: 'habit' as const, day, item: habitById.get(habitId) })),
     ...live(runs)
       .filter(({ completedAt, stepStates }) => {
@@ -44,10 +44,14 @@ export async function doneIn(store: Store, { start, end }: Period): Promise<Done
       .filter(({ status }) => status === 'done')
       .map((item) => ({ kind: 'task' as const, day: item.completedDay ?? '', item })),
   ]
-  const all = await Promise.all(
-    found.map(async ({ kind, day, item }) =>
-      item ? [{ kind, day, id: item.id, ...(await place(item)) }] : [],
-    ),
+  // A habit was done on many days, and its place is the same on all of them.
+  const items = new Set(found.flatMap(({ item }) => (item ? [item] : [])))
+  const places = new Map(
+    await Promise.all([...items].map(async (item) => [item, await place(item)] as const)),
   )
-  return all.flat().sort((a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind))
+  const all = found.flatMap(({ kind, day, item }) => {
+    const at = item && places.get(item)
+    return at ? [{ kind, day, id: item.id, ...at }] : []
+  })
+  return all.sort((a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind))
 }

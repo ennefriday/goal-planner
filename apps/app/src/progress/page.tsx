@@ -9,6 +9,7 @@ import {
   stepSpan,
 } from '@goalwren/domain'
 import {
+  EmptyState,
   ErrorState,
   IconButton,
   Loading,
@@ -17,8 +18,14 @@ import {
 } from '@goalwren/ui/components'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { BadgesBlock } from '../badges/section'
 import { Screen } from '../shell/screen'
+import { AreasBlock } from './areas'
+import type { BlockProps } from './blocks'
+import { DoneBlock } from './done'
+import { HabitsBlock } from './habits'
+import { YearBlock } from './year'
 
 const UNITS: { value: SpanUnit; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -26,10 +33,25 @@ const UNITS: { value: SpanUnit; label: string }[] = [
   { value: 'year', label: 'Year' },
 ]
 
+/** In milliseconds. By then the first numbers are on the screen, also on a slow phone. */
+const FIRST_THINGS = 1000
+
+/** Years of history take a second to read, so that is done before someone asks for another year. */
+function ReadAhead() {
+  const [isTime, setIsTime] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setIsTime(true), FIRST_THINGS)
+    return () => clearTimeout(timer)
+  }, [])
+  useLive(async (data) => isTime && data.progress.readAhead(), [isTime])
+  return null
+}
+
 /** What was done, counted as docs/ANALYTICS.md says. One switch sets the time for all of it. */
 export function ProgressPage() {
   const today = useToday()
   const { value: profile, error } = useLive((data) => data.profile.get(), [])
+  const { value: ready } = useLive((data) => data.progress.ready(), [])
   const { unit = 'week', on } = useSearch({ from: '/progress' })
   const navigate = useNavigate({ from: '/progress' })
   if (error) {
@@ -41,7 +63,7 @@ export function ProgressPage() {
       </Screen>
     )
   }
-  if (!today || !profile) {
+  if (!today || !profile || ready === undefined) {
     return (
       <Screen title="Progress" waiting>
         <Loading>
@@ -56,13 +78,14 @@ export function ProgressPage() {
   /** The switch and the arrows change this screen and don't add to the way back. */
   const show = (next: { unit: SpanUnit; on: Day }) =>
     void navigate({
-      search: { unit: next.unit, ...(next.on < today && { on: next.on }) },
+      search: (now) => ({ ...now, unit: next.unit, on: next.on < today ? next.on : undefined }),
       replace: true,
     })
   const step = (by: 1 | -1) => {
     const next: Span = stepSpan(span, by, weekStart)
     show({ unit, on: next.start <= today && today <= next.end ? today : next.start })
   }
+  const block: BlockProps = { span, today, weekStart }
   return (
     <Screen title="Progress">
       <div className="flex max-w-md flex-col gap-3 pb-8">
@@ -74,20 +97,37 @@ export function ProgressPage() {
           // A week near the end of a month is in the month it ends in, up to today.
           onChange={(next) => show({ unit: next, on: soFar(span, today)?.end ?? today })}
         />
-        <div className="-mx-2.5 flex items-center justify-between gap-2">
-          <IconButton icon={ChevronLeft} label="Earlier" onClick={() => step(-1)} />
-          <p role="status" className="text-center font-bold">
-            {spanName(span, today)}
-          </p>
-          <IconButton
-            icon={ChevronRight}
-            label="Later"
-            disabled={span.start >= now.start}
-            onClick={() => step(1)}
-          />
+        <div className="@container -mx-2.5">
+          {/* With large text on a small phone the name takes a line of its own. */}
+          <div className="flex @max-[12rem]:flex-wrap items-center justify-between gap-x-2">
+            <IconButton icon={ChevronLeft} label="Earlier" onClick={() => step(-1)} />
+            <p
+              role="status"
+              className="@max-[12rem]:-order-1 @max-[12rem]:basis-full text-center font-bold"
+            >
+              {spanName(span, today)}
+            </p>
+            <IconButton
+              icon={ChevronRight}
+              label="Later"
+              disabled={span.start >= now.start}
+              onClick={() => step(1)}
+            />
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-12">
+        {ready ? (
+          <>
+            <DoneBlock {...block} />
+            <YearBlock {...block} />
+            <HabitsBlock {...block} />
+            <AreasBlock {...block} />
+            <ReadAhead />
+          </>
+        ) : (
+          <EmptyState>Your history is still on its way to this device.</EmptyState>
+        )}
         <BadgesBlock />
       </div>
     </Screen>

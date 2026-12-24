@@ -21,6 +21,9 @@ const DAY_MS = 86_400_000
 const toDay = (ms: number): Day => new Date(ms).toISOString().slice(0, 10)
 
 export function addDays(day: Day, amount: number): Day {
+  // Walking through years of days asks for the next one again and again. Mostly it is in the same month.
+  const date = Number(day.slice(8))
+  if (amount === 1 && date < 28) return day.slice(0, 8) + String(date + 1).padStart(2, '0')
   return toDay(Date.parse(day) + amount * DAY_MS)
 }
 

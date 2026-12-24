@@ -15,6 +15,7 @@ import { links } from './features/links'
 import { milestones } from './features/milestones'
 import { plans } from './features/plans'
 import { notificationSettings, profile } from './features/profile'
+import { progress } from './features/progress'
 import { reminderFacts } from './features/reminders'
 import { routines } from './features/routines'
 import { search } from './features/search'
@@ -98,6 +99,7 @@ export function dataOf(store: Store) {
     trash: trash(store),
     activity: activity(store),
     badges: badges(store),
+    progress: progress(store),
     welcome: welcome(store),
     /** Is there enough on this device to show Today? False while a new device downloads for the first time. */
     todayReady: async (): Promise<boolean> =>

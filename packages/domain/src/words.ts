@@ -1,7 +1,7 @@
 /** Days, times, schedules and streaks as people read them. Without a `locale`, the device's is used. */
-import type { Day, Weekday, WeekStart } from './day'
+import type { Day, Period, Weekday, WeekStart } from './day'
 import type { Schedule } from './schedule'
-import type { Span } from './span'
+import type { Span, SpanUnit } from './span'
 import type { Streak } from './streak'
 
 // Making a formatter is slow, and lists need the same few again and again.
@@ -23,8 +23,12 @@ export const dayWords = (day: Day, options: Intl.DateTimeFormatOptions, locale?:
 export const timeWords = (time: string, locale?: string): string =>
   format(`2026-01-01T${time}Z`, { hour: 'numeric', minute: '2-digit' }, locale)
 
-export const numberWords = (value: number, locale?: string): string =>
-  value.toLocaleString(locale, { maximumFractionDigits: 3 })
+const numbers = new Map<string | undefined, Intl.NumberFormat>()
+export function numberWords(value: number, locale?: string): string {
+  const known = numbers.get(locale) ?? new Intl.NumberFormat(locale, { maximumFractionDigits: 3 })
+  numbers.set(locale, known)
+  return known.format(value)
+}
 
 export function weekdayName(
   weekday: Weekday,
@@ -107,10 +111,55 @@ export function parseNumber(text: string): number {
 export function spanName({ unit, start, end }: Span, today: Day, locale?: string): string {
   if (unit === 'year') return start.slice(0, 4)
   if (unit === 'week' && start <= today && today <= end) return 'This week'
-  const isOtherYear =
-    start.slice(0, 4) !== today.slice(0, 4) || end.slice(0, 4) !== today.slice(0, 4)
-  const year = isOtherYear ? ({ year: 'numeric' } as const) : {}
-  if (unit === 'month') return dayWords(start, { month: 'long', ...year }, locale)
-  const range = { day: 'numeric', month: 'short', timeZone: 'UTC', ...year } as const
+  if (unit === 'month')
+    return dayWords(start, { month: 'long', ...yearOf(start, end, today) }, locale)
+  return rangeWords({ start, end }, today, locale)
+}
+
+/** The year is only said when it isn't today's. */
+const yearOf = (start: Day, end: Day, today: Day) =>
+  [start, end].some((day) => day.slice(0, 4) !== today.slice(0, 4))
+    ? ({ year: 'numeric' } as const)
+    : {}
+
+/** "14–20 Dec" */
+function rangeWords({ start, end }: Period, today: Day, locale?: string): string {
+  const range = {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+    ...yearOf(start, end, today),
+  } as const
   return new Intl.DateTimeFormat(locale, range).formatRange(new Date(start), new Date(end))
+}
+
+/**
+ * One part of a chart that shows a week as days, a month as weeks or a year as months: the short name that fits under
+ * it, and the full one.
+ */
+export function partWords(
+  part: Period,
+  unit: SpanUnit,
+  today: Day,
+  locale?: string,
+): { short: string; full: string } {
+  const { start, end } = part
+  const year = yearOf(start, end, today)
+  if (unit === 'week') {
+    const full = { weekday: 'short', day: 'numeric', month: 'short', ...year } as const
+    return {
+      short: dayWords(start, { weekday: 'narrow' }, locale),
+      full: start === today ? 'Today' : dayWords(start, full, locale),
+    }
+  }
+  if (unit === 'month') {
+    return {
+      short: dayWords(start, { day: 'numeric' }, locale),
+      full: rangeWords(part, today, locale),
+    }
+  }
+  return {
+    short: dayWords(start, { month: 'narrow' }, locale),
+    full: dayWords(start, { month: 'long', ...year }, locale),
+  }
 }
