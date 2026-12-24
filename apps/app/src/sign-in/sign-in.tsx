@@ -11,7 +11,13 @@ type SignInProps = {
   /** What went wrong on the way back from Google. */
   problem?: AuthProblem | null
   /** Signing in again while this account's things are on the device. Only this account can. */
-  again?: { account: Account; onBack: () => void; onDone: () => void }
+  again?: {
+    account: Account
+    /** To take the lock off the journal. */
+    forgotPin?: boolean
+    onBack: () => void
+    onDone: () => void
+  }
 }
 
 /** Every screen for signing in. One address, so nothing about it stays in the browser's history. */
@@ -46,6 +52,7 @@ export function SignIn({ problem = null, again }: SignInProps) {
         <EmailForm
           creating={step.creating}
           account={again?.account}
+          forgotPin={again?.forgotPin}
           email={email}
           onEmail={setEmail}
           onCreating={(creating) => go({ at: 'email', creating })}

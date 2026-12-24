@@ -17,6 +17,8 @@ type ScreenProps = {
   narrow?: boolean
   /** Pale blocks for now. They only show when the content takes long enough to notice. */
   waiting?: boolean
+  /** A page to write on. The title is only for screen readers and the window. */
+  writing?: boolean
   children: ReactNode
 }
 
@@ -29,6 +31,7 @@ export function Screen({
   beside,
   narrow,
   waiting,
+  writing,
   children,
 }: ScreenProps) {
   // Missing on the screen that says something broke. A list beside an open item leaves both to that item.
@@ -37,11 +40,20 @@ export function Screen({
   return (
     <div
       data-waiting={waiting || undefined}
-      className="screen mx-auto w-full max-w-[1120px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8 desk:px-10 desk:pt-10"
+      className={cx(
+        'screen mx-auto w-full px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8 desk:px-10 desk:pt-10',
+        writing ? 'max-w-[49rem]' : 'max-w-[1120px]',
+      )}
     >
       {!beside && <title>{`${title} · Goalwren`}</title>}
       {bar}
-      <header className={cx('relative', line ? 'pb-5' : 'pb-7', narrow && 'max-w-xl')}>
+      <header
+        className={cx(
+          'relative',
+          writing ? 'sr-only' : line ? 'pb-5' : 'pb-7',
+          narrow && 'max-w-xl',
+        )}
+      >
         <div className="flex min-h-11 desk:min-h-13 items-center justify-between gap-4">
           <h1 className="min-w-0 text-balance break-words font-extrabold text-display leading-[1.1]">
             {title}

@@ -80,6 +80,19 @@ Only the web version uses a service worker.
   app's security policy names the same address, and a test compares the two.
 - What the owner sets up in Supabase and Google is in `docs/setup/sign-in.md`.
 
+## Journal lock
+
+- `packages/platform/src/journal-lock.ts` holds all of it: the PIN, wrong tries, waiting and locking when away. It is
+  set for each account on each device, and never synced.
+- Only a salted, slow hash of the PIN is kept (PBKDF2), in the same place as the login session.
+- After five wrong tries it waits: 30 seconds, then 1, 2, 5, 10 and 15 minutes. The wait only counts down while the
+  app is open, by a clock that can't be set, so a restart or another date doesn't make it shorter.
+- Forgotten: signing in again with the password, or with a code from the email, takes the lock off.
+- On Android, a fingerprint can stand in for the PIN, and the journal stays out of recent apps and screenshots.
+- It hides the journal from someone who picks up an unlocked device. The entries themselves are not encrypted, so it
+  doesn't stop someone who can read the device's storage, and developer tools in a browser can.
+- Everything that shows journal or check-in text outside the Journal tab asks `useJournalLock()` first.
+
 ## Reminders
 
 - **Android** schedules reminders on the phone for a rolling 7 days, and refills when the app opens or syncs.

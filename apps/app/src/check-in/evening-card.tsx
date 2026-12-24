@@ -18,9 +18,6 @@ type EveningCardProps = Pick<DayPlan, 'day' | 'checkIn'> & {
   onPutAway: () => void
 }
 
-/** The journal's editor. Plain text, so this compiles without that route. */
-const NEW_ENTRY: string = '/journal/new'
-
 /** Five faces. One tap is a whole check-in, and what comes after it is optional. */
 export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: EveningCardProps) {
   const data = useData()
@@ -119,8 +116,8 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
           {!sealed && <EveningLines day={day} checkIn={checkIn} />}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Link
-              to={NEW_ENTRY}
-              search={{ mood } as never}
+              to="/journal/new"
+              search={{ mood }}
               className="pressable -ml-2 inline-flex min-h-13 items-center rounded-sm px-2 font-semibold underline underline-offset-4"
             >
               Write more

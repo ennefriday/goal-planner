@@ -100,6 +100,9 @@ create the same row, not two, and the latest edit wins. The database refuses a s
 | `journal_entry_tags` | entry and tag |
 | `profiles` | the user's id itself |
 
+A tag taken off an entry keeps its `journal_entry_tags` row, marked as deleted, for as long as the entry and the tag
+both exist. A purged row can't come back under the same id, so the tag could never be put on that entry again.
+
 ## Complete schedules
 
 In `habit_schedules` and `routines`, each type has its own details, and only those. An incomplete schedule is
@@ -121,6 +124,9 @@ complete. `ended_on` and the status `ended` of a habit work the same way.
 `title`, `body` and `plain_text` are one text. `text_change_id` is the change that wrote it. A device sends it
 back with its next edit, so the server can tell whether another device changed the text in between, and
 keep both versions if so (see `SYNC.md`).
+
+The other version is an entry whose `conflict_of` names the first one. "Keep both" clears `conflict_of`, and from then
+on the two have nothing to do with each other.
 
 ## History that stays true
 

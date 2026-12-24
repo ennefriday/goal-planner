@@ -305,7 +305,7 @@ select is(tests.push_code(tests.change('tasks', 'x', jsonb_build_object('title',
   'unknown_field ' || c, 'Unknown column: ' || c)
   from unnest('{user_id,id,rev,field_times,purged_at,created_at,updated_at,"title = title; --","title\" = null"}'::text[]) c;
 select is(tests.push_code(tests.change('journal_entries', 'x', jsonb_build_object('day', '2026-12-23', c, null))),
-  'unknown_field ' || c, 'Set only by the server: ' || c) from unnest('{conflict_of,text_change_id}'::text[]) c;
+  'unknown_field ' || c, 'Set only by the server: ' || c) from unnest('{text_change_id}'::text[]) c;
 select is(tests.push_code(tests.change('activity', 'x', '{"deleted_at": null}')), 'unknown_field deleted_at', 'Activity can''t be deleted');
 select is(tests.push_code(tests.change('tasks', 'x', '{"title": "x"}' || f)), 'bad_value ' || (select jsonb_object_keys(f)), 'Bad value: ' || f::text)
   from unnest(array['{"due_date": "today"}', '{"due_date": "infinity"}', '{"priority": 9}', '{"priority": "1"}',

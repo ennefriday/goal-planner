@@ -30,7 +30,7 @@ const MOST = 20
  * The words stay with this step of the browser's history, so Back from a result finds them again. They
  * are not kept anywhere else.
  */
-function useWords() {
+export function useWords() {
   const [words, setWords] = useState<string>(() => history.state?.searchText ?? '')
   const keep = (next: string) => {
     setWords(next)
@@ -120,7 +120,7 @@ export function SearchScreen() {
   )
 }
 
-const countWords = (count: number) =>
+export const countWords = (count: number) =>
   count === 0
     ? 'Nothing found. Try fewer or shorter words.'
     : count === 1
