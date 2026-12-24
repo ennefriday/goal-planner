@@ -14,6 +14,7 @@ import { links } from './features/links'
 import { milestones } from './features/milestones'
 import { plans } from './features/plans'
 import { notificationSettings, profile } from './features/profile'
+import { progressWork } from './features/progress-work'
 import { reminderFacts } from './features/reminders'
 import { routines } from './features/routines'
 import { search } from './features/search'
@@ -93,6 +94,8 @@ export function dataOf(store: Store) {
     profile: profile(store),
     notificationSettings: notificationSettings(store),
     search: search(store),
+    /** Goals, tasks and moods over a week, month or year. */
+    progressWork: progressWork(store),
     trash: trash(store),
     activity: activity(store),
     badges: badges(store),
