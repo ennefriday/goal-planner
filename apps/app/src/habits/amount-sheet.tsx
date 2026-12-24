@@ -1,6 +1,6 @@
 import type { Habit } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
-import { numberWords, parseNumber } from '@goalwren/domain'
+import { addAmount, numberWords, parseNumber } from '@goalwren/domain'
 import { Button, buttonClass, NumberField, Sheet } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { type FormEvent, useId, useRef, useState } from 'react'
@@ -71,6 +71,8 @@ export function AmountSheet({ open, onClose, item, link }: AmountSheetProps) {
           label={`Done so far${habit.unit ? `, in ${habit.unit}` : ''}`}
           help={targetAmount === null ? undefined : `The goal is ${numberWords(targetAmount)}.`}
           value={value}
+          step={habit.step ?? 1}
+          add={addAmount}
           onFocus={(event) => event.target.select()}
           onChange={(next) => {
             setValue(next)

@@ -3,13 +3,17 @@ import type { ComponentProps } from 'react'
 import { cx } from './cx'
 import { BOX, type FieldText, Frame, useField } from './field'
 
-type NumberFieldProps = Omit<ComponentProps<'input'>, 'className' | 'value' | 'onChange'> &
+type NumberFieldProps = Omit<ComponentProps<'input'>, 'className' | 'value' | 'onChange' | 'step'> &
   FieldText & {
     /** As typed, so "2," can become "2,5". */
     value: string
     onChange: (value: string) => void
     min?: number
     max?: number
+    /** What one press of a side button adds or takes away. */
+    step?: number
+    /** How to add, for fractions that plain addition would get wrong. */
+    add?: (value: number, by: number) => number
   }
 
 const STEP =
@@ -25,12 +29,14 @@ export function NumberField({
   onChange,
   min = 0,
   max = Number.MAX_SAFE_INTEGER,
+  step: size = 1,
+  add = (number, by) => number + by,
   ...rest
 }: NumberFieldProps) {
   const { noteId, control } = useField(id, { label, help, error })
   const now = Number(value.replace(',', '.')) || 0
   const step = (by: number, name: string, Icon: typeof Plus) => {
-    const next = Math.min(max, Math.max(min, now + by))
+    const next = Math.min(max, Math.max(min, add(now, by)))
     const stuck = value !== '' && next === now
     return (
       <button
@@ -48,7 +54,7 @@ export function NumberField({
   return (
     <Frame id={control.id} noteId={noteId} label={label} help={help} error={error}>
       <div className="flex gap-2">
-        {step(-1, 'One less', Minus)}
+        {step(-size, size === 1 ? 'One less' : `${size} less`, Minus)}
         <input
           autoComplete="off"
           inputMode="decimal"
@@ -58,7 +64,7 @@ export function NumberField({
           onChange={(event) => onChange(event.target.value)}
           className={cx(BOX, 'min-h-13 min-w-0 text-center font-bold')}
         />
-        {step(1, 'One more', Plus)}
+        {step(size, size === 1 ? 'One more' : `${size} more`, Plus)}
       </div>
     </Frame>
   )

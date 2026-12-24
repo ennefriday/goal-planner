@@ -19,6 +19,8 @@ export type SeedHabit = {
   times?: string[]
   target?: number
   unit?: string
+  /** What one tap adds. */
+  step?: number
   /** How many days ago it began. */
   age?: number
   /** Days ago on which it was done. */
@@ -28,10 +30,11 @@ export type SeedHabit = {
 type Account = { server: FakeSupabase; user: { id: string } }
 
 function saveHabit({ server, user }: Account, habit: SeedHabit, sort: number, area?: string) {
-  const { id, name, schedule = { type: 'daily' }, times = [], target, unit, done = [] } = habit
+  const { id, name, schedule = { type: 'daily' }, times = [], target, unit, step } = habit
+  const { done = [] } = habit
   const startsOn = daysAgo(habit.age ?? Math.max(0, ...done))
   const kind = target === undefined ? 'tick' : 'amount'
-  server.save(user, 'habits', { name, kind, unit, category_id: area, sort }, id)
+  server.save(user, 'habits', { name, kind, unit, step, category_id: area, sort }, id)
   server.save(
     user,
     'habit_schedules',
