@@ -7,6 +7,8 @@ export type PhoneOptions = {
   exact?: boolean
   /** Channels that the user switched off in the phone's settings. */
   silenced?: string[]
+  /** Google Play services are there, and give the phone this address. */
+  pushToken?: string
   /** The tap that opened the app. The phone hands it to the first listener. */
   openedBy?: { actionId: 'done' | 'snooze' | 'tap'; notification: object }
 }
@@ -24,6 +26,8 @@ type Phone = {
   /** Every vibration, by its strength. */
   felt: string[]
   tap: (tap: object) => void
+  /** Whose pushes the native service hears, and from when on it shows what the server planned. */
+  hears: () => { user: string; after?: number } | null
 }
 declare global {
   interface Window {
@@ -37,7 +41,7 @@ declare global {
  */
 export async function onAndroid(page: Page, options: PhoneOptions = {}) {
   await page.addInitScript((given: PhoneOptions) => {
-    const { display = 'granted', exact = true, silenced = [], openedBy } = given
+    const { display = 'granted', exact = true, silenced = [], openedBy, pushToken } = given
     const load = <T>(key: string, fallback: T): T =>
       JSON.parse(localStorage.getItem(`phone.${key}`) ?? 'null') ?? fallback
     const keep = (key: string, value: unknown) =>
@@ -103,6 +107,17 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
       set: ({ key, value }) => localStorage.setItem(key, value),
       remove: ({ key }) => localStorage.removeItem(key),
     }
+    const push: Record<string, (given: object) => unknown> = {
+      register: () => {
+        if (!pushToken) throw new Error('SERVICE_NOT_AVAILABLE')
+        keep('address', pushToken)
+        for (const callback of tokenListeners) callback({ token: pushToken })
+      },
+      unregister: () => keep('address', null),
+      follow: (given) => keep('hears', given),
+      forget: () => keep('hears', null),
+    }
+    const tokenListeners: ((data: object) => void)[] = []
     const calls: string[] = []
     const felt: string[] = []
     window.phone = {
@@ -112,6 +127,7 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
       tap: (tap) => {
         for (const listener of listeners) listener(tap)
       },
+      hears: () => load('hears', null),
     }
     const header = (name: string, methods: string[]) => ({
       name,
@@ -126,12 +142,14 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
         PluginHeaders: [
           header('LocalNotifications', Object.keys(plugin)),
           header('SecureStoragePlugin', Object.keys(secure)),
+          header('Push', Object.keys(push)),
           header('SystemBars', ['setStyle']),
           header('Haptics', ['impact']),
         ],
         nativePromise: async (name: string, method: string, given: unknown) => {
           if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
           if (name === 'Haptics') felt.push((given as { style: string }).style)
+          if (name === 'Push') return push[method]?.(given as object) ?? {}
           if (name !== 'LocalNotifications') return {}
           calls.push(method)
           // Everything crosses the bridge as text.
@@ -145,6 +163,7 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
           _given: unknown,
           callback: (data: object) => void,
         ) => {
+          if (name === 'Push') tokenListeners.push(callback)
           if (name === 'LocalNotifications') {
             listeners.push(callback)
             const waiting = held

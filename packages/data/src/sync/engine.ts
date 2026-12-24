@@ -5,6 +5,7 @@ import { type Incoming, saveIncoming } from '../incoming'
 import { confirm, discardRefused, type Failure, reject, retryFailed, takeBatch } from '../outbox'
 import type { Store } from '../store'
 import { nameOf, type TableName } from '../tables'
+import type { Change } from '../wire'
 import { type Transport, TransportError } from './transport'
 
 const SECOND = 1000
@@ -87,6 +88,8 @@ export interface Sync {
   status(): SyncStatus
   /** Calls back whenever `status` changes. Returns a function that stops. */
   subscribe(callback: () => void): () => void
+  /** Hands over what the server has just taken from this device, after each sync. Returns a function that stops. */
+  onSent(callback: (changes: readonly Change[]) => void): () => void
   /** Syncs now, also if the device thinks it is offline. Resolves when done, whether or not it worked. */
   now(): Promise<void>
   /** Sends the refused changes again. */
@@ -136,6 +139,15 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     download: null,
   }
   const listeners = new Set<() => void>()
+  let sent: Change[] = []
+  const sentListeners = new Set<(changes: readonly Change[]) => void>()
+  /** Nobody waits for what they do with it. */
+  const handOver = () => {
+    const changes = sent
+    sent = []
+    if (stopped || changes.length === 0) return
+    for (const listener of sentListeners) listener(changes)
+  }
   const show = (changes: Partial<SyncStatus>) => {
     if (stopped) return
     status = { ...status, ...changes }
@@ -190,6 +202,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
           : await reject(db, answer.failed, batch.fresh)
         // Without this, an answer that names none of our changes would be asked for again and again.
         if (settled === 0) throw new Error('The answer does not match what was sent')
+        if (answer.ok) sent.push(...batch.changes)
       } catch (error) {
         if (!(error instanceof TransportError) || error.problem !== 'refused') throw error
         // Something in the batch can't even be read. Halve it until that one change is alone.
@@ -267,15 +280,15 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   const readProgress = async () => {
     const entries = await db.outbox.orderBy('seq').toArray()
     const problems: SyncProblem[] = []
-    for (const { table, rowId, isNew, failed } of entries) {
+    for (const { table, rowId, isNew, failed } of entries.filter(isUsers)) {
       if (failed)
         problems.push({ table, rowId, isNew, name: await findName(db, table, rowId), ...failed })
     }
     return { entries, problems, state: await state() }
   }
   const showProgress = ({ entries, problems, state }: Awaited<ReturnType<typeof readProgress>>) => {
-    const waiting = entries.length - problems.length
-    const unplanned = sendable(entries).filter((id) => !planned.has(id))
+    const waiting = entries.filter(isUsers).length - problems.length
+    const unplanned = sendable(entries.filter(isUsers)).filter((id) => !planned.has(id))
     for (const id of unplanned) planned.add(id)
     const { lastSyncAt, complete, todayReady, rev } = state
     show({ waiting, problems, lastSyncAt, download: downloadOf({ complete, todayReady, rev }) })
@@ -292,7 +305,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       failures = 0
       const progress = await readProgress()
       showProgress(progress)
-      const missed = sendable(progress.entries).some((id) => !looked.has(id))
+      const missed = sendable(progress.entries.filter(isUsers)).some((id) => !looked.has(id))
       again ||= missed || heard > progress.state.rev
       // A sync that works proves there is a connection, whatever the device says, unless it went meanwhile.
       const lost = wasOnline && !signals.isOnline()
@@ -324,6 +337,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       })
     })().finally(() => {
       running = null
+      handOver()
     })
     return running
   }
@@ -354,7 +368,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
   const stopSignals = signals.onChange(() => {
     if (!signals.isOnline()) return show({ phase: 'offline' })
     failures = 0
-    if (!running) schedule(0)
+    if (running) again = true
+    else schedule(0)
   })
   const stopListening = transport.onRemoteChange(async (rev) => {
     if (stopped) return
@@ -372,6 +387,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     stopSignals()
     stopListening()
     listeners.clear()
+    sentListeners.clear()
   }
 
   return {
@@ -379,6 +395,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     subscribe: (callback) => {
       listeners.add(callback)
       return () => listeners.delete(callback)
+    },
+    onSent: (callback) => {
+      sentListeners.add(callback)
+      return () => sentListeners.delete(callback)
     },
     now: async () => {
       await running
@@ -408,7 +428,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 /** Counts and clears in one step, so a change made in between is never lost unseen. */
 function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
   return db.transaction('rw', db.tables, async () => {
-    const unsent = await db.outbox.count()
+    const unsent = await db.outbox.filter(isUsers).count()
     if (unsent === 0 || discard) await Promise.all(db.tables.map((table) => table.clear()))
     return unsent
   })
@@ -431,6 +451,12 @@ async function findName(db: Database, table: TableName, id: string): Promise<str
   const owner = OWNERS.find(([column]) => row[column])
   return owner ? nameOf((await db.table(owner[1]).get(row[owner[0]])) ?? {}) : null
 }
+
+/**
+ * That a device is in use is not the user's work. It goes along with the next sync and asks for none itself, and nobody
+ * has to hear that it still waits.
+ */
+const isUsers = ({ table }: Pick<Entry, 'table'>) => table !== 'devices'
 
 const sendable = (entries: Entry[]) =>
   entries.filter((entry) => !entry.failed).map((entry) => entry.change.id)

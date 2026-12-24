@@ -167,7 +167,8 @@ owner. Deleting the account empties them.
 | `push_use` | How often an account saved in the last hour, to stop floods |
 | `push_secret` | The hash of the Worker's secret. One row |
 
-The synced table `devices` has a `push_token` too. Push doesn't use it.
+The synced table `devices` only says that a device is in use, and which kind it is. Each device writes to it once a day.
+Its `push_token` stays empty: the address is nobody else's business.
 
 ## Database functions
 

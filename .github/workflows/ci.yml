@@ -93,6 +93,9 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: android-test-key-v1
+      # What the phone does with a push. The tests need no phone.
+      - run: ./gradlew :app:testDebugUnitTest --console=plain
+        working-directory: apps/app/android
       - run: ./gradlew assembleDebug --console=plain
         working-directory: apps/app/android
       - uses: actions/upload-artifact@v7

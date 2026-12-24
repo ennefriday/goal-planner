@@ -1,10 +1,13 @@
+import { pushServer } from '@goalwren/data'
 import { useData, useLive, useToday } from '@goalwren/data/react'
+import { connect } from '@goalwren/platform/auth'
 import { remindersSupported } from '@goalwren/platform/reminders'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
+import { startPush } from '../push/saving'
 import { useLookedAt } from '../review/looked-at'
 import { answer } from './answer'
-import { replan, replanNow, startPlanning, stopPlanning } from './replan'
+import { putAway, replan, replanNow, startPlanning, stopPlanning } from './replan'
 import { handleTaps, useTaps } from './taps'
 
 /** Keeps this phone's reminders right while the app is open. Shows nothing. Needs the user's data above it. */
@@ -13,10 +16,21 @@ export function Reminders() {
 }
 
 function Follow() {
+  const { userId } = useData()
   useEffect(() => {
     startPlanning()
-    return stopPlanning
-  }, [])
+    const onChange = () => {
+      replan()
+      // The phone's address may come only after the app was put away again.
+      if (document.visibilityState === 'hidden') putAway()
+      else replanNow()
+    }
+    const stopPush = startPush({ user: userId, server: pushServer(connect), onChange })
+    return () => {
+      stopPush()
+      stopPlanning()
+    }
+  }, [userId])
   useFacts()
   useAnswers()
   return null
@@ -52,7 +66,7 @@ function useVisit() {
     }
     const onVisibility = () => {
       if (document.visibilityState === 'visible') look(true)
-      else replanNow()
+      else putAway()
     }
     const timer = setInterval(() => look(false), 30_000)
     document.addEventListener('visibilitychange', onVisibility)

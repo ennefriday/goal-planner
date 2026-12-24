@@ -1,5 +1,4 @@
-import { TZDate } from '@date-fns/tz'
-import { addDays, dayOf, momentOf } from '../day'
+import { addDays, dayOf, momentOf, shownAt } from '../day'
 import { inQuietHours, type QuietHours } from '../notify'
 
 /** Minutes after midnight as "03:00". */
@@ -9,10 +8,7 @@ export function clockOf(minutes: number): string {
 }
 
 /** What the clock shows at a moment, such as "06:00". */
-export function timeAt(at: Date, timeZone: string): string {
-  const local = new TZDate(at, timeZone)
-  return clockOf(local.getHours() * 60 + local.getMinutes())
-}
+export const timeAt = (at: Date, timeZone: string): string => shownAt(at, timeZone).slice(11, 16)
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 

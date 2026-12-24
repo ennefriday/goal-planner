@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { recordAction, sendTest, useTestLog } from './test-log'
+import { recordAction, sendServerTest, sendTest, useTestLog } from './test-log'
 
 const scheduleReminder = vi.hoisted(() => vi.fn())
+const sendThroughServer = vi.hoisted(() => vi.fn())
+vi.mock('../push/saving', () => ({ sendThroughServer }))
 vi.mock('@goalwren/platform/reminders', () => ({
   scheduleReminder,
+  forServer: (reminder: object) => reminder,
   SNOOZE_MINUTES: 10,
 }))
 
@@ -62,5 +65,21 @@ describe('the test list', () => {
     scheduleReminder.mockResolvedValue({ ok: false, reason: 'failed' })
     await tap('snooze')
     expect(tests()[0]?.outcome?.kind).toBe('snooze-failed')
+  })
+
+  it('lists one that comes from the server, once the server has it', async () => {
+    sendThroughServer.mockResolvedValue(true)
+    expect(await sendServerTest(() => '14:32')).toEqual({ ok: true })
+    expect(sendThroughServer.mock.calls[0]?.[0]).toMatchObject({
+      title: 'Test reminder',
+      slots: [{ type: 'test', day: '2026-12-23', time: '00:00' }],
+    })
+    expect(tests()[0]).toMatchObject({ at: '2026-12-23T14:32:00.000Z', exact: false })
+    await tap('done')
+    expect(tests()[0]?.outcome?.kind).toBe('done')
+
+    sendThroughServer.mockResolvedValue(false)
+    expect(await sendServerTest(() => '')).toEqual({ ok: false })
+    expect(tests()).toHaveLength(2)
   })
 })

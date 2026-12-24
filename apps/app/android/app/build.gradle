@@ -25,6 +25,9 @@ android {
     buildFeatures {
         resValues = true
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     buildTypes {
         debug {
             // Test builds install beside the real app and never use its permanent package name.
@@ -46,18 +49,18 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Push. The only Firebase product in the app.
+    implementation "com.google.firebase:firebase-messaging:26.0.3"
     testImplementation "junit:junit:$junitVersion"
+    // Android's own JSON does nothing in a test without a phone.
+    testImplementation "org.json:json:20261213"
+    // An imitated Android, for the push service together with the real reminder plugin.
+    testImplementation "org.robolectric:robolectric:4.18.1"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }
 
 apply from: 'capacitor.build.gradle'
 
-try {
-    def servicesJSON = file('google-services.json')
-    if (servicesJSON.text) {
-        apply plugin: 'com.google.gms.google-services'
-    }
-} catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
-}
+// Reads google-services.json. It says which Firebase project the app belongs to, and holds no secret.
+apply plugin: 'com.google.gms.google-services'
