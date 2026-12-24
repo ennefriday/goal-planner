@@ -21,6 +21,7 @@ const MOTIONS: Record<string, Keyframe[]> = {
   search: SWING,
   pencil: SWING,
   'trash-2': SWING,
+  'circle-question-mark': SWING,
   'arrow-left': nudge('-4px 0'),
   'arrow-right': nudge('4px 0'),
   'arrow-up': nudge('0 -4px'),
