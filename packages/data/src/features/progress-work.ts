@@ -9,7 +9,6 @@ import {
   moveOver,
   onTime,
   type Period,
-  perBar,
   type Span,
   soFar,
   type WeekStart,
@@ -39,8 +38,8 @@ export interface ComingUp extends Place {
 }
 
 export interface TaskCounts {
-  /** For each bar of `barsOf`. */
-  finished: number[]
+  /** How many were finished in each part of the period. */
+  bars: (Period & { value: number })[]
   onTime: { count: number; of: number }
   /** As they are now, whatever the period is. */
   open: number
@@ -213,10 +212,13 @@ export function progressWork(store: Store) {
       const isDone = new Set(done)
       const rest = await db.tasks.bulkGet(all.filter((id) => !isDone.has(id)))
       return {
-        finished: perBar(
-          barsOf(span, weekStart),
-          finished.map(({ completedDay }) => completedDay ?? ''),
-        ),
+        bars: barsOf(span, weekStart).map((bar) => ({
+          ...bar,
+          value: finished.filter(
+            ({ completedDay }) =>
+              completedDay && completedDay >= bar.start && completedDay <= bar.end,
+          ).length,
+        })),
         onTime: onTime(finished),
         open: rest.filter((task) => task?.status === 'todo' && !task.deletedAt).length,
         overdue: live(late).length,

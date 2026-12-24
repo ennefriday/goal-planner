@@ -14,8 +14,10 @@ const on = (day: Day, time = '11:00:00') => {
 const span = (day: Day, unit: SpanUnit) => spanOf(day, unit, 'monday')
 
 describe('tasks', () => {
-  const counts = (day: Day, unit: SpanUnit) =>
-    world.data.progressWork.tasks(span(day, unit), 'monday')
+  const counts = async (day: Day, unit: SpanUnit) => {
+    const { bars, ...rest } = await world.data.progressWork.tasks(span(day, unit), 'monday')
+    return { finished: bars.map(({ value }) => value), ...rest }
+  }
 
   it('counts a week by hand: late, without a date, reopened, cancelled, moved and in the trash', async () => {
     const { tasks } = world.data
@@ -135,7 +137,7 @@ describe('goals', () => {
     expect(await over(TODAY, 'year')).toEqual([{ title: 'Move house', moved: 25 }])
     const [line] = await world.data.progressWork.goals(span('2026-11-10', 'month'))
     expect(line?.line).toEqual([
-      { day: '2026-11-01', percent: 50 },
+      { day: '2026-10-31', percent: 50 },
       { day: '2026-11-10', percent: 25 },
       { day: '2026-11-30', percent: 25 },
     ])

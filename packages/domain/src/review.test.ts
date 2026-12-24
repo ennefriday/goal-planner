@@ -66,5 +66,5 @@ it('waits for the next week when someone has only just begun', () => {
 it('names the week', () => {
   const words = (day: string) => weekWords(spanOf(day, 'week', 'monday'), 'en-GB')
   expect(words('2026-12-24')).toBe('21 – 27 December')
-  expect(words('2027-01-01')).toBe('28 December – 3 January')
+  expect(words('2027-01-01')).toBe('28 December 2026 – 3 January 2027')
 })

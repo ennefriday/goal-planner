@@ -1,5 +1,5 @@
 /** What a goal did in a week, month or year: was it in progress, and how far did it move? */
-import type { Day, Period } from './day'
+import { addDays, type Day, type Period } from './day'
 
 export type GoalStatus = 'not_started' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled'
 
@@ -50,8 +50,9 @@ export interface ProgressDay {
 
 /**
  * The line of a goal over a period, from the days on which its progress changed, oldest first. A value holds until
- * the next one, so the line starts with the last value before the period and is drawn on to its end. `moved` is the
- * last value less the one it started with. A goal without an earlier value began at nothing.
+ * the next one. The line starts with what the goal came in with, on the evening before the period or before the
+ * goal's own first day, and is drawn on to the end. `moved` is the last value less that first one. A goal without an
+ * earlier value began at nothing.
  */
 export function moveOver(
   days: readonly ProgressDay[],
@@ -61,10 +62,9 @@ export function moveOver(
   const inside = days.filter(({ day }) => day >= start && day <= end)
   const last = inside.at(-1) ?? before
   if (!last) return null
-  const points = [...inside]
-  if (before && inside[0]?.day !== start) points.unshift({ day: start, percent: before.percent })
-  if (last.day !== end && points.at(-1)?.day !== end) {
-    points.push({ day: end, percent: last.percent })
-  }
-  return { points, moved: last.percent - (before?.percent ?? 0) }
+  const first = before ? start : (inside[0]?.day ?? start)
+  const from = { day: addDays(first, -1), percent: before?.percent ?? 0 }
+  const points = [from, ...inside]
+  if (last.day !== end) points.push({ day: end, percent: last.percent })
+  return { points, moved: last.percent - from.percent }
 }
