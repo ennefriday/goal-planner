@@ -37,6 +37,13 @@ export function momentOf(day: Day, time: string, timeZone: string): Date {
   return new Date(!isRight(before) && isRight(after) ? after : before)
 }
 
+/** The day that a text holds, if it is one that exists. */
+export function parseDay(text: unknown): Day | undefined {
+  if (typeof text !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(text)) return undefined
+  const at = Date.parse(text)
+  return !Number.isNaN(at) && toDay(at) === text ? text : undefined
+}
+
 /** How many days after `from` is `to`? Negative when it is before. */
 export function daysBetween(from: Day, to: Day): number {
   return (Date.parse(to) - Date.parse(from)) / DAY_MS

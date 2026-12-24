@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, dayOf, daysBetween, momentOf, monthOf, weekdayOf, weekOf } from './day'
+import { addDays, dayOf, daysBetween, momentOf, monthOf, parseDay, weekdayOf, weekOf } from './day'
 
 const at = (iso: string) => new Date(iso)
 
@@ -89,4 +89,14 @@ describe('weeks and months', () => {
     expect(monthOf('2026-02-10')).toEqual({ start: '2026-02-01', end: '2026-02-28' })
     expect(monthOf('2028-02-10')).toEqual({ start: '2028-02-01', end: '2028-02-29' })
   })
+})
+
+it.each(['2026-02-30', '2026-99-99', '2026-1-1', 'today', '', 5, null, undefined])(
+  'finds no day in %j',
+  (text) => {
+    expect(parseDay(text)).toBeUndefined()
+  },
+)
+it('finds a day that exists', () => {
+  expect(parseDay('2028-02-29')).toBe('2028-02-29')
 })

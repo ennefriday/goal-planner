@@ -1,52 +1,13 @@
-import { useLive } from '@goalwren/data/react'
-import { BADGES } from '@goalwren/domain'
-import { ErrorState, Loading, Roll, Skeleton } from '@goalwren/ui/components'
+import { type Day, parseDay, type SpanUnit } from '@goalwren/domain'
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
-import { Mosaic } from '../badges/mosaic'
-import { Screen } from '../shell/screen'
+import { ProgressPage } from '../progress/page'
 
-export const Route = createFileRoute('/progress')({ component: Progress })
-
-function Progress() {
-  const [tries, setTries] = useState(0)
-  const { value: earned, error } = useLive((data) => data.badges.list(), [tries])
-  return (
-    <Screen
-      title="Progress"
-      waiting={!error && !earned}
-      line={
-        earned && (
-          <p className="text-muted">
-            {earned.length === 0 ? (
-              'Tap a badge to see how to earn it.'
-            ) : (
-              <>
-                <span className="font-semibold text-ink">
-                  <Roll>{`${earned.length} of ${BADGES.length}`}</Roll>
-                </span>{' '}
-                badges
-              </>
-            )}
-          </p>
-        )
-      }
-    >
-      {error ? (
-        <ErrorState title="Your badges couldn’t open" onRetry={() => setTries(tries + 1)}>
-          Nothing is lost. They are still on this device.
-        </ErrorState>
-      ) : earned ? (
-        <Mosaic earned={earned} />
-      ) : (
-        <Loading>
-          <div className="badge-grid">
-            {BADGES.map((badge) => (
-              <Skeleton key={badge} shape="tile" />
-            ))}
-          </div>
-        </Loading>
-      )}
-    </Screen>
-  )
-}
+export const Route = createFileRoute('/progress')({
+  // The address keeps the time that was chosen, for coming back from a habit or goal. What makes no sense must be
+  // undefined: if it were left out, the router would pass on the address as it was.
+  validateSearch: ({ unit, on }): { unit?: SpanUnit | undefined; on?: Day | undefined } => ({
+    unit: unit === 'week' || unit === 'month' || unit === 'year' ? unit : undefined,
+    on: parseDay(on),
+  }),
+  component: ProgressPage,
+})

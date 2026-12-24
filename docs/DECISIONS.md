@@ -117,6 +117,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 109 | "Start anyway" without a connection is only for an account made on this device just now. | Others may have things still on their way | Our call |
 | 110 | After "Later today" the last screen stays pale. | Solid colour is earned | Our call |
 | 111 | Morning, afternoon and evening in the welcome mean 7:00, 13:00 and 20:00. | Common times, easy to change later | Our call |
+| 112 | Life areas on Progress are a wall of tiles, each as large as its share, not a donut. | Ten thin slices are hard to compare | Asked |
+| 113 | No single productivity score, and no average mood. | Neither would mean anything | Our call |
+| 114 | What an address holds is checked, and a value that makes no sense becomes undefined. | The router passes on what is only left out | Our call |
 
 ## To recheck before release
 

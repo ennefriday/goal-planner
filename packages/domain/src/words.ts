@@ -1,6 +1,7 @@
 /** Days, times, schedules and streaks as people read them. Without a `locale`, the device's is used. */
 import type { Day, Weekday, WeekStart } from './day'
 import type { Schedule } from './schedule'
+import type { Span } from './span'
 import type { Streak } from './streak'
 
 // Making a formatter is slow, and lists need the same few again and again.
@@ -100,4 +101,16 @@ export function parseNumber(text: string): number {
   const thousands = /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(typed)
   const plain = thousands ? typed.replaceAll(',', '') : typed.replace(',', '.')
   return plain === '' ? Number.NaN : Number(plain)
+}
+
+/** "This week", "14–20 Dec", "December" or "2026". The year is only said when it isn't today's. */
+export function spanName({ unit, start, end }: Span, today: Day, locale?: string): string {
+  if (unit === 'year') return start.slice(0, 4)
+  if (unit === 'week' && start <= today && today <= end) return 'This week'
+  const isOtherYear =
+    start.slice(0, 4) !== today.slice(0, 4) || end.slice(0, 4) !== today.slice(0, 4)
+  const year = isOtherYear ? ({ year: 'numeric' } as const) : {}
+  if (unit === 'month') return dayWords(start, { month: 'long', ...year }, locale)
+  const range = { day: 'numeric', month: 'short', timeZone: 'UTC', ...year } as const
+  return new Intl.DateTimeFormat(locale, range).formatRange(new Date(start), new Date(end))
 }

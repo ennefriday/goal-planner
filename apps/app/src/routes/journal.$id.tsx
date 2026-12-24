@@ -8,9 +8,11 @@ export const Route = createFileRoute('/journal/$id')({
   component: Entry,
   // The page is brought in ahead of time by `prepareWriting`. A file for this route alone would not be.
   codeSplitGroupings: [],
-  validateSearch: (search: Record<string, unknown>): { mood?: number; new?: true } => ({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { mood?: number | undefined; new?: true | undefined } => ({
     ...moodIn(search),
-    ...(search.new === true && { new: true }),
+    new: search.new === true ? true : undefined,
   }),
 })
 
