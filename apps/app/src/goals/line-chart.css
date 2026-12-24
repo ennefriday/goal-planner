@@ -1,0 +1,15 @@
+/* A small line draws itself from left to right, and its dot comes when the line has arrived. */
+.line-drawn {
+  transform-origin: left;
+  animation: line-drawn var(--time-reward) var(--ease-out);
+}
+
+.line-dot {
+  animation: fade-in var(--time-tick) var(--ease-out) var(--time-reward) backwards;
+}
+
+@keyframes line-drawn {
+  from {
+    transform: scaleX(0);
+  }
+}
