@@ -103,6 +103,8 @@ test('a new order glides, on Habits and in a checklist', async ({ page, openTask
   ])
   await row(page, 'Pack').click()
   const sheet = page.getByRole('dialog', { name: 'Task' })
+  await sheet.waitFor()
+  await settled(page)
   await sheet.getByRole('button', { name: 'Move Tent', exact: true }).press('ArrowDown')
   await expect(
     sheet.getByRole('list', { name: 'Checklist' }).getByRole('checkbox').first(),

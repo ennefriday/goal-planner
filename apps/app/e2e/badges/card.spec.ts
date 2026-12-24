@@ -12,7 +12,7 @@ import {
 } from '../habits/open'
 import { onAndroid } from '../phone'
 import { goTo } from '../signed-in'
-import { card, saveBadges } from './open'
+import { card, saveBadges, whenSynced } from './open'
 
 const count = (days: number) => Array.from({ length: days }, (_, n) => n + 1)
 const pray: SeedHabit = { id: habitId(1), name: 'Pray', area: 'spiritual' }
@@ -152,9 +152,10 @@ test('a badge that comes from another device is not celebrated', async ({
 }) => {
   await openApp(page, [pray])
   saveBadges(server, me, [{ key: 'first_goal', name: 'Sing', day: daysAgo(1) }])
-  await page.evaluate(() => dispatchEvent(new Event('online')))
   await goTo(page, 'Progress')
-  await expect(page.getByRole('button', { name: 'First goal, earned' })).toBeVisible()
+  await whenSynced(page, () =>
+    expect(page.getByRole('button', { name: 'First goal, earned' })).toBeVisible({ timeout: 2000 }),
+  )
   await page.waitForTimeout(A_WHILE)
   await expect(card(page)).toHaveCount(0)
 })
