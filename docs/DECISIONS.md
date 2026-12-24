@@ -76,6 +76,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 68 | A tick habit can't become a counting habit later, or the other way round. | Its past days have no amounts. A new habit is clearer | Our call |
 | 69 | Ending and archiving happen at once, with Undo. Only deleting asks first, and offers to archive instead. | Both can be reversed at any time. Deleting can't after 30 days | Our call |
 | 70 | The user can add a life area while adding a habit: a name and one of the ten colours with its icon. | There is no other screen for it yet | Our call |
+| 71 | Each counting habit can set how much one tap adds, such as 5 minutes. The default is 1. | 20 taps for "Read 20 minutes" is not one tap | Our call, suggested to the user |
+| 72 | Phase 3 is built from the plan in `SCREENS.md`. | The user said to continue on 2026-12-24, after being asked to approve it | User |
 
 ## To recheck before release
 

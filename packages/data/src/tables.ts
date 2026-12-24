@@ -129,6 +129,8 @@ const blanks = {
     icon: no<string>(),
     kind: 'tick' as 'tick' | 'amount',
     unit: no<string>(),
+    /** What one tap adds to an amount habit. Null means 1. */
+    step: no<number>(),
     status: 'active' as 'active' | 'paused' | 'ended',
     endedOn: no<Day>(),
     archivedAt: no<string>(),

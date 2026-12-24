@@ -216,7 +216,7 @@ async function duplicate(writer: Writer, id: string): Promise<string> {
     if (!latest) continue
     await addHabit(writer, {
       fields: {
-        ...pick(habit, 'name', 'icon', 'categoryId', 'sort', 'kind', 'unit'),
+        ...pick(habit, 'name', 'icon', 'categoryId', 'sort', 'kind', 'unit', 'step'),
         ...parentOf(habit, ['taskId', 'milestoneId', 'planId']),
       },
       schedule: toSchedule(latest),
