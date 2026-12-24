@@ -43,7 +43,7 @@ export function Look() {
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">Theme</legend>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-3">
         {THEMES.map((choice) => (
           <label
             key={choice}
@@ -57,24 +57,20 @@ export function Look() {
               onChange={() => setTheme(choice)}
               className="absolute inset-0 z-1 size-full cursor-pointer appearance-none rounded-md outline-none"
             />
-            <span
-              aria-hidden
-              className="relative grid w-full max-w-44 overflow-hidden rounded-md border-2 border-line group-has-checked:border-primary"
-            >
-              <Preview theme={choice === 'dark' ? 'dark' : 'light'} />
-              {choice === 'system' && (
-                <span className="absolute inset-0 grid [clip-path:polygon(100%_0,100%_100%,0_100%)]">
-                  <Preview theme="dark" />
-                </span>
-              )}
+            <span aria-hidden className="relative w-full max-w-44">
+              <span className="relative grid overflow-hidden rounded-md border-2 border-line group-has-checked:border-primary">
+                <Preview theme={choice === 'dark' ? 'dark' : 'light'} />
+                {choice === 'system' && (
+                  <span className="absolute inset-0 grid [clip-path:polygon(100%_0,100%_100%,0_100%)]">
+                    <Preview theme="dark" />
+                  </span>
+                )}
+              </span>
+              <span className="absolute -top-2 -right-2 grid size-6 scale-50 place-items-center rounded-full border-2 border-bg bg-primary text-on-primary opacity-0 transition-[scale,opacity] duration-(--time-pop) ease-pop group-has-checked:scale-100 group-has-checked:opacity-100">
+                <Check className="size-3.5" strokeWidth={3.5} />
+              </span>
             </span>
             <span className="text-center font-bold text-label">{THEME_LABELS[choice]}</span>
-            <span
-              aria-hidden
-              className="grid size-6 scale-50 place-items-center rounded-full bg-primary text-on-primary opacity-0 transition-[scale,opacity] duration-(--time-pop) ease-pop group-has-checked:scale-100 group-has-checked:opacity-100"
-            >
-              <Check className="size-4" strokeWidth={3} />
-            </span>
           </label>
         ))}
       </div>
