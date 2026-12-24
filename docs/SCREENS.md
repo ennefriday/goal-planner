@@ -1,6 +1,6 @@
 # Screens
 
-Every screen with its states. Status: Phases 1 and 2 are built. Phase 3 is waiting for approval. Later phases are added when they start.
+Every screen with its states. Status: Phases 1 and 2 are built. Phase 3 is being built. Later phases are added when they start.
 
 ## Rules for every screen
 
@@ -51,7 +51,7 @@ One sheet. Only the name is needed. Everything else is closed until opened:
 1. **Name**
 2. **How often:** every day (default), chosen days, times a week, times a month, every few days
 3. **Time:** none (default), or one or more times. Each asks to allow reminders the first time only
-4. **Goal amount:** off (default), or a number and unit
+4. **Goal amount:** off (default), or a number and unit, and how much one tap adds (1 by default)
 5. **Life area:** Others by default, or a new one with a name and colour. From Phase 3 it can link to a goal instead, and suggests one
 
 Closing with unsaved changes asks first. Changing the schedule says when it starts: today, or tomorrow if
@@ -80,7 +80,7 @@ today is already ticked.
 
 ## Phase 3: goals, plans, milestones and tasks
 
-Waiting for approval. Links stay optional everywhere: a goal can hold tasks and habits directly, with no plan or
+Links stay optional everywhere: a goal can hold tasks and habits directly, with no plan or
 milestone in between.
 
 ### Goals

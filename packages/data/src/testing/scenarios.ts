@@ -283,6 +283,7 @@ export function syncScenarios(getServer: () => TestServer) {
       name: 'Practise',
       kind: 'amount',
       unit: 'minutes',
+      step: 2.5,
       targetAmount: 20,
       schedule: { type: 'every_n_days', everyNDays: 2 },
       times: [{ time: '18:00', followUps: 1 }, { time: '07:15' }],

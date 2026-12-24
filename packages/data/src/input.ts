@@ -190,6 +190,7 @@ export const habitPatch = some({
   categoryId: z.nullable(id),
   icon: z.nullable(icon),
   unit: note(40),
+  step: z.nullable(target),
   sort,
 })
 /** What an existing habit can change. A tick habit stays one, so its `kind` is not here. */
