@@ -38,7 +38,7 @@ import {
 } from '../input'
 import { parentColumns, type Store, type Writer } from '../store'
 import type { Columns, Row } from '../tables'
-import { bySort, live, type Place, placer } from '../tree'
+import { bySort, live, PARENTS, type Place, placer } from '../tree'
 import { awardForHabit } from './badges'
 import { trashItem } from './trash'
 
@@ -425,6 +425,17 @@ export function habits(store: Store) {
       const place = await placer(db)
       const all = await allHabitRows(db, rows, await store.logs.all(today))
       return Promise.all(all.map(async (r) => summarise(r, await place(r.habit), today)))
+    },
+
+    /** What a habit belongs to, or would: its name, and the goal and life area it gets from there. */
+    linked: async (parent: {
+      type: keyof typeof PARENTS
+      id: string
+    }): Promise<(Place & { title: string }) | null> => {
+      const row = await db.table(parent.type).get(parent.id)
+      if (!row || row.deletedAt) return null
+      const place = await placer(db)
+      return { ...(await place({ [PARENTS[parent.type]]: parent.id })), title: row.title }
     },
 
     get: async (id: string): Promise<HabitDetails | null> => {

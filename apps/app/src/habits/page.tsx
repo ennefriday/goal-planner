@@ -12,12 +12,14 @@ import {
   Skeleton,
 } from '@goalwren/ui/components'
 import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, Flag, Link2, Pencil } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { showProblem } from '../problem'
+import { goalPath } from '../search/paths'
 import { Screen } from '../shell/screen'
 import { Actions, WakeButton } from './actions'
 import { areaOf } from './area'
+import { parentOf } from './form'
 import { HabitSheet } from './habit-sheet'
 import { planWords, restWords, streakCount } from './habit-words'
 import { Month } from './month'
@@ -107,6 +109,7 @@ function Habit({ details, today, weekStart }: HabitProps) {
             <AreaIcon area={area} size="sm" />
             {areaName}
           </p>
+          <BelongsLine details={details} />
         </div>
       }
     >
@@ -135,6 +138,34 @@ function Habit({ details, today, weekStart }: HabitProps) {
         onClose={() => setEditing({ ...editing, open: false })}
       />
     </Screen>
+  )
+}
+
+/** The goal the habit works towards, and what sits between the two. */
+function BelongsLine({ details }: { details: HabitDetails }) {
+  const { habit, goal } = details
+  const parent = parentOf(habit)
+  const { value: linked } = useLive(
+    async (d) => (parent && parent.type !== 'goals' ? d.habits.linked(parent) : null),
+    [parent?.type, parent?.id],
+  )
+  if (!goal && !linked) return null
+  const Icon = goal ? Flag : Link2
+  return (
+    <p className="flex min-h-11 items-center gap-1.5 text-label text-muted">
+      <Icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />
+      <span className="min-w-0 break-words">
+        {linked && `${linked.title}${goal ? ' · ' : ''}`}
+        {goal && (
+          <Link
+            to={goalPath(goal.id)}
+            className="inline-block py-3 font-semibold text-ink underline underline-offset-2"
+          >
+            {goal.title}
+          </Link>
+        )}
+      </span>
+    </p>
   )
 }
 
