@@ -1,23 +1,29 @@
-import { addDays, type Day, isScheduledOn, streakOf, versionOn, weekOf } from '@goalwren/domain'
+import {
+  addDays,
+  type BadgeKey,
+  CHECK_INS,
+  DAY_STREAKS,
+  type Day,
+  isBadge,
+  isScheduledOn,
+  streakOf,
+  versionOn,
+  WEEK_STREAKS,
+  weekOf,
+} from '@goalwren/domain'
 import { allHabitRows, habitRows } from '../history'
 import { fixedId } from '../ids'
 import type { Store, Writer } from '../store'
 import type { Row } from '../tables'
 import { live } from '../tree'
 
-const DAY_STREAKS = [7, 30, 100, 365]
-const WEEK_STREAKS = [4, 12, 26, 52]
-const CHECK_INS = [7, 30]
-
-export type BadgeKey =
-  | 'first_habit'
-  | 'first_goal'
-  | 'first_milestone'
-  | 'first_goal_completed'
-  | 'first_full_week'
-  | `streak_days_${number}`
-  | `streak_weeks_${number}`
-  | `check_ins_${number}`
+/** An earned badge. */
+export interface Badge {
+  key: BadgeKey
+  earnedOn: Day
+  /** The habit, goal or milestone that earned it, by its name on that day. It may be renamed or gone by now. */
+  item?: string
+}
 
 const badgeId = (writer: Writer, key: BadgeKey) =>
   fixedId('badges_earned', writer.store.userId, key)
@@ -32,6 +38,8 @@ export async function award(writer: Writer, key: BadgeKey, name?: string): Promi
     earnedOn: writer.today,
     detail: name ? { name } : null,
   })
+  // Kept apart from the badge, which syncs: only this device celebrates it.
+  await writer.db.state.update('sync', { unseen: [...(state.unseen ?? []), key] })
 }
 
 /** Looks for badges after a habit was done on a day. */
@@ -80,8 +88,34 @@ export async function awardForCheckIns(writer: Writer): Promise<void> {
   for (const n of CHECK_INS) if (count >= n) await award(writer, `check_ins_${n}`)
 }
 
-export const badges = ({ db }: Store) => ({
+const badgeOf = ({ badgeKey, earnedOn, detail }: Row<'badges_earned'>): Badge[] => {
+  if (!isBadge(badgeKey)) return []
+  return [{ key: badgeKey, earnedOn, item: detail?.name ? String(detail.name) : undefined }]
+}
+
+export const badges = ({ db, userId }: Store) => ({
   /** Earned badges, oldest first. */
-  list: async (): Promise<Row<'badges_earned'>[]> =>
-    (await db.badges_earned.toArray()).sort((a, b) => a.earnedOn.localeCompare(b.earnedOn)),
+  list: async (): Promise<Badge[]> =>
+    (await db.badges_earned.toArray())
+      .sort((a, b) => a.earnedOn.localeCompare(b.earnedOn))
+      .flatMap(badgeOf),
+
+  /** Earned on this device and not celebrated yet, in the order they were earned. */
+  unseen: async (): Promise<Badge[]> => {
+    const keys = (await db.state.get('sync'))?.unseen ?? []
+    const rows = await db.badges_earned.bulkGet(
+      keys.map((key) => fixedId('badges_earned', userId, key)),
+    )
+    return rows.flatMap((row) => (row ? badgeOf(row) : []))
+  },
+
+  /** They have been shown, and won't be celebrated again. */
+  markSeen: (keys: readonly BadgeKey[]): Promise<void> =>
+    db.transaction('rw', db.state, async () => {
+      const unseen = (await db.state.get('sync'))?.unseen
+      if (!unseen?.some((key) => (keys as readonly string[]).includes(key))) return
+      await db.state.update('sync', {
+        unseen: unseen.filter((key) => !(keys as readonly string[]).includes(key)),
+      })
+    }),
 })

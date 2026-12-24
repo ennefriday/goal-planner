@@ -39,6 +39,8 @@ export interface SyncState {
   /** While a new device downloads: is Today's data here, and is all of it? */
   todayReady: boolean
   complete: boolean
+  /** Keys of badges earned on this device that it has not celebrated yet. */
+  unseen?: string[]
 }
 
 export const NEW_STATE: SyncState = {
