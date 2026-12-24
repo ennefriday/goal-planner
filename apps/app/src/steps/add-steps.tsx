@@ -16,10 +16,11 @@ type AddStepsProps = {
   parent: StepParent
   /** Said by a screen reader, because every plan and milestone has these buttons. Not needed for the page's own. */
   name?: string
+  tasksOnly?: boolean
 }
 
 /** Adds something right where it will be: tasks by typing them one after another, the rest in a sheet. */
-export function AddSteps({ parent, name }: AddStepsProps) {
+export function AddSteps({ parent, name, tasksOnly }: AddStepsProps) {
   const { onAdd } = useStepList()
   const [typing, setTyping] = useState(false)
   const taskButton = useRef<HTMLButtonElement>(null)
@@ -51,7 +52,7 @@ export function AddSteps({ parent, name }: AddStepsProps) {
   return (
     <div className="-ml-2 flex flex-wrap gap-x-1">
       {button('task', () => setTyping(true))}
-      {CAN_ADD[parent.type].map((what) => button(what, () => onAdd(what, parent)))}
+      {!tasksOnly && CAN_ADD[parent.type].map((what) => button(what, () => onAdd(what, parent)))}
     </div>
   )
 }

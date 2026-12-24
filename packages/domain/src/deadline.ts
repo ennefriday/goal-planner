@@ -2,11 +2,23 @@
 import { type Day, daysBetween } from './day'
 import { dayWords } from './words'
 
-/** "12 Jan", or with its year when that isn't this one. */
-export function shortDate(day: Day, today: Day, locale?: string): string {
-  const year = day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric'
-  return dayWords(day, { day: 'numeric', month: 'short', year }, locale)
+/** A date only needs its year when it is another one, and far enough away to be mistaken. */
+function yearOf(day: Day, today: Day): 'numeric' | undefined {
+  const far = Math.abs(daysBetween(today, day)) > 180
+  return far && day.slice(0, 4) !== today.slice(0, 4) ? 'numeric' : undefined
 }
+
+/** "12 Jan", or "12 Jan 2028" */
+export const shortDate = (day: Day, today: Day, locale?: string): string =>
+  dayWords(day, { day: 'numeric', month: 'short', year: yearOf(day, today) }, locale)
+
+/** "Tuesday 12 January" */
+export const longDate = (day: Day, today: Day, locale?: string): string =>
+  dayWords(
+    day,
+    { weekday: 'long', day: 'numeric', month: 'long', year: yearOf(day, today) },
+    locale,
+  )
 
 /** Days up to two weeks, weeks up to two months, months up to two years. So little is lost to rounding. */
 const UNITS = [

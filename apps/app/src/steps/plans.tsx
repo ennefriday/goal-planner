@@ -52,8 +52,12 @@ function PlanItem({ node, order }: { node: PlanNode; order: Order }) {
     <li>
       <div
         className={cx(
-          'flex items-start rounded-lg pr-1.5',
-          finished ? 'bg-surface text-muted' : 'bg-area-tint',
+          'flex items-start rounded-lg',
+          finished
+            ? 'bg-surface text-muted'
+            : plan.status === 'on_hold'
+              ? 'bg-surface'
+              : 'bg-area-tint',
         )}
       >
         <Link
@@ -62,7 +66,7 @@ function PlanItem({ node, order }: { node: PlanNode; order: Order }) {
           className="pressable flex min-w-0 flex-1 flex-col gap-2 rounded-lg py-3.5 pr-2 pl-pad-md"
         >
           <div>
-            <p className="break-words font-bold text-title">{title}</p>
+            <p className="line-clamp-3 break-words font-bold text-title">{title}</p>
             <SmallLine line={planLine(node, today)} strong={!finished} />
           </div>
           {!finished && (

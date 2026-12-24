@@ -16,11 +16,8 @@ export function useSheets<T extends string>() {
     [],
   )
   const close = useCallback(() => setNow((last) => ({ ...last, open: false })), [])
-  /** For the sheet with this name. The key changes each time it opens, so it starts afresh. */
-  const props = (name: T) => ({
-    key: now.name === name ? now.times : 0,
-    open: now.open && now.name === name,
-    onClose: close,
-  })
-  return { show, close, props, id: now.id }
+  const props = (name: T) => ({ open: now.open && now.name === name, onClose: close })
+  /** The sheet's `key`. It changes each time the sheet opens, so it starts afresh. */
+  const keyOf = (name: T) => `${name} ${now.name === name ? now.times : 0}`
+  return { show, close, props, keyOf, id: now.id }
 }

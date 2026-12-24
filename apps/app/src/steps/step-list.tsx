@@ -1,6 +1,7 @@
 import type { MilestoneNode, StepNodes, StepParent, StepTask } from '@goalwren/data'
 import { type Day, isFinished, openAtFirst } from '@goalwren/domain'
-import { ArrowDownUp, Check, Eye, EyeOff, type LucideIcon } from 'lucide-react'
+import { Button, EmptyState } from '@goalwren/ui/components'
+import { ArrowDownUp, Check, Eye, EyeOff, type LucideIcon, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { areaOf } from '../habits/area'
 import type { Parent } from '../links/belongs-to'
@@ -24,10 +25,20 @@ type StepListProps = {
   view?: MilestoneView
   /** Hides the ways to add, once the thing itself is finished. */
   closed?: boolean
+  /** A plan without anything in it asks this, and offers a milestone. */
+  emptyLine?: string
 }
 
 /** Everything under a goal, plan or milestone, with quick ways to tick it, add to it and order it. */
-export function StepList({ of, nodes, today, onOpenTask, view = 'list', closed }: StepListProps) {
+export function StepList({
+  of,
+  nodes,
+  today,
+  onOpenTask,
+  view = 'list',
+  closed,
+  emptyLine,
+}: StepListProps) {
   const { opened, setOpened } = useStepView()
   // Taken once, so nothing opens, closes or disappears by itself while someone is working.
   const [start] = useState(() => startOf(nodes))
@@ -65,6 +76,7 @@ export function StepList({ of, nodes, today, onOpenTask, view = 'list', closed }
   const hiddenNow = [...finishedIn(canHide)].filter((id) => hidden.has(id)).length
   const canOrder = view === 'list' && hasNeighbours(nodes, list.isShown)
   const nothingLeft = outer.length > 0 && !outer.some(list.isShown)
+  const asking = Boolean(emptyLine) && !closed && outer.length === 0
   const sheet = {
     open: adding?.open ?? false,
     onClose: () => setAdding(adding && { ...adding, open: false }),
@@ -76,21 +88,36 @@ export function StepList({ of, nodes, today, onOpenTask, view = 'list', closed }
       <div data-area={list.area}>
         {nothingLeft && <p className="py-2 text-muted">Everything here is done.</p>}
         <Plans nodes={nodes.plans} />
-        <div className={nodes.plans.length > 0 ? 'pt-3' : undefined}>
-          {view === 'timeline' ? (
-            <Timeline nodes={nodes.milestones} />
-          ) : view === 'progress' ? (
-            <Bars nodes={nodes.milestones} />
-          ) : (
-            <Milestones nodes={nodes.milestones} label="Milestones" />
-          )}
-        </div>
+        {view === 'timeline' ? (
+          <Timeline nodes={nodes.milestones} />
+        ) : view === 'progress' ? (
+          <Bars nodes={nodes.milestones} />
+        ) : (
+          <Milestones
+            nodes={nodes.milestones}
+            label="Milestones"
+            title={nodes.plans.some(({ plan }) => list.isShown(plan)) && 'Other milestones'}
+          />
+        )}
         <OtherTasks
           nodes={nodes.tasks}
           after={[...nodes.plans, ...nodes.milestones]}
           label="Tasks"
         />
-        {!closed && !ordering && <AddSteps parent={of} />}
+        {asking && (
+          <div className="pb-2">
+            <EmptyState
+              action={
+                <Button icon={Plus} onClick={() => list.onAdd('milestone', of)}>
+                  Add a milestone
+                </Button>
+              }
+            >
+              {emptyLine}
+            </EmptyState>
+          </div>
+        )}
+        {!closed && !ordering && <AddSteps parent={of} tasksOnly={asking} />}
         <div className="-ml-2 flex flex-wrap gap-x-1">
           {canOrder && (
             <Quiet

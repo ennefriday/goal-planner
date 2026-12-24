@@ -68,7 +68,7 @@ function Milestone({ details, nodes, habits, today }: MilestoneProps) {
   const { milestones, trash } = useData()
   const { setMilestone } = useStatus()
   const navigate = useNavigate()
-  const { show, close, props, id: taskId } = useSheets<'edit' | 'move' | 'delete' | 'task'>()
+  const { show, close, props, keyOf, id: taskId } = useSheets<'edit' | 'move' | 'delete' | 'task'>()
   const openTask = useCallback((task: string) => show('task', task), [show])
 
   const item = { type: 'milestones', id } as const
@@ -155,8 +155,9 @@ function Milestone({ details, nodes, habits, today }: MilestoneProps) {
         </section>
       </PageBody>
       <MilestoneSheet {...props('edit')} id={id} />
-      <TaskSheet {...props('task')} id={taskId} />
+      <TaskSheet key={keyOf('task')} {...props('task')} id={taskId} />
       <MoveSheet
+        key={keyOf('move')}
         {...props('move')}
         item={item}
         from={parentOfMilestone(milestone)}
@@ -166,7 +167,7 @@ function Milestone({ details, nodes, habits, today }: MilestoneProps) {
           milestones.update(id, { parent: parentOfMilestone(milestone), sort: milestone.sort })
         }
       />
-      <DeleteSheet {...props('delete')} item={item} onDelete={remove} />
+      <DeleteSheet key={keyOf('delete')} {...props('delete')} item={item} onDelete={remove} />
     </Screen>
   )
 }

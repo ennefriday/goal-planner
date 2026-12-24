@@ -4,22 +4,22 @@ import type { Line } from './words'
 
 /** The small line under a name. What is overdue stands out by its icon and weight, not by a colour. */
 export function SmallLine({ line, strong }: { line: Line; strong?: boolean }) {
-  if (!line.text) return null
+  const { overdue, text } = line
+  if (!overdue && !text) return null
   return (
-    <span
-      className={cx(
-        'block break-words text-label',
-        line.overdue ? 'font-bold text-ink' : strong ? 'font-semibold' : 'text-muted',
+    <span className={cx('block break-words text-label', !strong && 'text-muted')}>
+      {overdue && (
+        <span className="font-bold text-ink">
+          <ClockAlert
+            aria-hidden
+            className="mr-1 inline size-[1.15em] align-[-0.2em]"
+            strokeWidth={2.4}
+          />
+          {overdue}
+        </span>
       )}
-    >
-      {line.overdue && (
-        <ClockAlert
-          aria-hidden
-          className="mr-1 inline size-[1.15em] align-[-0.2em]"
-          strokeWidth={2.4}
-        />
-      )}
-      {line.text}
+      {overdue && text && ' · '}
+      {text}
     </span>
   )
 }

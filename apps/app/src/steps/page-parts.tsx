@@ -13,7 +13,7 @@ import {
   Skeleton,
 } from '@goalwren/ui/components'
 import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Map as PlanIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { areaOf } from '../habits/area'
 import { HabitLine } from '../habits/list'
@@ -48,7 +48,7 @@ export function Bar({ up, children }: { up: Parent; children?: ReactNode }) {
 type UpLinkProps = {
   parent: NonNullable<Parent>
   name: string
-  /** The area gives a goal its icon. A plan is named instead. */
+  /** A goal's life area. Its icon tells a goal from a plan. */
   area?: Parameters<typeof areaOf>[0]
 }
 
@@ -58,13 +58,18 @@ export function UpLink({ parent, name, area }: UpLinkProps) {
   return (
     <Link
       to={pathOf(parent)}
-      className="pressable -mx-2 flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 font-semibold"
+      className="pressable -mx-2 flex min-h-11 w-fit min-w-0 items-center gap-2 rounded-md px-2 font-semibold"
     >
-      {look && <AreaIcon area={look.area} size="sm" />}
+      {look ? (
+        <AreaIcon area={look.area} size="sm" />
+      ) : (
+        <PlanIcon aria-hidden className="size-5 shrink-0" strokeWidth={2} />
+      )}
       <span className="min-w-0 break-words">
         <span className="sr-only">{parent.type === 'goals' ? 'Goal: ' : 'Plan: '}</span>
         {name}
       </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" strokeWidth={2.4} />
     </Link>
   )
 }
