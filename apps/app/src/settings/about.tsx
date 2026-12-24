@@ -69,8 +69,10 @@ export function About() {
           </li>
         ))}
       </ul>
-      <SeeWelcomeAgain />
-      <Licences />
+      <div>
+        <SeeWelcomeAgain />
+        <Licences />
+      </div>
     </>
   )
 }
