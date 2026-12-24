@@ -276,6 +276,7 @@ test('with the journal locked the wins stay hidden, and the rest is there', asyn
   expect(await page.content()).not.toContain('Called my brother')
   // The faces are not journal text.
   await at(page, '/progress')
+  await page.getByRole('region', { name: 'Mood' }).scrollIntoViewIfNeeded()
   await expect(page.getByRole('slider', { name: 'Mood by day' })).toBeVisible()
   expect(await page.content()).not.toContain('Called my brother')
   // Writing about it asks for the PIN first, and then still knows the week.

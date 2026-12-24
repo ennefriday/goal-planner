@@ -53,7 +53,6 @@ for (const size of ['100%', '200%']) {
     await page.setViewportSize({ width: 320, height: 640 })
     await openApp(page, [], '/progress?unit=month')
     await page.addStyleTag({ content: `html { font-size: ${size} }` })
-    await page.setViewportSize({ width: 320, height: 6000 })
     await readAll(page)
     for (const chosen of await block(page, 'Done').getByRole('radio').all()) {
       await chosen.focus()

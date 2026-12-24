@@ -4,7 +4,7 @@ Last updated: 2026-12-24
 
 ## Now
 
-Phases 0 to 5 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
+Phases 0 to 6 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
 
 | Work | State |
 |---|---|
@@ -23,6 +23,7 @@ Phases 0 to 5 are built. They are done once the user has used them on their phon
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
 | Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Built |
+| Calendar, progress charts and the weekly review (Phase 6, plan approved by the user on 2026-12-24) | Built and tested in the browser. Needs the user's phone |
 | Welcome, badges, movement and settings (Phase 5) | Built and tested in the browser. Needs the user's phone |
 | Check-in, journal with its lock, and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
 | Goals, plans, milestones, tasks, search, habit links (Phase 3) | Built and tested in the browser. Needs the user's phone |
@@ -64,7 +65,10 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Known bugs
 
-None known. Reminder limits, explained in `NOTIFICATIONS.md`:
+None known. Opening the app straight on Progress with three years of history takes about 1.6 seconds on a slowed-down
+processor. From Today it takes 0.4.
+
+Reminder limits, explained in `NOTIFICATIONS.md`:
 
 - A reminder due while the phone is off is lost.
 - On Android 11 and older, reminders set for the same time can arrive about nine minutes apart when the phone is asleep.

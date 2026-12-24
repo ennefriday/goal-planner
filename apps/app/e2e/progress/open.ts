@@ -98,7 +98,9 @@ export function saveLife(
 /** Waits until every block has worked out its numbers, as if someone had scrolled through all of them. */
 export async function readAll(page: Page) {
   const width = page.viewportSize()?.width ?? 390
-  await page.setViewportSize({ width, height: 3600 })
+  // Taller than all of Progress, also with large text on a small phone.
+  await page.setViewportSize({ width, height: 9000 })
+  await expect(block(page, 'Badges')).toBeVisible()
   await expect(page.locator('main .animate-wait')).toHaveCount(0)
   await settled(page)
 }
