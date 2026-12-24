@@ -24,7 +24,8 @@ const running = new WeakMap<Element, Animation>()
 
 /**
  * Items inside with a `data-glide` name glide to their new places, new ones slide in, and what is gone fades while the
- * gap closes. With `data-glide-scope` on something around it, all of that takes part. The page itself changes at once: only a picture of it moves, with transforms, so nothing waits for it.
+ * gap closes. With `data-glide-scope` on something around it, all of that takes part. The page itself changes at once:
+ * only a picture of it moves, with transforms, so nothing waits for it.
  */
 export class Glide extends Component<GlideProps> {
   static override contextType = Around

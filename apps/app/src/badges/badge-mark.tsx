@@ -4,13 +4,12 @@ import { LOOKS } from './look'
 
 type BadgeMarkProps = {
   badge: BadgeKey
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'md' | 'lg'
   /** Its place among the badges that fill one after another. */
   place?: number
 }
 
 const SIZES = {
-  sm: ['size-9 rounded-sm', 'size-5'],
   md: ['size-14 rounded-md', 'size-7'],
   lg: ['size-20 rounded-lg', 'size-10'],
 }
