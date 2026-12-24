@@ -41,6 +41,26 @@
     animation-delay: 120ms;
   }
 
+  /* Calendar: the days land one after another. */
+  &[data-play="calendar"] svg > :nth-child(n + 5) {
+    animation: nav-pop var(--time-icon) var(--ease-pop) backwards;
+  }
+  &[data-play="calendar"] svg > :nth-child(6) {
+    animation-delay: 35ms;
+  }
+  &[data-play="calendar"] svg > :nth-child(7) {
+    animation-delay: 70ms;
+  }
+  &[data-play="calendar"] svg > :nth-child(8) {
+    animation-delay: 105ms;
+  }
+  &[data-play="calendar"] svg > :nth-child(9) {
+    animation-delay: 140ms;
+  }
+  &[data-play="calendar"] svg > :nth-child(10) {
+    animation-delay: 175ms;
+  }
+
   /* Journal: the pen writes. */
   &[data-play="journal"] svg > :nth-child(6) {
     transform-origin: 0% 100%;

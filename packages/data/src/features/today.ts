@@ -109,7 +109,8 @@ export async function dayPlan(
   return { day, habits, anyHabits, tasks, anything, routines, checkIn, improve }
 }
 
-function habitOn(
+/** A habit on a day it is planned for, or null. `asOf` is the day up to which its week or month is counted. */
+export function habitOn(
   rows: HabitRows,
   day: Day,
   asOf: Day,

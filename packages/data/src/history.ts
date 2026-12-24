@@ -11,6 +11,7 @@ import {
   unitOf,
 } from '@goalwren/domain'
 import type { Database } from './db'
+import type { Store } from './store'
 import type { Columns, Row } from './tables'
 import { live } from './tree'
 
@@ -88,6 +89,19 @@ function toHabitRows(
  */
 function pausesOf(habit: Habit, pauses: Row<'habit_pauses'>[]): Pause[] {
   return habit.status === 'active' ? pauses.filter((pause) => pause.endsOn) : pauses
+}
+
+/**
+ * The history of a habit up to the day it was archived. That day only counts if it was done on it: archiving is not
+ * missing. For days that have passed, where an archived habit still belongs.
+ */
+export async function historyInUse(store: Store, { habit, history }: HabitRows) {
+  if (!habit.archivedAt) return history
+  const day = await store.dayOf(habit.archivedAt)
+  const isDone = history.logs.some((log) => log.done && log.day === day)
+  const last = isDone ? day : addDays(day, -1)
+  const endedOn = history.endedOn && history.endedOn < last ? history.endedOn : last
+  return { ...history, endedOn }
 }
 
 /** Times done in the week or month a day falls in, for schedules that ask for a number of times. */

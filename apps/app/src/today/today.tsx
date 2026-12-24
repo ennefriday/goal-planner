@@ -26,8 +26,8 @@ import {
   Skeleton,
   TileGrid,
 } from '@goalwren/ui/components'
-import { useNavigate } from '@tanstack/react-router'
-import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
 import { type ReactNode, useCallback, useState } from 'react'
 import { CheckIn } from '../check-in/check-in'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
@@ -298,9 +298,14 @@ function DayLine({ day, today, onDay, canGoBack, view, onView, children }: DayLi
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-2">
       <p className="min-w-0 flex-1 basis-32 text-muted">
-        <span className="whitespace-nowrap">
+        <Link
+          to="/calendar"
+          search={day === today ? {} : { on: day }}
+          className="pressable -mx-2 inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md px-2"
+        >
+          <CalendarDays role="img" aria-label="Calendar" className="size-5" strokeWidth={2} />
           {dayWords(day, { weekday: 'short', day: 'numeric', month: 'short' })}
-        </span>
+        </Link>
         {children && (
           <>
             {' · '}
