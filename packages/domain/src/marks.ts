@@ -34,13 +34,17 @@ interface Planned {
 }
 
 /**
- * The day's "2 of 6 done". A "3 times a week" habit that has had its three asks for nothing more, so it
- * counts as done. Paused habits don't count.
+ * The day's "2 of 6 done", habits and tasks together. A "3 times a week" habit that has had its three asks for
+ * nothing more, so it counts as done. Paused habits don't count.
  */
-export function countDone(habits: readonly Planned[]): { done: number; total: number } {
+export function countDone(
+  habits: readonly Planned[],
+  tasks: readonly { state: 'open' | 'done' }[] = [],
+): { done: number; total: number } {
   const counted = habits.filter((habit) => habit.state !== 'paused')
   const done = counted.filter(
     ({ state, period }) => state === 'done' || (period !== null && period.done >= period.target),
   )
-  return { done: done.length, total: counted.length }
+  const doneTasks = tasks.filter(({ state }) => state === 'done')
+  return { done: done.length + doneTasks.length, total: counted.length + tasks.length }
 }

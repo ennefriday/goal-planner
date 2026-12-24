@@ -1,4 +1,5 @@
 import {
+  compareTasks,
   type Day,
   isPausedOn,
   isScheduledOn,
@@ -12,6 +13,7 @@ import type { Row } from '../tables'
 import { bySort, live, type Place, placer } from '../tree'
 import { type HabitTime, hasAllHistory, targetOn, timesOf } from './habits'
 import { type RoutineOnDay, routineOn } from './routines'
+import { checklistCounts, type TaskSummary } from './tasks'
 
 export interface HabitOnDay extends Place {
   habit: Habit
@@ -26,8 +28,7 @@ export interface HabitOnDay extends Place {
   streak: Streak | null
 }
 
-export interface TaskOnDay extends Place {
-  task: Row<'tasks'>
+export interface TaskOnDay extends TaskSummary {
   state: 'open' | 'done'
   overdue: boolean
   /** One of the tasks chosen in the morning check-in. */
@@ -39,7 +40,10 @@ export interface DayPlan {
   habits: HabitOnDay[]
   /** False when no habit is running or paused, so there is nothing that could be planned. */
   anyHabits: boolean
+  /** Overdue ones first, then the day's, then others that were done on it. */
   tasks: TaskOnDay[]
+  /** False when there is no running habit and no unfinished task at all, on any day. */
+  anything: boolean
   routines: RoutineOnDay[]
   checkIn: Row<'check_ins'> | null
 }
@@ -48,8 +52,12 @@ export interface DayPlan {
 const byTime = (a: { time?: string | null }, b: { time?: string | null }) =>
   (a.time ?? '99').localeCompare(b.time ?? '99')
 
-/** Everything that is planned for a day. */
-export async function dayPlan(store: Store, day: Day): Promise<DayPlan> {
+/** Everything that is planned for a day. `keep` names tasks to show even if they no longer belong to it. */
+export async function dayPlan(
+  store: Store,
+  day: Day,
+  keep: Iterable<string> = [],
+): Promise<DayPlan> {
   const { db } = store
   const today = await store.today()
   const place = await placer(db)
@@ -67,10 +75,16 @@ export async function dayPlan(store: Store, day: Day): Promise<DayPlan> {
   )
 
   const checkIn = (await db.check_ins.where('day').equals(day).first()) ?? null
+  const dayTasks = await tasksOn(store, day, today, checkIn?.topTaskIds ?? [], [...keep])
+  const counts = await checklistCounts(
+    db,
+    dayTasks.map(({ task }) => task.id),
+  )
   const tasks = await Promise.all(
-    (await tasksOn(store, day, today, checkIn?.topTaskIds ?? [])).map(async (item) => ({
+    dayTasks.map(async (item) => ({
       ...item,
       ...(await place(item.task)),
+      checklist: counts.get(item.task.id) ?? { done: 0, total: 0 },
     })),
   )
 
@@ -88,7 +102,9 @@ export async function dayPlan(store: Store, day: Day): Promise<DayPlan> {
     })),
   )
   const anyHabits = active.some((habit) => habit.status !== 'ended')
-  return { day, habits, anyHabits, tasks, routines, checkIn }
+  const openTask = db.tasks.filter((task) => task.status === 'todo' && !task.deletedAt)
+  const anything = anyHabits || tasks.length > 0 || (await openTask.first()) !== undefined
+  return { day, habits, anyHabits, tasks, anything, routines, checkIn }
 }
 
 function habitOn(
@@ -117,28 +133,40 @@ function habitOn(
   }
 }
 
-/** Tasks due on a day or done on it, and the morning's choices. Today also shows what is overdue. */
-async function tasksOn({ db }: Store, day: Day, today: Day, topTaskIds: string[]) {
-  const [due, done, top] = await Promise.all([
-    db.tasks
-      .where('[status+dueDate]')
-      .between(['todo', day === today ? '' : day], ['todo', day], true, true)
-      .toArray(),
+/**
+ * Tasks due on a day or done on it, and the morning's choices. Today also shows what is overdue. What was not
+ * done on an earlier day is overdue now, so it is only shown today.
+ */
+async function tasksOn(
+  { db }: Store,
+  day: Day,
+  today: Day,
+  topTaskIds: string[],
+  keep: string[],
+): Promise<Omit<TaskOnDay, keyof Place | 'checklist'>[]> {
+  const [due, done, top, kept] = await Promise.all([
+    day < today
+      ? []
+      : db.tasks
+          .where('[status+dueDate]')
+          .between(['todo', day === today ? '' : day], ['todo', day], true, true)
+          .toArray(),
     db.tasks.where('completedDay').equals(day).toArray(),
-    db.tasks.bulkGet(topTaskIds),
+    day < today ? [] : db.tasks.bulkGet(topTaskIds),
+    db.tasks.bulkGet(keep),
   ])
-  const all = [...due, ...done, ...top].filter((task) => task !== undefined)
+  const all = [...due, ...done, ...top, ...kept].filter((task) => task !== undefined)
   const unique = [...new Map(all.map((task) => [task.id, task])).values()]
+  // By due date, not by state, so that a tick moves nothing.
+  const rank = ({ dueDate }: Row<'tasks'>) =>
+    dueDate === null || dueDate > day ? 2 : dueDate === day ? 1 : 0
   return live(unique)
     .filter((task) => task.status !== 'cancelled')
+    .sort((a, b) => rank(a) - rank(b) || compareTasks(a, b))
     .map((task) => ({
       task,
       state: task.status === 'done' ? ('done' as const) : ('open' as const),
       overdue: task.status === 'todo' && task.dueDate !== null && task.dueDate < today,
       isTop: topTaskIds.includes(task.id),
     }))
-    .sort(
-      (a, b) =>
-        byTime({ time: a.task.dueTime }, { time: b.task.dueTime }) || bySort(a.task, b.task),
-    )
 }

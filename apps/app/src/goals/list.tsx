@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { showProblem } from '../problem'
+import { SearchButton } from '../search/search-button'
 import { Screen } from '../shell/screen'
 import { AddButton, FloatingAdd, useAddGoal } from './add-goal'
 import { FilterSheet } from './filter-sheet'
@@ -46,7 +47,15 @@ export function GoalList({ beside }: { beside: boolean }) {
         title="Goals"
         beside={beside}
         waiting={!error && !goals}
-        action={any && !beside && <AddButton onClick={add} />}
+        action={
+          any &&
+          !beside && (
+            <div className="-mr-2.5 flex items-center gap-2 desk:mr-0">
+              <SearchButton />
+              <AddButton onClick={add} />
+            </div>
+          )
+        }
       >
         <GoalsSwitch at="goals" />
         {error ? (
