@@ -74,6 +74,21 @@ describe('planning again', () => {
     expect(passes().length).toBeGreaterThanOrEqual(2)
   })
 
+  it('takes everything away on a computer that shouldn’t remind, until it should', async () => {
+    app.replan(facts('Read'), true)
+    await vi.advanceTimersByTimeAsync(300)
+    app.replan(facts('Read'), false)
+    await vi.advanceTimersByTimeAsync(300)
+    // Also when something else asks for a pass, such as coming back to the app.
+    app.replan()
+    await vi.advanceTimersByTimeAsync(300)
+    app.replan(facts('Read'), true)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(passes()).toEqual(['Still open today.', undefined, undefined, 'Still open today.'])
+    const isNeeded = phone.applyReminders.mock.calls[1]?.[1]
+    expect(isNeeded([{ type: 'habit', id: 'Read', day: '2026-12-23', time: '20:00' }])).toBe(false)
+  })
+
   it('runs one pass at a time, and catches up after a slow one', async () => {
     let finish = () => {}
     phone.applyReminders.mockImplementationOnce(() => new Promise<void>((done) => (finish = done)))

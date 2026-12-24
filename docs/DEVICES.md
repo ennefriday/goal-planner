@@ -7,15 +7,37 @@ and on a computer the keyboard.
 
 ## Part 1: Windows
 
+Built. Not yet proven on a real computer: that a click on a reminder opens the right place, and an update from one version
+to the next. "Try it on Windows" below is the list for that.
+
 ### Reminders on the computer
 
 - Windows itself keeps the reminders of the next seven days, as Android does. They come at their time **even when
   Goalwren is closed**. So there is no icon by the clock and nothing that starts with the computer.
-- The same plan, words and quiet hours as on the phone. A click opens the right place, and Done and Snooze work.
-- **Off at first for someone who also uses the Android app**, so nothing reminds twice. Settings, Notifications has a switch
-  for this computer only: "Remind me on this computer". Without a phone it is on, once the user has a first reminder.
+- The same plan, words and quiet hours as on the phone. A click opens the right place, and Done and Snooze work. Both open
+  Goalwren for a moment.
+- What is done, moved or deleted also leaves the notification centre, and signing out takes away everything.
+- **"Remind me on this computer"** in Settings, Notifications is for this computer only and isn't synced. Until someone
+  uses it, it goes by itself: off while the account has an Android phone that was used in the last 22 days, on otherwise
+  from the first habit, routine or task with a time. So nothing reminds twice.
+- Windows asks for no permission. If notifications are blocked in its settings, the page says so and opens them.
 - A computer that was off or asleep at the time shows a reminder only up to five minutes later. After that it is dropped,
   and Today shows it.
+
+How it works:
+
+```
+applyReminders() → computer-reminders.ts → our commands (src-tauri/src/reminders.rs) → src-tauri/reminders → Windows
+click → goalwren://reminder/done/<key> → the installed app → the one that already runs, if any → taps.ts → answer.ts
+```
+
+- Notifications belong to the app whose id the shortcut in the Start menu carries. Our installer sets it, and also registers
+  the address. The test app has its own of both, so the two never mix. **Without that shortcut nothing is shown.**
+- The address holds what was clicked and a random key, and nothing else. What the key stands for is on this computer
+  only. Any website could open such an address, but only a key of a reminder that was really set does anything, and only
+  what a click on that reminder would. Anything that doesn't look exactly like it is dropped before the page hears of it.
+- The page may use eight commands of ours and set the title bar's theme, each allowed by name
+  (`src-tauri/capabilities/main.json`). It can't reach files or start programs. The security policy is as before.
 
 ### Keyboard
 
@@ -38,17 +60,51 @@ and on a computer the keyboard.
 
 ### The window
 
-- Opens where and as large as it was left. A second start brings the open window to the front.
+- Opens where and as large as it was left, or where Windows likes if that screen is gone. It stays hidden until the page
+  has its theme, so it doesn't flash white.
+- A second start brings the open window to the front.
 - Its title bar follows the theme.
 
 ### Updates
 
-- Goalwren looks for a new version when it opens and once a day. It downloads quietly, and one line in Settings, About and
-  in News says "A new version is ready" with "Restart now". Otherwise it is there at the next start. Never in the middle of
-  something.
+- Goalwren looks for a new version when it opens and once a day, and downloads it quietly. Then one line in Settings, About
+  and in News says "A new version is ready" with "Restart now". The bell gets no dot for it.
+- **Otherwise it is put in place when the window is closed**, so the next start is the new version. Not when the computer is
+  shut down: then it is downloaded again another time.
 - Each update is signed with a key of our own. **Losing it means everyone must install again by hand**, as with the Android
-  key, so it is kept the same way.
+  key, so it is kept the same way. The owner makes it: `setup/windows.md`.
+- Nothing is looked for while the address of the updates isn't set. It is one setting, `endpoints` in `tauri.conf.json`.
+- The test app never updates itself. It would become the real one.
 - Windows still warns at the first install, because a certificate costs money every year. Decide at the release.
+
+### What checks it
+
+| Where | What |
+|---|---|
+| Everywhere | The plan, the switch, clicks and the update line, on an imitated Windows (`e2e/windows`) |
+| GitHub's Windows machine | Really sets, lists and removes reminders. Installs the test app silently, then checks the shortcut, the address, **that a reminder comes while the app is closed**, that an address opens the app, one window only, the update over it and the uninstalling (`apps/app/scripts/installed.ps1`) |
+| Your computer | What needs a hand and an eye: below |
+
+### Try it on Windows
+
+About 15 minutes. The installer is on GitHub: **Actions**, the newest green run, at the bottom under **Artifacts**:
+`goalwren-dev-windows`. Unpack it and open the installer. Windows warns, because there is no paid certificate: **More
+info**, **Run anyway**. If you have installed the test app before, install this one over it.
+
+| # | Do this | Pass when |
+|---|---|---|
+| 1 | Sign in. Open **Settings**, **Notifications** | **Remind me on this computer** is there. It is off if you use the Android app |
+| 2 | Switch it on. **Send a test**, **Send a test reminder**, then **close Goalwren** | It comes a minute later, with the name Goalwren Dev and its icon |
+| 3 | Press **Done** on it | Goalwren opens, and the list under **Send a test** says **Done at …** |
+| 4 | Add a task for two minutes from now. Close Goalwren. Click the reminder itself, not a button | The task opens |
+| 5 | The same again, but leave Goalwren open behind another window | The window comes to the front. There is only one |
+| 6 | The same again. When it comes, tick the task in Goalwren instead | The reminder leaves the notification centre (`Windows` + `N`) |
+| 7 | Move the window, make it smaller, close it and open it again | It is where it was |
+| 8 | **Settings**, **Look**: choose dark, then light | The title bar changes too |
+| 9 | Add a task for three minutes from now, sign out, and wait | Nothing comes |
+
+If something doesn't arrive, first look at **Reminders not arriving?** in Settings, Notifications. Then say in chat which
+number it was and what you saw.
 
 ## Part 2: the web version for iPhone
 
@@ -86,7 +142,8 @@ and on a computer the keyboard.
 
 ## Tried first, before building on it
 
-1. Windows: a reminder set by the installed app comes with the app closed, and a click opens the right place.
+1. Windows: a reminder set by the installed app comes with the app closed (GitHub tries it with each build), and a click opens the right
+   place (needs the owner's computer).
 2. iPhone: a push arrives on the home screen app while it is closed.
 
 If the first fails, reminders come while Goalwren runs, with an icon by the clock. If the second fails, iPhones get no
@@ -105,6 +162,7 @@ Android updates and the signing keys (Phase 10), Google sign-in on Windows, a pa
 | Checked on 2026-12-24 | Source |
 |---|---|
 | Windows shows scheduled notifications while the app is closed, at most 4,096, and drops them after five minutes | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/design/shell/tiles-and-notifications/scheduled-toast) |
+| A desktop app needs a shortcut in the Start menu with its id before it can show notifications | [Microsoft](https://learn.microsoft.com/en-us/windows/win32/shell/enable-desktop-toast-with-appusermodelid) |
 | Updates of a Tauri app have to be signed, and need only a file on a web address | [Tauri](https://v2.tauri.app/plugin/updater/) |
 | Files up to 25 MB can be hosted for free | [Cloudflare](https://developers.cloudflare.com/workers/platform/limits/) |
 | Push on iPhone: iOS 16.4, home screen only, asked for by a tap, and each one must show something | [Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers), [WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) |

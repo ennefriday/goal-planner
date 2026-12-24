@@ -13,6 +13,7 @@ export type {
 } from './reminders/facts'
 export { reminderId } from './reminders/ids'
 export { firstReminderLog, MAX_FOLLOW_UPS } from './reminders/open'
+export { hasOwnReminder } from './reminders/parts'
 export {
   firstReminderDay,
   isReminderNeeded,

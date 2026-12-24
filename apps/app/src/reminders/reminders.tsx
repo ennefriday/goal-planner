@@ -1,5 +1,6 @@
 import { pushServer } from '@goalwren/data'
 import { useData, useLive, useToday } from '@goalwren/data/react'
+import { hasOwnReminder } from '@goalwren/domain'
 import { connect } from '@goalwren/platform/auth'
 import { remindersSupported } from '@goalwren/platform/reminders'
 import { useNavigate } from '@tanstack/react-router'
@@ -7,10 +8,11 @@ import { useEffect, useState } from 'react'
 import { startPush } from '../push/saving'
 import { useLookedAt } from '../review/looked-at'
 import { answer } from './answer'
+import { rememberFirst, useRemindsHere } from './here'
 import { putAway, replan, replanNow, startPlanning, stopPlanning } from './replan'
 import { handleTaps, useTaps } from './taps'
 
-/** Keeps this phone's reminders right while the app is open. Shows nothing. Needs the user's data above it. */
+/** Keeps this device's reminders right while the app is open. Shows nothing. Needs the user's data above it. */
 export function Reminders() {
   return remindersSupported() ? <Follow /> : null
 }
@@ -43,11 +45,16 @@ function useFacts() {
   const { value: facts, error } = useLive((data) => data.reminders(), [day, visit])
   const snoozes = useTaps((taps) => taps.snoozes)
   const lookedAt = useLookedAt(({ start }) => start)
+  const { isOn } = useRemindsHere()
 
   useEffect(() => {
-    if (facts) replan(facts)
+    if (facts && hasOwnReminder(facts)) rememberFirst()
     if (error) console.error('Reminders', error)
   }, [facts, error])
+
+  useEffect(() => {
+    if (facts && isOn !== undefined) replan(facts, isOn)
+  }, [facts, isOn])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: what was tapped is planned at once, as the user may leave
   useEffect(() => {
