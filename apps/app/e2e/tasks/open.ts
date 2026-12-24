@@ -91,6 +91,12 @@ export const savedTasks = (server: FakeSupabase, me: { id: string }) =>
     .filter(({ table }) => table === 'tasks')
     .map(({ row: { title, status } }) => `${title} ${status}`)
     .sort()
+/** The names in the user's own order, as the server has it. Once it is there, a restart can't lose it. */
+export const savedOrder = (server: FakeSupabase, me: { id: string }) =>
+  [...server.data.account(me.id).rows.values()]
+    .filter(({ table }) => table === 'tasks')
+    .sort((a, b) => Number(a.row.sort) - Number(b.row.sort))
+    .map(({ row: { title } }) => title)
 export const quickAdd = (page: Page) => page.getByRole('textbox', { name: 'Add a task' })
 
 export async function openTask(page: Page, title: string) {

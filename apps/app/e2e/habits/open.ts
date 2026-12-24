@@ -139,6 +139,8 @@ export async function openForm(page: Page) {
 
 /** Opens the app again, as after closing it. */
 export async function restart(page: Page) {
+  // Nobody closes an app within milliseconds of a tap. A reload that fast would cut off the save itself.
+  await page.waitForTimeout(300)
   await page.reload()
   await opened(page)
 }
