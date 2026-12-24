@@ -253,9 +253,11 @@ test.describe('habit reminders', () => {
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await expect.poll(async () => (await planned(page)).length).toBe(21)
 
-    server.auth.revoke(me)
     await openPage(page, 'Account')
-    await page.getByRole('button', { name: 'Sync now' }).click()
+    const syncNow = page.getByRole('button', { name: 'Sync now' })
+    await expect(syncNow).toBeVisible()
+    server.auth.revoke(me)
+    await syncNow.click()
     await expect(page.getByText('You were signed out.')).toBeVisible()
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Sign in again' })).toBeVisible()
