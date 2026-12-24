@@ -253,6 +253,32 @@ it('sorts what was done by the area of the item, or of its goal', async () => {
   expect((await data.progress.done(of('2026-12-08', 'week'))).total).toBe(4)
 })
 
+it('says the same from memory as from the database', async () => {
+  const { data } = world
+  const read = await habit('Read')
+  await tick(
+    read,
+    from('2026-12-05', 14).filter((_, i) => i % 3 > 0),
+  )
+  at('2026-12-20')
+  const all = async () => {
+    const spans = [of('2026-12-08', 'week'), of('2026-12-20', 'week'), of('2026-12-20', 'year')]
+    return Promise.all(
+      spans.flatMap((span) => [
+        data.progress.done(span),
+        data.progress.habits(span),
+        data.progress.year(span),
+      ]),
+    )
+  }
+  const fresh = await all()
+  // Streaks need every day there is, and leave them in memory.
+  await data.progress.streaks()
+  expect(await all()).toEqual(fresh)
+  await data.habits.tick(read, '2026-12-19')
+  expect((await data.progress.done(of('2026-12-20', 'week'))).total).toBe(4)
+})
+
 it('waits for the whole history on a new device', async () => {
   const { data, store } = world
   expect(await data.progress.ready()).toBe(true)

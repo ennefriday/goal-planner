@@ -18,16 +18,16 @@ export function DoneBlock({ span, today }: BlockProps) {
     >
       {(done) => (
         <div className="flex max-w-2xl flex-col gap-3">
-          <p>
-            <span className="block font-extrabold text-display leading-[1.1]">
+          <div>
+            <p className="font-extrabold text-display leading-[1.1]">
               <Roll>{numberWords(done.total)}</Roll>
-            </span>
+            </p>
             {done.before !== null && (
-              <span className="text-muted">
+              <p className="text-muted">
                 <Roll>{compareWords(done)}</Roll>
-              </span>
+              </p>
             )}
-          </p>
+          </div>
           <Bars
             label="Done over time"
             unit={done.span.unit}

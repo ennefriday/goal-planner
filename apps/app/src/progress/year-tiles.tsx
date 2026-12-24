@@ -17,6 +17,8 @@ import { useWidth } from './use-width'
 
 /** Smaller than this, in pixels, a tile and its gap are hard to see and to hit. */
 const LEAST = 13
+/** As wide as the short name of a month gets. */
+const LONG_MONTH = 'Sept'
 const DATE = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } as const
 
 type YearDay = YearWall['days'][number]
@@ -51,9 +53,10 @@ export function YearTiles({
   const last = period.end < today ? period.end : today
   const [picked, setPicked] = useState(last)
   const [over, setOver] = useState<Day>()
+  const [probe, name] = useWidth()
   const lines = useMemo(
-    () => (width > 0 ? yearWall(period, weekStart, width, LEAST) : []),
-    [period, weekStart, width],
+    () => (width > 0 ? yearWall(period, weekStart, { width, tile: LEAST, name }) : []),
+    [period, weekStart, width, name],
   )
   const byDay = useMemo(() => new Map(days.map((each) => [each.day, each])), [days])
   const day = over ?? picked
@@ -86,7 +89,13 @@ export function YearTiles({
   }
 
   return (
-    <div data-area={chosen ? areaOf(chosen.area).area : undefined} className="flex flex-col gap-3">
+    <div
+      data-area={chosen ? areaOf(chosen.area).area : undefined}
+      className="relative flex flex-col gap-3"
+    >
+      <span ref={probe} aria-hidden className="invisible absolute pr-1.5 text-label">
+        {LONG_MONTH}
+      </span>
       <div
         ref={measure}
         role="slider"
@@ -115,6 +124,7 @@ export function YearTiles({
             byDay={byDay}
             today={today}
             size={width / line.columns}
+            name={name}
             // The others stay as they are while someone goes from day to day.
             picked={line.tiles.find((tile) => tile.day === day)}
           />
@@ -147,11 +157,13 @@ type LineProps = {
   today: Day
   /** Of a tile with its gap. */
   size: number
+  /** The room of a month's name. */
+  name: number
   /** The chosen day, if it is on this line. */
   picked: WallLine['tiles'][number] | undefined
 }
 
-const Line = memo(function Line({ index, line, byDay, today, size, picked }: LineProps) {
+const Line = memo(function Line({ index, line, byDay, today, size, name, picked }: LineProps) {
   const gap = Math.max(2, size * 0.14)
   const side = size - gap
   return (
@@ -162,7 +174,7 @@ const Line = memo(function Line({ index, line, byDay, today, size, picked }: Lin
             key={day}
             className="absolute"
             style={
-              column > line.columns - 3
+              (line.columns - column) * size < name
                 ? { right: 0 }
                 : { left: `${(column / line.columns) * 100}%` }
             }

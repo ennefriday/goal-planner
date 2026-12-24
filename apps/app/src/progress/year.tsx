@@ -55,7 +55,9 @@ function Chooser({ wall: { habits, chosen } }: { wall: YearWall }) {
         className="pressable flex min-h-11 max-w-full items-center gap-2 self-start rounded-sm bg-surface px-3 text-left font-semibold"
       >
         <Face habit={chosen} />
-        <span className="min-w-0 truncate">{chosen?.habit.name ?? 'All habits'}</span>
+        <span className="line-clamp-2 min-w-0 break-words py-1 leading-tight">
+          {chosen?.habit.name ?? 'All habits'}
+        </span>
         <ChevronDown aria-hidden className="size-5 shrink-0 text-muted" strokeWidth={2.2} />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Show">

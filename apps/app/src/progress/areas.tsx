@@ -71,8 +71,12 @@ const Wall = memo(function Wall({ areas }: { areas: AreaShare[] }) {
   const small = wall.find((tile) => !layoutOf(tile))
   const shared = wall.find(({ items }) => items.length > 1)
   return (
-    <div className="relative flex flex-col gap-3">
-      <span ref={probe} aria-hidden className="invisible absolute font-semibold text-body">
+    <div className="relative flex min-w-0 flex-col gap-3">
+      <span
+        ref={probe}
+        aria-hidden
+        className="invisible absolute whitespace-nowrap font-semibold text-body"
+      >
         {PROBE}
       </span>
       <ul ref={measure} aria-label="Life areas" className="relative" style={{ height }}>

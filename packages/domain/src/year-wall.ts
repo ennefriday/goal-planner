@@ -8,20 +8,23 @@ export interface WallLine {
   months: { day: Day; column: number }[]
 }
 
-/** A month's name needs the room of this many columns. */
-const NAME = 3
+export interface WallRoom {
+  width: number
+  /** Tiles are never smaller than this, as long as four lines are enough for that. */
+  tile: number
+  /** What the name of a month needs. */
+  name: number
+}
 
-/** Tiles are never smaller than `least`, in the unit of `width`, as long as four lines are enough for that. */
 export function yearWall(
   { start, end }: Period,
   weekStart: WeekStart,
-  width: number,
-  least: number,
+  { width, tile, name }: WallRoom,
 ): WallLine[] {
   const first = weekOf(start, weekStart).start
   const weeks = Math.floor(daysBetween(first, end) / 7) + 1
   let count = 1
-  while (count < 4 && width / Math.ceil(weeks / count) < least) count++
+  while (count < 4 && width / Math.ceil(weeks / count) < tile) count++
   const columns = Math.ceil(weeks / count)
 
   const lines: WallLine[] = Array.from({ length: count }, () => ({
@@ -39,10 +42,18 @@ export function yearWall(
     if (day.endsWith('-01') || line.tiles.length === 0) line.months.push({ day, column })
     line.tiles.push({ day, column, row: at % 7 })
   }
-  for (const line of lines) {
-    // When the next month begins too soon, that name would run into this one.
-    const [begun, next] = line.months
-    if (begun && next && next.column - begun.column < NAME) line.months.shift()
+  const apart = Math.ceil((name * columns) / width)
+  return lines.map((line) => ({ ...line, months: spaced(line.months, apart) }))
+}
+
+/** Leaves out names that would run into the next one. A month that begins here comes before one that began earlier. */
+function spaced(months: WallLine['months'], apart: number): WallLine['months'] {
+  const [begun, next] = months
+  const isTight = begun && next && next.column - begun.column < apart && !begun.day.endsWith('-01')
+  const kept: WallLine['months'] = []
+  for (const month of isTight ? months.slice(1) : months) {
+    const before = kept.at(-1)
+    if (!before || month.column - before.column >= apart) kept.push(month)
   }
-  return lines
+  return kept
 }

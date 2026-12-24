@@ -1,5 +1,6 @@
-const PADDING = 20
-const ICON = 28
+/** On both sides together, and the icon with the room beside it. In rem, as in the classes of the tile. */
+const PADDING = 1.25
+const ICON = 1.75
 
 let pen: CanvasRenderingContext2D | null | undefined
 
@@ -28,16 +29,16 @@ export function tileLayout(
   value: string,
   rem: number,
 ): 'stacked' | 'line' | null {
-  const inside = { width: width - PADDING, height: height - PADDING }
+  const inside = { width: width - PADDING * rem, height: height - PADDING * rem }
   const [label, title] = [0.875 * rem, 1.25 * rem]
   const nameWide = widthOf(name, 600, label) + 1
   const valueWide = widthOf(value, 800, title) + 1
   const longestWord = Math.max(...name.split(/\s/).map((word) => widthOf(word, 600, label) + 1))
   const lines = nameWide <= inside.width ? 1 : 2
   const high = title * 1.5 + lines * label * 1.25
-  if (inside.width >= Math.max(longestWord, valueWide + ICON) && inside.height >= high) {
+  if (inside.width >= Math.max(longestWord, valueWide + ICON * rem) && inside.height >= high) {
     return 'stacked'
   }
-  const isFlat = inside.width >= valueWide + 8 + nameWide && inside.height >= title * 1.15
+  const isFlat = inside.width >= valueWide + 0.5 * rem + nameWide && inside.height >= title * 1.15
   return isFlat ? 'line' : null
 }

@@ -82,17 +82,23 @@ export function ProgressPage() {
           // A week near the end of a month is in the month it ends in, up to today.
           onChange={(next) => show({ unit: next, on: soFar(span, today)?.end ?? today })}
         />
-        <div className="-mx-2.5 flex items-center justify-between gap-2">
-          <IconButton icon={ChevronLeft} label="Earlier" onClick={() => step(-1)} />
-          <p role="status" className="text-center font-bold">
-            {spanName(span, today)}
-          </p>
-          <IconButton
-            icon={ChevronRight}
-            label="Later"
-            disabled={span.start >= now.start}
-            onClick={() => step(1)}
-          />
+        <div className="@container -mx-2.5">
+          {/* With large text on a small phone the name takes a line of its own. */}
+          <div className="flex @max-[12rem]:flex-wrap items-center justify-between gap-x-2">
+            <IconButton icon={ChevronLeft} label="Earlier" onClick={() => step(-1)} />
+            <p
+              role="status"
+              className="@max-[12rem]:-order-1 @max-[12rem]:basis-full text-center font-bold"
+            >
+              {spanName(span, today)}
+            </p>
+            <IconButton
+              icon={ChevronRight}
+              label="Later"
+              disabled={span.start >= now.start}
+              onClick={() => step(1)}
+            />
+          </div>
         </div>
       </div>
       <div className="flex flex-col gap-12">
