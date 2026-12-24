@@ -50,7 +50,7 @@ export const CheckIn = memo(function CheckIn({ plan, onWriting }: CheckInProps) 
                 done={card.done}
                 improve={improve}
                 onOpen={() => setSheet((last) => ({ open: true, key: (last?.key ?? 0) + 1 }))}
-                onPutAway={putAway}
+                onPutAway={() => putAway('morning')}
               />
               <p role="status" className="text-label text-muted">
                 {first && !sheet?.open && (
@@ -64,7 +64,7 @@ export const CheckIn = memo(function CheckIn({ plan, onWriting }: CheckInProps) 
               checkIn={checkIn}
               locked={locked}
               onWriting={onWriting}
-              onPutAway={putAway}
+              onPutAway={() => putAway('evening')}
             />
           )}
         </section>

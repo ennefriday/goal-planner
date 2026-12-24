@@ -47,7 +47,7 @@ export function MorningCard({ tasks, done, improve, onOpen, onPutAway }: Morning
       </Opener>
       {!done && (
         <div className="p-2">
-          <IconButton icon={X} label="Put away for today" onClick={onPutAway} />
+          <IconButton icon={X} label="Put away for this morning" onClick={onPutAway} />
         </div>
       )}
     </div>

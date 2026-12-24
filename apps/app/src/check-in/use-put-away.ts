@@ -1,20 +1,27 @@
-import type { Day } from '@goalwren/domain'
+import type { CheckInCard, Day } from '@goalwren/domain'
 import { toast } from '@goalwren/ui/components'
 import { useState } from 'react'
 import { remember, remembered } from '../remember'
 
 const KEY = 'goalwren.check-in.put-away'
 
-/** Whether this device keeps the check-in out of the way for the day. */
+type Half = CheckInCard['half']
+
+/** What this device keeps out of the way for the day. The morning and the evening each go on their own. */
 export function usePutAway(day: Day) {
-  const [away, setAway] = useState(() => remembered(KEY) === day)
-  const set = (next: boolean) => {
-    remember(KEY, next ? day : '')
-    setAway(next)
+  // Such as "2026-12-24 morning evening".
+  const [kept, setKept] = useState(() => remembered(KEY) ?? '')
+  const [keptDay, ...halves] = kept.split(' ')
+  const set = (next: string) => {
+    remember(KEY, next)
+    setKept(next)
   }
-  const putAway = () => {
-    set(true)
-    toast('Put away until tomorrow', { onUndo: () => set(false) })
+  const away = keptDay === day ? (halves as Half[]) : []
+  const putAway = (half: Half) => {
+    set([day, ...away, half].join(' '))
+    toast(half === 'morning' ? 'Put away for this morning' : 'Put away until tomorrow', {
+      onUndo: () => set([day, ...away].join(' ')),
+    })
   }
   return { away, putAway }
 }

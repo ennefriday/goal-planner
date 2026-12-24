@@ -154,7 +154,8 @@ typing mistakes.
 
 ### Check-in
 
-A small card at the top of Today. It is never in the way: one tap opens it, one tap puts it away for the day.
+A small card at the top of Today. It is never in the way: one tap opens it, one tap puts it away. The morning
+and the evening one go separately.
 
 - **Morning** (until noon): "What matters today?" Shows yesterday's "improve" line, if there is one. Choose up to
   three tasks from today's, overdue and undated ones, or type a new one. Chosen tasks move to the top of Today's

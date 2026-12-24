@@ -1,5 +1,5 @@
 import { habitId } from '../habits/open'
-import { group, quickAdd, savedTasks } from '../tasks/open'
+import { group, savedTasks } from '../tasks/open'
 import {
   ask,
   checkIn,
@@ -192,20 +192,25 @@ test('yesterday’s line comes back, and only today asks', async ({
   await expect(checkIn(page)).toHaveCount(0)
 })
 
-test('put away, it is gone for the day, on this device, with a way back', async ({
+test('put away, it is gone for the morning, on this device, with a way back', async ({
   page,
   openTasks,
 }) => {
   await openTasks(page, TASKS, '/')
-  const away = checkIn(page).getByRole('button', { name: 'Put away for today' })
+  const away = checkIn(page).getByRole('button', { name: 'Put away for this morning' })
   await away.click()
   await expect(checkIn(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(ask(page)).toBeVisible()
   await away.click()
   await restart(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await expect(checkIn(page)).toHaveCount(0)
   await timeIs(page, '19:00')
-  await expect(quickAdd(page)).toHaveCount(0)
+  await expect(checkIn(page)).toBeVisible()
+  await checkIn(page).getByRole('button', { name: 'Put away for today' }).click()
+  await restart(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   await expect(checkIn(page)).toHaveCount(0)
   await timeIs(page, '08:00', daysAgo(-1))
   await expect(ask(page)).toBeVisible()

@@ -32,13 +32,17 @@ export interface CheckInCard {
   done: boolean
 }
 
-/** What shows at the top of Today, if anything. */
+/** What shows at the top of Today, if anything. `putAway` are the halves the user closed today. */
 export function checkInCard(
   part: PartOfDay,
   checkIn: { morningAt: string | null; mood: number | null } | null,
-  putAway: boolean,
+  putAway: readonly CheckInCard['half'][],
 ): CheckInCard | null {
-  if (putAway) return null
+  const card = cardFor(part, checkIn)
+  return card && !putAway.includes(card.half) ? card : null
+}
+
+function cardFor(part: PartOfDay, checkIn: Parameters<typeof checkInCard>[1]): CheckInCard | null {
   const felt = checkIn !== null && checkIn.mood !== null
   if (felt || part === 'evening') return { half: 'evening', done: felt }
   if (checkIn !== null && checkIn.morningAt !== null) return { half: 'morning', done: true }
