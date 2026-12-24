@@ -18,6 +18,7 @@ import {
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { BadgesBlock } from '../badges/section'
+import { ReviewOnProgress } from '../review/card'
 import { Screen } from '../shell/screen'
 import { GoalsBlock } from './goals'
 import { MoodBlock } from './mood'
@@ -68,6 +69,7 @@ export function ProgressPage() {
   }
   return (
     <Screen title="Progress">
+      <ReviewOnProgress today={today} />
       <div className="flex max-w-md flex-col gap-3 pb-8">
         <SegmentedControl
           label="Time"

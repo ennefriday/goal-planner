@@ -40,13 +40,15 @@ import { type Details, DetailsSheet } from './details-sheet'
 import { Paper } from './load-paper'
 import type { PaperHandle } from './paper'
 import { VersionsSheet } from './versions-sheet'
-import { dayTitle } from './words'
+import { dayTitle, weekTitle } from './words'
 
 type EntryPageProps = {
   id: string
   /** The entry doesn't exist yet. Its first words make it. */
   isNew: boolean
   mood?: number
+  /** It looks back on the week that starts on this day, and is named after it. */
+  week?: Day
   /** Called once, when a new entry exists. */
   onMade: () => void
 }
@@ -131,12 +133,12 @@ function Frame({
 type SittingProps = EntryPageProps & { item: EntryWithTags | null; today: Day }
 
 /** One sitting at an entry: it saves by itself, and what someone types is never replaced or lost. */
-function Sitting({ id, item, today, mood, onMade }: SittingProps) {
+function Sitting({ id, item, today, mood, week, onMade }: SittingProps) {
   const { journal, trash } = useData()
   const navigate = useNavigate()
   const paper = useRef<PaperHandle>(null)
   const [first] = useState(item?.entry ?? null)
-  const [title, setTitle] = useState(first?.title ?? '')
+  const [title, setTitle] = useState(first?.title ?? (week ? weekTitle(week) : ''))
   /** The words as they are now, for a save that happens after the page has gone. */
   const now = useRef({
     title,
@@ -149,7 +151,7 @@ function Sitting({ id, item, today, mood, onMade }: SittingProps) {
     startWriting(journal, {
       id,
       entry: first,
-      start: mood ? { mood } : {},
+      start: { ...(mood && { mood }), ...(week && { kind: 'reflection' }) },
       onNewText: (next) => {
         setTitle(next.title ?? '')
         now.current.title = next.title ?? ''

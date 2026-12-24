@@ -1,0 +1,11 @@
+/* The tiles of a week drop into place one after another, day by day. */
+.mosaic-tile {
+  animation: mosaic-tile var(--time-reward) var(--ease-pop) calc(var(--at) * 28ms) backwards;
+}
+
+@keyframes mosaic-tile {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.7);
+  }
+}
