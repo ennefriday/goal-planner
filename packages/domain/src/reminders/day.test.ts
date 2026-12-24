@@ -35,6 +35,15 @@ describe('the morning one', () => {
     ])
   })
 
+  it('leaves out a task that has a reminder of its own, or none by choice', () => {
+    const tasks = [
+      task('Milk'),
+      { ...task('Quiet'), remind: 'off' as const },
+      { ...task('Own'), remind: 'chosen' as const, reminderAt: '2026-12-23T15:00:00Z' },
+    ]
+    expect(of({ tasks, settings: MORNING })).toEqual(['12-23T07:00 morning Milk'])
+  })
+
   it('says nothing when there is nothing to say', () => {
     expect(of({ settings: MORNING })).toEqual([])
     expect(of({ tasks: [task('Call', TODAY, '15:00')], settings: MORNING })).toEqual([])

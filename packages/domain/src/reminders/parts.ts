@@ -51,7 +51,9 @@ export function partOf(view: View, slot: ReminderSlot, on: Day): ReminderPart | 
     }
     case 'morning': {
       const names = facts.tasks
-        .filter(({ dueDate, dueTime }) => dueDate === on && !dueTime)
+        .filter(({ dueDate, dueTime, remind }) => {
+          return dueDate === on && !dueTime && remind !== 'off' && remind !== 'chosen'
+        })
         .map(({ title }) => title)
       const late = facts.lateTasks + facts.tasks.filter((task) => isLate(task, on)).length
       // What is late never comes by itself. It would be the same every morning.
