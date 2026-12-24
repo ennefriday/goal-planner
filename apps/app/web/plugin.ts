@@ -22,6 +22,7 @@ const link = (attrs: Record<string, string>): HtmlTagDescriptor => ({
 
 const tags = (): HtmlTagDescriptor[] => [
   meta('description', 'Set your goals. Keep the habits that get you there.'),
+  { tag: 'script', attrs: { src: '/old.js', defer: true }, injectTo: 'head' },
   link({ rel: 'manifest', href: '/manifest.webmanifest' }),
   link({ rel: 'apple-touch-icon', href: '/icons/180.png' }),
   meta('mobile-web-app-capable', 'yes'),

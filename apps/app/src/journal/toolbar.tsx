@@ -84,7 +84,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ref={mount}
       role="toolbar"
       aria-label="Text style"
-      className="journal-bar fixed inset-x-0 bottom-(--keyboard,0px) z-10 border-line border-t bg-bg pb-[env(safe-area-inset-bottom)] desk:sticky desk:top-0 desk:bottom-auto desk:mb-6 desk:border-t-0 desk:border-b desk:pb-0"
+      className="journal-bar fixed inset-x-0 bottom-(--keyboard,0px) z-10 border-line border-t bg-bg pb-[max(0px,env(safe-area-inset-bottom)-var(--keyboard,0px))] desk:sticky desk:top-0 desk:bottom-auto desk:mb-6 desk:border-t-0 desk:border-b desk:pb-0"
     >
       <div className="flex justify-between gap-0.5 overflow-x-auto px-1.5 py-1 desk:justify-start desk:px-0 desk:py-2">
         {STYLES.map(({ name, label, Icon, run }) => (

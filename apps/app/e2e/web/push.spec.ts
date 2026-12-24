@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { press, Q, skip, title, write } from '../onboarding/open'
 import { addHabit, PRAY, rowsOf } from '../phone'
 import { signIn, welcomed } from '../signed-in'
 import { onIPhone, pusher, shown, withFirebase } from './iphone'
@@ -197,4 +198,27 @@ test('the test goes through the server', async ({ page, server }) => {
   )
   const [phone] = server.push.devices.values()
   expect(phone?.items.at(-1)).toMatchObject({ title: 'Test reminder' })
+})
+
+base.describe('the welcome', () => {
+  base('asks by the tap on "Remind me", and only then', async ({ page, server }) => {
+    const me = server.auth.addUser('new@example.com', 'secret words')
+    await signIn(page, server, me)
+    await onIPhone(page)
+    await withFirebase(page)
+    await page.goto('/')
+    await skip(page, Q.areas)
+    await skip(page, Q.goal)
+    await write(page, Q.habit, 'Read')
+    await page.getByRole('radio', { name: 'Evening' }).check()
+    await press(page, 'Next')
+    await press(page, 'Later today')
+    const asked = () => page.evaluate(() => localStorage.getItem('iphone.asked'))
+    await expect(title(page, Q.end)).toBeVisible()
+    expect(await asked()).toBeNull()
+    await press(page, /^Remind me at/)
+    await expect(page.getByText(/^Reminder on/)).toBeVisible()
+    expect(await asked()).toBe('1')
+    await expect.poll(() => plan(server).join(), { timeout: 8000 }).toContain('Read')
+  })
 })

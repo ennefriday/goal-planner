@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, signedOutTest } from '../signed-in'
-import { FOLDERS } from './build'
+import { FOLDERS, SERVER } from './build'
 
 const TYPES: Record<string, string> = {
   '.css': 'text/css',
@@ -25,7 +25,9 @@ function headersFor(path: string): Record<string, string> {
     if (line.startsWith('/')) applies = path.startsWith(line.replace('*', ''))
     const [, name, value] = /^ {2}([\w-]+): (.*)$/.exec(line) ?? []
     // Only for https, and this is http.
-    if (applies && name && value && name !== 'Strict-Transport-Security') headers[name] = value
+    if (applies && name && value && name !== 'Strict-Transport-Security') {
+      headers[name] = value.replace(/\w+\.supabase\.co/g, SERVER)
+    }
   }
   return headers
 }
