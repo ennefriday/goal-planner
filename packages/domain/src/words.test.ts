@@ -5,6 +5,7 @@ import {
   countWords,
   dayWords,
   parseNumber,
+  partWords,
   scheduleWords,
   spanName,
   timeWords,
@@ -87,4 +88,18 @@ it('names a week, a month and a year, with the year only when it is another one'
   expect(words('2026-12-01', 'week')).toMatch(/^30 Nov\s–\s6 Dec$/)
   expect(words('2025-12-30', 'week')).toMatch(/^29 Dec 2025\s–\s4 Jan 2026$/)
   expect(words('2025-03-01', 'month')).toBe('March 2025')
+})
+
+it('names the parts of a week, a month and a year, short for under a bar and in full', () => {
+  const words = (start: string, end: string, unit: 'week' | 'month' | 'year') =>
+    partWords({ start, end }, unit, '2026-12-24', 'en-GB')
+  expect(words('2026-12-21', '2026-12-21', 'week')).toEqual({ short: 'M', full: 'Mon 21 Dec' })
+  expect(words('2026-12-24', '2026-12-24', 'week')).toEqual({ short: 'T', full: 'Today' })
+  expect(words('2026-12-07', '2026-12-13', 'month')).toEqual({
+    short: '7',
+    full: expect.stringMatching(/^7\s?–\s?13 Dec$/),
+  })
+  expect(words('2026-11-01', '2026-11-01', 'month')).toEqual({ short: '1', full: '1 Nov' })
+  expect(words('2026-11-01', '2026-11-30', 'year')).toEqual({ short: 'N', full: 'November' })
+  expect(words('2025-11-01', '2025-11-30', 'year')).toEqual({ short: 'N', full: 'November 2025' })
 })
