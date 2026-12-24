@@ -40,7 +40,7 @@ export function Areas() {
   }
   const own = areas.filter((area) => !area.isDefault)
   return (
-    <>
+    <div data-glide-scope className="relative flex flex-col gap-3">
       <SubHeading>Yours</SubHeading>
       {own.length === 0 ? (
         <p className="text-muted">None yet. Add one, such as Music.</p>
@@ -92,14 +92,15 @@ export function Areas() {
           }}
         </SortableList>
       )}
-      <Button variant="quiet" wide icon={Plus} onClick={() => open(null)}>
+      <Button data-glide="new" variant="quiet" wide icon={Plus} onClick={() => open(null)}>
         New area
       </Button>
 
-      <div className="pt-4">
+      <div data-glide="always title" className="pt-4">
         <SubHeading>Always there</SubHeading>
       </div>
       <ul
+        data-glide="always"
         aria-label="Always there"
         className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3"
       >
@@ -118,6 +119,6 @@ export function Areas() {
           onClose={() => setSheet((last) => last && { ...last, open: false })}
         />
       )}
-    </>
+    </div>
   )
 }

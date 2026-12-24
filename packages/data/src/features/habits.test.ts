@@ -417,7 +417,7 @@ describe('pausing and ending', () => {
 })
 
 describe('badges', () => {
-  const keys = async () => (await world.data.badges.list()).map((badge) => badge.badgeKey)
+  const keys = async () => (await world.data.badges.list()).map((badge) => badge.key)
 
   it('are earned once and stay', async () => {
     const id = await world.data.habits.create({ name: 'Read', schedule: daily })

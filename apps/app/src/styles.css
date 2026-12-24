@@ -32,6 +32,18 @@
   grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
 }
 
+/* The fifteen badges: three across on a phone and five on a desktop, so that both make a whole mosaic. Two when text
+   is large. */
+@utility badge-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(max(5.5rem, calc((100% - 20px) / 3)), 1fr));
+
+  @variant desk {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
 /* A percentage set by dragging. The part before the thumb is filled. Set `--at` from 0 to 1, and `--fill` and
    `--track` for other colours. */
 @utility slider {
@@ -87,6 +99,16 @@
   --animate-reward-fill: fade-in var(--time-reward) var(--ease-out) 200ms backwards;
   --animate-reward-tick: tick-in var(--time-reward) var(--ease-out) 200ms backwards;
 
+  /* The card for a new badge. */
+  --animate-reward-in: reward-in var(--time-reward) var(--ease-out);
+
+  @keyframes reward-in {
+    from {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+  }
+
   /* A wrong PIN shakes its head. */
   --animate-shake: shake 320ms var(--ease-out);
 
@@ -128,12 +150,27 @@
       --toast-bottom: 1.5rem;
     }
 
+    --reward-bottom: calc(5rem + env(safe-area-inset-bottom));
+
+    @variant desk {
+      --reward-bottom: 2.5rem;
+    }
+
     /* And above the Add button, where there is one. */
     &:has([data-floating]) {
       --toast-bottom: 9.25rem;
 
       @variant desk {
         --toast-bottom: 1.5rem;
+      }
+    }
+
+    /* And above the card for a new badge. */
+    &:has([data-reward]) {
+      --toast-bottom: calc(5.5rem + var(--reward-room, 0px));
+
+      @variant desk {
+        --toast-bottom: calc(3rem + var(--reward-room, 0px));
       }
     }
   }
@@ -305,6 +342,17 @@ body:has([data-writing]) {
    would take the cursor out of an entry each time someone looks at another app. */
 [data-away] body {
   opacity: 0;
+}
+
+/* The Add button would show behind the corner of the card for a new badge. */
+[data-floating] {
+  transition:
+    scale var(--time-tick) var(--ease-out),
+    opacity var(--time-tick) var(--ease-out);
+
+  body:has([data-reward]) & {
+    opacity: 0;
+  }
 }
 
 /* Screens slide in slightly and fade. Movement and fading only. */
