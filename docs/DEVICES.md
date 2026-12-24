@@ -1,0 +1,104 @@
+# iPhone and Windows
+
+The plan for Phase 8. Waiting for the user's approval.
+
+The screens are the same everywhere. This is about what differs: getting the app, opening it offline, reminders, updates,
+and on a computer the keyboard.
+
+## Part 1: Windows
+
+### Reminders on the computer
+
+- Windows itself keeps the reminders of the next seven days, as Android does. They come at their time **even when
+  Goalwren is closed**. So there is no icon by the clock and nothing that starts with the computer.
+- The same plan, words and quiet hours as on the phone. A click opens the right place, and Done and Snooze work.
+- **Off at first for someone who also uses the Android app**, so nothing reminds twice. Settings, Notifications has a switch
+  for this computer only: "Remind me on this computer". Without a phone it is on, once the user has a first reminder.
+- A computer that was off or asleep at the time shows a reminder only up to five minutes later. After that it is dropped,
+  and Today shows it.
+
+### Keyboard
+
+| Key | Does |
+|---|---|
+| `Ctrl` + `K` | Opens search from anywhere. It also finds screens and "Add a task", "Add a habit", "New entry" |
+| `N` | Adds a task |
+| `T` | Goes to Today |
+| `1` to `8` | Opens a place in the sidebar |
+| `?` | Shows this list |
+
+Single keys do nothing while typing or while a sheet is open. They work in any browser on a computer too.
+
+### The window
+
+- Opens where and as large as it was left. A second start brings the open window to the front.
+- Its title bar follows the theme.
+
+### Updates
+
+- Goalwren looks for a new version when it opens and once a day. It downloads quietly, and one line in Settings, About and
+  in News says "A new version is ready" with "Restart now". Otherwise it is there at the next start. Never in the middle of
+  something.
+- Each update is signed with a key of our own. **Losing it means everyone must install again by hand**, as with the Android
+  key, so it is kept the same way.
+- Windows still warns at the first install, because a certificate costs money every year. Decide at the release.
+
+## Part 2: the web version for iPhone
+
+### Getting it
+
+- On an iPhone, the address first shows one screen: "Put Goalwren on your home screen", with the two taps drawn as they
+  look there. It comes **before** signing in, because an iPhone keeps a home screen app and Safari apart: whoever signs in
+  first would have to do it again. "Use it here" is the small way past it.
+- On an Android phone it points to the app first, with the same small way past it.
+- It has its own icon and opening screen in both themes, and no browser bars. Nothing hides behind the notch or the line at
+  the bottom.
+
+### Offline
+
+- After the first visit it opens and works without a connection, like the others.
+- A new version is fetched in the background and used the next time it opens.
+- iPhones can clear the storage of a site that isn't used, but not of an app on the home screen. We also ask to keep it, and
+  everything is in the account anyway.
+
+### Reminders
+
+- An iPhone can't set its own. The server sends all of them, for 21 days ahead, through the same Worker. So they need an
+  internet connection, and the keys of `docs/setup/push.md`.
+- The list goes to the server soon after every change, because a tick has to take its reminder back.
+- iPhones ask for permission only after a tap, so a button in the welcome and in Settings does. It works from iOS 16.4 on,
+  and only from the home screen. Anywhere else one line says so.
+- A tap opens the right place. Buttons such as Done may not exist there: we will see on a real iPhone.
+
+### Hosting
+
+- The files are on Cloudflare, put there by GitHub from `main`, like the Worker.
+- **The address matters.** Everything on an iPhone belongs to it. If it changes later, people have to sign in and add
+  Goalwren to the home screen again. Until there is a domain, only the owner should use it.
+- Strict security headers, as strict as in the Windows app.
+
+## Tried first, before building on it
+
+1. Windows: a reminder set by the installed app comes with the app closed, and a click opens the right place.
+2. iPhone: a push arrives on the home screen app while it is closed.
+
+If the first fails, reminders come while Goalwren runs, with an icon by the clock. If the second fails, iPhones get no
+reminders until there is a real iPhone app, and the welcome says so.
+
+## Tests
+
+- Browser tests also run in WebKit, the engine of Safari, on GitHub: opening, signing in, offline, storage, the journal.
+- The Windows installer and its update are tried on GitHub's Windows machine as far as it goes.
+- What only real devices prove is on a short list for the owner, in simple steps.
+
+## Not in this phase
+
+Android updates and the signing keys (Phase 10), Google sign-in on Windows, a paid Windows certificate, Mac.
+
+| Checked on 2026-12-24 | Source |
+|---|---|
+| Windows shows scheduled notifications while the app is closed, at most 4,096, and drops them after five minutes | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/design/shell/tiles-and-notifications/scheduled-toast) |
+| Updates of a Tauri app have to be signed, and need only a file on a web address | [Tauri](https://v2.tauri.app/plugin/updater/) |
+| Files up to 25 MB can be hosted for free | [Cloudflare](https://developers.cloudflare.com/workers/platform/limits/) |
+| Push on iPhone: iOS 16.4, home screen only, asked for by a tap, and each one must show something | [Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers), [WebKit](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) |
+| Home screen apps keep their storage | [WebKit](https://webkit.org/tracking-prevention/) |
