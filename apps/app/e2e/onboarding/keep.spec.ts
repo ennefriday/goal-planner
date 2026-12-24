@@ -64,6 +64,7 @@ test('without a connection from the second step on', async ({ page, open, server
   await press(page, 'Next')
   await write(page, Q.habit, 'Thank someone')
   await press(page, 'Next')
+  await expect(title(page, Q.start)).toBeVisible()
   await button(page, /^Thank someone/).click()
   await expect(title(page, Q.end)).toBeVisible()
   await press(page, 'Open today')

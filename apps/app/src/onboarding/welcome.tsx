@@ -140,7 +140,7 @@ function Steps({ first }: { first: Progress }) {
         <div className="mx-auto flex min-h-full w-full max-w-[44rem] flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] desk:pt-[8dvh]">
           <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4">
             <StepTiles step={now.step} areas={now.areas} />
-            <div className="-mr-3">
+            <div className="-mr-3 ml-auto">
               <QuietButton onClick={() => props.leave('away')}>Not now</QuietButton>
             </div>
           </header>

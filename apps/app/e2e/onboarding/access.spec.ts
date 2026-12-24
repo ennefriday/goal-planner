@@ -26,6 +26,7 @@ async function* walk(page: Page) {
   await write(page, Q.habit, 'Write down every idea for the shop, however small it seems')
   yield
   await press(page, 'Next')
+  await expect(title(page, Q.start)).toBeVisible()
   await expect(button(page, /^Write down/)).toBeVisible()
   yield
   await press(page, 'Later today')
