@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { openPage } from './settings/open'
-import { expect, goTo, signedOutTest as test } from './signed-in'
+import { expect, goTo, signedOutTest as test, welcomed } from './signed-in'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
@@ -48,6 +48,9 @@ test('creating an account with a code from the email', async ({ page, server }) 
   expect(to).toBe('new@example.com')
   await code(page).pressSequentially(`${sent.slice(0, 4)} ${sent.slice(4)}`)
   await page.keyboard.press('Enter')
+  // A new account begins with the welcome.
+  await expect(title(page, 'What do you want more of?')).toBeVisible()
+  await button(page, 'Not now').click()
   await expect(title(page, 'Today')).toBeVisible()
   await goTo(page, 'Settings')
   await openPage(page, 'Account')
@@ -104,7 +107,7 @@ test('a new code can be asked for after a minute', async ({ page, server }) => {
 })
 
 test('signing in, after a wrong password and a lost connection', async ({ page, server }) => {
-  server.auth.addUser('me@example.com', 'secret words')
+  welcomed(server, server.auth.addUser('me@example.com', 'secret words'))
   await useEmail(page)
   await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'username')
   await expect(password(page)).toHaveAttribute('autocomplete', 'current-password')
@@ -129,6 +132,7 @@ test('signing in, after a wrong password and a lost connection', async ({ page, 
 
 test('resetting a password', async ({ page, server }) => {
   const me = server.auth.addUser('me@example.com', 'forgotten')
+  welcomed(server, me)
   await useEmail(page)
   await page.getByLabel('Email').fill('me@example.com')
   await button(page, 'Reset password').click()

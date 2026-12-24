@@ -74,6 +74,8 @@ export function SegmentedControl<T extends string>({
 type ChipsProps<T extends string> = GroupProps<T> & {
   /** Shares one line equally, for short options such as weekdays. */
   equal?: boolean
+  /** Equal columns, as many as fit, for a few options of about the same length. */
+  columns?: boolean
   /** Shows only the icons. The labels are still read aloud. */
   iconsOnly?: boolean
 } & (
@@ -83,7 +85,7 @@ type ChipsProps<T extends string> = GroupProps<T> & {
 
 /** A short list to pick one or several from, such as weekdays or a life area. */
 export function Chips<T extends string>(props: ChipsProps<T>) {
-  const { label, hideLabel, options, value, equal, iconsOnly } = props
+  const { label, hideLabel, options, value, equal, columns, iconsOnly } = props
   const name = useId()
   const toggle = (option: T) => {
     if (!props.multiple) return props.onChange(option)
@@ -100,7 +102,9 @@ export function Chips<T extends string>(props: ChipsProps<T>) {
         className={cx(
           equal
             ? 'grid auto-cols-fr grid-flow-col gap-1 max-[22rem]:grid-flow-row max-[22rem]:grid-cols-4'
-            : 'flex flex-wrap gap-2',
+            : columns
+              ? 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2'
+              : 'flex flex-wrap gap-2',
         )}
       >
         {options.map((option) => (

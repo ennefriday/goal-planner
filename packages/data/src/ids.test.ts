@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { fixedId, newId } from './ids'
+import { defaultAreaId, fixedId, newId } from './ids'
 
 it('builds the same id for the same parts, on every device and in every version', () => {
   // If this fails, installed apps would make a second row for the same day. Never change these.
@@ -16,4 +17,11 @@ it('builds the same id for the same parts, on every device and in every version'
 
 it('makes a new id every time otherwise', () => {
   expect(newId()).not.toBe(newId())
+})
+
+it('builds the id of a usual life area as the database does', () => {
+  const user = 'c0a1f0de-0000-4000-8000-000000000001'
+  const md5 = createHash('md5').update(`goalwren:${user}:category:health`).digest('hex')
+  const id = defaultAreaId(user, 'health')
+  expect(id.replaceAll('-', '')).toBe(`${md5.slice(0, 12)}8${md5.slice(13, 16)}a${md5.slice(17)}`)
 })

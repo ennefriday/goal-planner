@@ -29,11 +29,16 @@ export const signedOutTest = base.extend<{ server: FakeSupabase }>({
   ],
 })
 
+/** An account that is past the welcome. Everyone else without any items is taken to it. */
+export const welcomed = (server: FakeSupabase, user: User) =>
+  server.save(user, 'profiles', { onboarding_done_at: new Date().toISOString() }, user.id)
+
 /** The same, with `me` signed in before the test starts. */
 export const test = signedOutTest.extend<{ me: User }>({
   me: [
     async ({ page, server }, use) => {
       const me = server.auth.addUser('me@example.com', 'secret words')
+      welcomed(server, me)
       await signIn(page, server, me)
       await use(me)
     },
