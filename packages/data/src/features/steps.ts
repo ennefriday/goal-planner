@@ -99,6 +99,23 @@ export function steps(store: Store) {
       return (await habits(store).list()).filter(({ habit }) => ids.has(habit.id))
     },
 
+    /** What to restore to get an item back from the trash: itself, or what it was deleted together with. */
+    trashed: async ({ type, id }: StepParent) => {
+      let table = type
+      let row: Row<StepParent['type']> | undefined = await db[table].get(id)
+      if (!row?.deletedAt) return null
+      const { title: name, deletedAt } = row
+      while (table !== 'goals') {
+        const { planId = null, goalId } = row as Partial<Row<'milestones'>>
+        const above: StepParent['type'] = planId ? 'plans' : 'goals'
+        const parent = await db[above].get(planId ?? goalId ?? '')
+        if (parent?.deletedAt !== deletedAt) break
+        table = above
+        row = parent
+      }
+      return { name, restore: { type: table, id: row.id, name: row.title } }
+    },
+
     /** What deleting it takes along, or can. */
     counts: async (of: StepParent) => {
       const under = await itemsUnder(db, of.type, of.id)

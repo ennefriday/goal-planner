@@ -108,6 +108,23 @@ describe('everything under an item', () => {
     })
   })
 
+  it('knows what to restore to get it back', async () => {
+    const { data, clock } = world
+    const { goal, plan, inPlan, loose } = await build()
+    expect(await data.steps.trashed(under('plans', plan))).toBeNull()
+    await data.milestones.trash(loose)
+    clock.now = `${TODAY}T12:00:00Z`
+    await data.goals.trash(goal)
+    expect(await data.steps.trashed(under('milestones', loose))).toMatchObject({
+      restore: { type: 'milestones', id: loose },
+    })
+    expect(await data.steps.trashed(under('milestones', inPlan))).toEqual({
+      name: 'In plan',
+      restore: { type: 'goals', id: goal, name: 'Goal' },
+    })
+    expect(await data.steps.trashed(under('plans', crypto.randomUUID()))).toBeNull()
+  })
+
   it('stays quick with a hundred tasks', async () => {
     const { data } = world
     const goal = await data.goals.create({ title: 'Big' })
