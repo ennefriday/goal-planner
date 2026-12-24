@@ -53,8 +53,9 @@ Month and week calendar, charts and heatmap from real data, weekly review.
 
 ## Phase 7: All notifications
 
-Push, in-app list, every reminder type, quiet hours, weekly summary, background jobs. Signing out must remove
-the phone from push, so the next person using it never gets someone else's reminders.
+Two parts, see the plan in `NOTIFICATIONS.md`. Part 1, on the phone itself: every reminder type, quiet hours and the
+in-app list. Part 2, with a server: push. Signing out must remove the phone from push, so the next person using it
+never gets someone else's reminders.
 
 **Done when:** each type can be turned off by itself, and quiet hours hold.
 

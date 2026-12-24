@@ -294,6 +294,15 @@ From top to bottom, with one switch for all of it: Week, Month, Year, and arrows
 - It opens in under a second with three years of data on a cheap phone. Blocks further down are worked out as they come
   near.
 
-## Not in these phases
+## Phase 7: notifications
 
-Push, the list of notifications and quiet hours (Phase 7).
+Waiting for the user's approval. What is sent and when is in `docs/NOTIFICATIONS.md`.
+
+- **Settings > Notifications** (now "Reminders"): the main switch, then one line for each type with its switch. A type
+  with a time shows it, and a tap changes it. Then quiet hours, "Send a test", and "Reminders not arriving?".
+  Without permission, one line at the top says so, with a button that asks or opens the phone's settings.
+- **Task sheet:** "Remind me" next to the date. With a due time it is on by itself, at that time.
+- **Bell on Today:** a dot when something is new. The list has a heading for each day, and opening it clears the dot.
+  Empty: "Nothing new."
+- **Asking:** the phone asks for permission the first time something would remind, never on opening the app.
+- **On Windows and in a browser** the settings are there, with one line that says reminders come on the phone.
