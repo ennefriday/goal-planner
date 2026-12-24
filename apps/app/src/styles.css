@@ -3,6 +3,28 @@
 @import "@goalwren/ui/components.css";
 @import "@fontsource-variable/urbanist";
 
+/* Room for a list and an open item next to each other, inside an @container. */
+@custom-variant beside {
+  @container (width >= 56rem) {
+    @slot;
+  }
+}
+
+/* One habit in the list: the week goes under the name on a phone, and beside it where there is room. */
+@utility habit-line {
+  display: grid;
+  grid-template: "icon name" "icon week" "icon streak" / auto 1fr;
+
+  @container (width >= 20rem) {
+    grid-template: "icon name name" "icon week streak" / auto 1fr auto;
+  }
+
+  @container (width >= 40rem) {
+    align-items: center;
+    grid-template: "icon name week streak" / auto 1fr auto 8.5rem;
+  }
+}
+
 @layer base {
   html {
     background: var(--bg);
@@ -19,6 +41,15 @@
 
     @variant desk {
       --toast-bottom: 1.5rem;
+    }
+
+    /* And above the Add button, where there is one. */
+    &:has([data-floating]) {
+      --toast-bottom: 9.25rem;
+
+      @variant desk {
+        --toast-bottom: 1.5rem;
+      }
     }
   }
 
@@ -40,6 +71,11 @@
 /* Screens slide in slightly and fade. Movement and fading only. */
 .screen {
   animation: screen-in var(--time-screen) var(--ease-out);
+}
+
+.screen[data-waiting] {
+  animation-delay: 250ms;
+  animation-fill-mode: backwards;
 }
 
 @keyframes screen-in {
