@@ -39,6 +39,8 @@ In a `clear`, a slot has `type` and at least one of `id` and `day`. **A field th
 notification loses the slots that match, and goes when it has none left. That holds for those on the screen and for those
 still planned on the phone.
 
+- A slot of the type `test` is from the test in Settings. The phone shows it at any time. The other types it shows only when
+  it didn't set them itself (`docs/NOTIFICATIONS.md`, "One plan, two halves").
 - The order of the keys, of the slots' fields and of the messages means nothing. Ignore a key or a `kind` you don't know.
 - All of it together is at most 4,000 bytes, because Firebase allows 4,096. A longer `title` or `body` is cut and ends
   with `…`. `slots` are never cut.

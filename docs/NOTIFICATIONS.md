@@ -222,7 +222,8 @@ app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every 
 - **The server covers its days** while the last list it took still says what the plan says now. The phone keeps a short
   record of that list and compares it at every pass. Days later the list is still right, if nothing in it changed.
 - If it isn't, the phone is on its own: "Reminders are paused" moves back to day 7, and it ignores what the server still
-  sends. That is so before the first save, offline after a change, in another time zone, or without Google Play services.
+  sends. That is so before the first save, after a change or a journey that the server hasn't heard of yet, and without
+  Google Play services.
 
 ### Saving the list
 
@@ -273,25 +274,9 @@ arrives. Deleting the account does the same.
   comes back with the next save.
 - The text of a push passes through Google. It holds names of habits, tasks and goals, never journal or check-in text.
 
-### Try it
+### Keys and limits
 
-You need the test app on your phone, and Goalwren in a browser with the same account.
-
-| # | Do this | Pass when |
-|---|---|---|
-| 1 | On the phone: **Settings**, **Notifications**, **Send a test**, **Test over the internet**. Swipe the app away | It comes 2 to 3 minutes later |
-| 2 | Tap **Done** on it | The list in Settings says **Done at …** |
-| 3 | On the phone, add a habit for 5 minutes from now. Go to the home screen. When it reminds, tick it in the browser | The reminder leaves the phone within about a minute, without you touching it |
-| 4 | The same, but tick it in the browser before its time | It doesn't come at all |
-| 5 | Sign out on the phone, then tick something in the browser | Nothing comes |
-
-Is **Test over the internet** missing? Then this phone has no address yet: check that notifications are allowed and that
-there is a connection, then open the app again. If it stays away, the phone has no Google Play services, and everything
-else works as before. Does test 1 not arrive? Look at the Worker's log as in `setup/push.md`, step 7.
-
-Leave the app closed for eight days, once, as the last proof. Reminders go on as if nothing happened.
-
-**Keys.** The Worker never gets the secret Supabase key. It has a secret of its own that opens exactly two database
+The Worker never gets the secret Supabase key. It has a secret of its own that opens exactly two database
 functions: take what is due, and report what was sent. Supabase keeps only its hash. If it ever leaked, it would show
 coming reminders and nothing else. The Firebase key sits in the Worker too. Neither is in the app or the repo.
 
@@ -302,6 +287,25 @@ coming reminders and nothing else. The Firebase key sits in the Worker too. Neit
 | iPhone: iOS 16.4 or newer, and only once Goalwren is on the home screen | [Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) |
 
 Weekly emails wait for a domain (decision 21).
+
+### Try it
+
+You need the test app on your phone, and Goalwren on a second device with the same account, such as the Windows test app.
+The Worker has to be running first (`setup/push.md`, part 2).
+
+| # | Do this | Pass when |
+|---|---|---|
+| 1 | On the phone: **Settings**, **Notifications**, **Send a test**, **Test over the internet**. Swipe the app away | It comes 2 to 3 minutes later |
+| 2 | Tap **Done** on it | The list in Settings says **Done at …** |
+| 3 | On the phone, add a habit for 5 minutes from now. Go to the home screen. When it reminds, tick it on the second device | The reminder leaves the phone within about a minute, without you touching it |
+| 4 | The same, but tick it on the second device before its time | It doesn't come at all |
+| 5 | Sign out on the phone, then tick something on the second device | Nothing comes |
+
+Is **Test over the internet** missing? Then this phone has no address yet: check that notifications are allowed and that
+there is a connection, then open the app again. If it stays away, the phone has no Google Play services, and everything
+else works as before. Does test 1 not arrive? Look at the Worker's log as in `setup/push.md`, step 7.
+
+Leave the app closed for eight days, once, as the last proof. Reminders go on as if nothing happened.
 
 ## "Reminders not arriving?"
 
