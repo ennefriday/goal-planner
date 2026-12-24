@@ -6,8 +6,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "types": "tsc -p .",
+    "web": "vite build --mode web --outDir dist-web",
+    "types": "tsc -p . && tsc -p web/worker",
     "e2e": "playwright test",
+    "e2e:web": "playwright test -c playwright.web.config.ts",
     "android": "vite build && cap sync android",
     "desktop": "tauri dev --config src-tauri/tauri.dev.conf.json",
     "desktop:build": "tauri build"
