@@ -1,6 +1,6 @@
 # iPhone and Windows
 
-The plan for Phase 8. Waiting for the user's approval.
+The plan for Phase 8, approved by the user on 2026-12-24. The user can test on a Windows computer and on an iPhone.
 
 The screens are the same everywhere. This is about what differs: getting the app, opening it offline, reminders, updates,
 and on a computer the keyboard.
