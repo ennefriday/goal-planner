@@ -47,24 +47,27 @@ function DueLine({ item, today }: { item: Due; today: Day }) {
           strokeWidth={2}
         />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 break-words font-semibold leading-tight">{title}</span>
-        {type === 'milestone' && goal && (
-          <span className="line-clamp-1 break-words text-label text-muted">{goal.title}</span>
-        )}
-      </span>
-      <span className="shrink-0 text-right text-label">
-        <span className={cx('block', late ? 'font-bold' : 'font-semibold')}>
-          {late && (
-            <ClockAlert
-              aria-hidden
-              className="mr-1 inline size-4 align-[-0.15em]"
-              strokeWidth={2.4}
-            />
+      {/* With large text the date goes under the name. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="min-w-0 flex-1 basis-32">
+          <span className="line-clamp-3 break-words font-semibold leading-tight">{title}</span>
+          {type === 'milestone' && goal && (
+            <span className="line-clamp-1 break-words text-label text-muted">{goal.title}</span>
           )}
-          {countdownWords(day, today)}
         </span>
-        <span className="block text-muted">{shortDate(day, today)}</span>
+        <span className="text-label">
+          <span className={cx('block', late ? 'font-bold' : 'font-semibold')}>
+            {late && (
+              <ClockAlert
+                aria-hidden
+                className="mr-1 inline size-4 align-[-0.15em]"
+                strokeWidth={2.4}
+              />
+            )}
+            {countdownWords(day, today)}
+          </span>
+          <span className="block text-muted">{shortDate(day, today)}</span>
+        </span>
       </span>
     </>
   )

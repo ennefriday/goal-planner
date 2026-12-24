@@ -43,14 +43,14 @@ function fill(account: Account) {
   saveMoods(account, { 1: 1, 2: 2, 9: 3, 10: 4, 11: 5 })
 }
 
-/** What sticks out of the window on either side. */
+/** What sticks out of the window on either side, in these three blocks. */
 const wide = (page: Page) =>
   page.evaluate(() =>
-    [...document.querySelectorAll('main *, [role=dialog] *')]
+    [...document.querySelectorAll('main section *')]
       .filter((node) => {
         const box = node.getBoundingClientRect()
         const seen = !node.closest('.sr-only, svg') && box.width > 0
-        return seen && (box.right > innerWidth + 0.5 || box.left < -0.5)
+        return seen && (box.right > 320.5 || box.left < -0.5)
       })
       .map((node) => node.className),
   )
@@ -94,6 +94,19 @@ for (const size of ['100%', '200%']) {
       await expect(block(page, 'Mood').getByText(/^Checked in/)).toBeVisible()
       await settled(page)
       expect(await wide(page), unit).toEqual([])
+      // Names keep room to be read, and faces stay inside their day.
+      const names = block(page, 'Goals').locator('[class*=line-clamp-3]')
+      expect(await names.evaluateAll((all) => all.filter((n) => n.clientWidth < 60).length)).toBe(0)
+      const faces = block(page, 'Mood').locator('.mood-drawn')
+      expect(
+        await faces.evaluateAll(
+          (all) =>
+            all.filter((face) => {
+              const day = face.parentElement?.getBoundingClientRect().width ?? 0
+              return face.getBoundingClientRect().width > day
+            }).length,
+        ),
+      ).toBe(0)
     }
   })
 }

@@ -167,7 +167,7 @@ describe('goals', () => {
     on('2026-12-02')
     await goals.update(id, { manualProgress: 90 })
     await goals.setStatus(id, 'completed')
-    on('2027-02-02')
+    on('2027-02-02', '10:59:00')
     const completed = { title: 'Run', moved: 50, completedOn: '2026-12-02' }
     expect(await over('2026-11-02', 'month')).toEqual([{ title: 'Run', moved: 40 }])
     expect(await over('2026-12-02', 'month')).toEqual([completed])
@@ -175,7 +175,10 @@ describe('goals', () => {
     await goals.archive(id)
     expect(await over('2026-12-02', 'month')).toEqual([completed])
 
+    // A moment later each, because history is read in the order of its moments.
+    on('2027-02-02', '11:01:00')
     await goals.unarchive(id)
+    on('2027-02-02', '11:02:00')
     await goals.setStatus(id, 'in_progress')
     expect(await over('2026-12-02', 'month')).toEqual([{ title: 'Run', moved: 50 }])
     expect(await over('2027-01-02', 'month')).toEqual([])

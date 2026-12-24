@@ -50,7 +50,7 @@ for (const size of ['100%', '200%']) {
           .filter((node) => {
             const box = node.getBoundingClientRect()
             const seen = !node.closest('.sr-only, svg') && box.width > 0
-            return seen && (box.right > innerWidth + 0.5 || box.left < -0.5)
+            return seen && (box.right > 320.5 || box.left < -0.5)
           })
           .map((node) => node.className),
       )
@@ -69,6 +69,9 @@ for (const size of ['100%', '200%']) {
       if (part < 5) await button(page, 'Next').click()
     }
     await expect(button(page, 'Write about it')).toBeVisible()
+    // The names of what is due keep room to be read.
+    const names = page.getByRole('list', { name: 'Due' }).locator('[class*=line-clamp]')
+    expect(await names.evaluateAll((all) => all.filter((n) => n.clientWidth < 100).length)).toBe(0)
   })
 }
 
