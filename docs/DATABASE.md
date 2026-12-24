@@ -48,7 +48,7 @@ to 6 (Saturday).
 
 | Table | Main columns |
 |---|---|
-| `habits` | goal_id, plan_id, milestone_id or task_id, category_id, name, icon, kind, unit, status, ended_on, archived_at, sort |
+| `habits` | goal_id, plan_id, milestone_id or task_id, category_id, name, icon, kind, unit, step (what one tap adds, empty is 1), status, ended_on, archived_at, sort |
 | `habit_schedules` | habit_id, starts_on, type, weekdays, times_per_period, every_n_days, anchor_on (where an every-N-days cycle counts from), target_amount, week_start |
 | `habit_times` | habit_id, time, follow_ups |
 | `habit_pauses` | habit_id, starts_on, ends_on |
