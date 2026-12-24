@@ -173,7 +173,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
       <Screen
         title={titleOf(day, today, allDone)}
         action={
-          <span className="-mr-2.5 flex shrink-0 items-center gap-2 desk:mr-0">
+          <span className="-mr-2.5 ml-auto flex shrink-0 items-center gap-2 desk:mr-0">
             {day === today && <NewsBell today={today} />}
             {anything && (
               <span className="hidden desk:block">

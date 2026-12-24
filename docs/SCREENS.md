@@ -302,7 +302,9 @@ Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATI
   with a time shows it, and a tap changes it. Then quiet hours, "Send a test", and "Reminders not arriving?".
   Without permission, one line at the top says so, with a button that asks or opens the phone's settings.
 - **Task sheet:** "Remind me" next to the date. With a due time it is on by itself, at that time.
-- **Bell on Today:** a dot when something is new. The list has a heading for each day, and opening it clears the dot.
-  Empty: "Nothing new."
+- **Bell on Today:** a dot when something is new, and it rings once as the dot appears. It is not shown on the two days
+  before today. The list ("News") has a heading for each day, and opening it clears the dot. What was new stays marked
+  for that visit. A tap opens the item, a badge in a sheet over the list. A deadline shows its latest moment only, none
+  from before the item was made. With the journal locked, an entry is not named. Empty: "Nothing new."
 - **Asking:** the phone asks for permission the first time something would remind, never on opening the app.
 - **On Windows and in a browser** the settings are there, with one line that says reminders come on the phone.
