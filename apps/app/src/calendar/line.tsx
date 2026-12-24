@@ -68,7 +68,9 @@ export function Line({ item, day, today, onOpen, ...actions }: LineProps) {
   )
 }
 
-const LINE = 'group relative flex items-start gap-1 border-line not-first:border-t'
+/** Lines out of view cost nothing. They keep room at the sides for what sticks out, such as the focus ring. */
+const LINE =
+  'group relative -mx-2 flex items-start gap-1 px-2 [contain-intrinsic-size:auto_4rem] [content-visibility:auto] before:absolute before:inset-x-2 before:top-0 before:border-line before:border-t first:before:hidden'
 
 function Shell({ item, children }: { item: CalendarItem; children: ReactNode }) {
   const { area } = areaOf(item.area)
