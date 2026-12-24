@@ -55,11 +55,14 @@ export function openLines<T extends Branch<T>>(
 const plain = (text: string) =>
   text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase().trim()
 
-/** The items whose name has every typed word in it, in any order. */
-export function findLines<T extends Branch<T>>(tree: readonly T[], typed: string): Line<T>[] {
-  const words = plain(typed).split(/\s+/)
-  return allLines(tree).filter(({ item }) => {
-    const title = plain(item.title)
-    return words.every((word) => title.includes(word))
-  })
+/** Does a name have every typed word in it, in any order? */
+export function hasWords(name: string, typed: string): boolean {
+  const text = plain(name)
+  return plain(typed)
+    .split(/\s+/)
+    .every((word) => text.includes(word))
 }
+
+/** The items whose name has every typed word in it. */
+export const findLines = <T extends Branch<T>>(tree: readonly T[], typed: string): Line<T>[] =>
+  allLines(tree).filter(({ item }) => hasWords(item.title, typed))

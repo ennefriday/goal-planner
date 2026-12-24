@@ -45,7 +45,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByRole('radio', { name: view }).check()
       expect(await problems(page)).toEqual([])
     }
-    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('button', { name: /^(Plan|Milestone) actions$/ }).click()
     expect(await problems(page)).toEqual([])
     await page.keyboard.press('Escape')
     await choose(page, 'Delete')
@@ -104,7 +104,7 @@ for (const size of ['100%', '200%']) {
       await page.getByRole('radio', { name: view }).check()
       await check()
     }
-    await page.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('button', { name: /^(Plan|Milestone) actions$/ }).click()
     await check()
     await page.keyboard.press('Escape')
     await choose(page, 'Delete')
@@ -138,7 +138,7 @@ test('works with the keyboard alone', async ({ page, seed }) => {
   const keys = page.keyboard
 
   // The menu: arrows move, Escape closes, and a choice returns to the button.
-  const more = page.getByRole('button', { name: 'More' })
+  const more = page.getByRole('button', { name: /^(Plan|Milestone) actions$/ })
   await more.focus()
   await keys.press('Enter')
   await expect(page.getByRole('menuitem', { name: 'Complete plan' })).toBeFocused()
@@ -191,6 +191,6 @@ test('with reduced motion nothing moves', async ({ page, seed }) => {
   expect(await moving()).toBe(0)
   await page.getByRole('button', { name: 'Steps in Finish a practice race' }).click()
   expect(await moving()).toBe(0)
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: /^(Plan|Milestone) actions$/ }).click()
   expect(await moving()).toBe(0)
 })

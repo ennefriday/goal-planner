@@ -25,6 +25,13 @@
   }
 }
 
+/* The five faces side by side, and on two lines when text is large. */
+@utility mood-grid {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(2.75rem, 1fr));
+}
+
 /* A percentage set by dragging. The part before the thumb is filled. Set `--at` from 0 to 1, and `--fill` and
    `--track` for other colours. */
 @utility slider {

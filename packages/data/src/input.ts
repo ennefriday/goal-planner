@@ -255,8 +255,9 @@ export const routineOrder = z.array(id)
 export const morningInput = z.object({
   topTaskIds: z.array(id).check(z.maxLength(3, 'Choose up to three')),
 })
+/** Only what changed. The first time that must be the mood. */
 export const eveningInput = z.object({
-  mood: whole(1, 5),
+  mood: z.optional(whole(1, 5)),
   win: z.optional(note(2000)),
   improve: z.optional(note(2000)),
 })
