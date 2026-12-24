@@ -12,9 +12,10 @@ import {
   toast,
 } from '@goalwren/ui/components'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import type { Parent } from '../links/belongs-to'
 import { problemOf } from '../problem'
 import { offerReminders } from '../reminders/replan'
-import { AREA_ICON_NAMES, areaOf } from './area'
+import { areaOf, saveArea } from './area'
 import { AreaPicker } from './area-picker'
 import {
   changesOf,
@@ -38,10 +39,12 @@ type HabitSheetProps = {
   onClose: () => void
   /** The habit to edit. Without it, the sheet adds a new one. */
   details?: HabitDetails
+  /** What a new habit belongs to. */
+  parent?: Parent
 }
 
 /** Adds or edits a habit. Give it a new `key` each time it opens, so it starts afresh. */
-export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
+export function HabitSheet({ open, onClose, details, parent }: HabitSheetProps) {
   const data = useData()
   const today = useToday()
   const { value: profile } = useLive((d) => d.profile.get(), [])
@@ -70,18 +73,9 @@ export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
 
   /** Makes the new life area, if there is one. It stays chosen should the habit itself be refused. */
   const withArea = async (): Promise<HabitForm> => {
-    if (!form.newArea) return form
-    const { name, color } = form.newArea
-    try {
-      const icon = AREA_ICON_NAMES[color]
-      const categoryId = await data.categories.create({ name, color, icon })
-      const ready = { ...form, categoryId, newArea: null }
-      setForm(ready)
-      return ready
-    } catch (error) {
-      if (!(error instanceof InputError)) throw error
-      throw new InputError(error.message, { newArea: error.message })
-    }
+    const ready = { ...form, ...(await saveArea(data, form)) }
+    setForm(ready)
+    return ready
   }
 
   const save = async (event: FormEvent) => {
@@ -91,7 +85,7 @@ export function HabitSheet({ open, onClose, details }: HabitSheetProps) {
     try {
       const ready = await withArea()
       if (details) await data.habits.update(details.habit.id, changesOf(ready, before))
-      else await data.habits.create(newHabitOf(ready))
+      else await data.habits.create({ ...newHabitOf(ready), parent })
       onClose()
       // The phone asks to allow reminders the first time only. The sheet doesn't wait for the answer.
       if (form.times.length > 0) void offerReminders()

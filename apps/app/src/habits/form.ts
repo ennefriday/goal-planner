@@ -8,10 +8,10 @@ import {
   type Weekday,
   type WeekStart,
 } from '@goalwren/domain'
-import type { Area } from '@goalwren/ui/areas'
+import type { AreaChoice } from './area'
 
 /** The habit form as it is typed. Numbers stay text until they are saved. */
-export interface HabitForm {
+export interface HabitForm extends AreaChoice {
   name: string
   rhythm: Schedule['type']
   weekdays: Weekday[]
@@ -21,9 +21,6 @@ export interface HabitForm {
   times: HabitTime[]
   target: string
   unit: string
-  categoryId: string | null
-  /** A life area to make when the habit is saved. */
-  newArea: { name: string; color: Area } | null
 }
 
 const NEW: HabitForm = {
