@@ -170,3 +170,47 @@ describe('checklist', () => {
     expect(await shown()).toEqual(['C', 'A', 'B'])
   })
 })
+
+describe('the reminder of a task', () => {
+  const EVENING = '2026-12-25T17:00:00.000Z'
+  const now = async (id: string) => {
+    const { remind, reminderAt } = (await world.data.tasks.get(id))?.task ?? {}
+    return { remind, reminderAt }
+  }
+
+  it('follows a new date, and the way back restores it', async () => {
+    const { tasks } = world.data
+    const due = { dueDate: '2026-12-26', dueTime: '09:00' }
+    const id = await add('Call', { ...due, remind: 'chosen', reminderAt: EVENING })
+    later(1)
+    await tasks.update(id, { dueDate: '2026-12-28' })
+    expect(await now(id)).toEqual({ remind: 'chosen', reminderAt: '2026-12-27T17:00:00.000Z' })
+    later(1)
+    await tasks.update(id, { dueDate: TODAY, dueTime: '20:00' })
+    expect(await now(id)).toMatchObject({ remind: null })
+    later(1)
+    await tasks.update(id, { ...due, remind: 'chosen', reminderAt: EVENING })
+    expect(await now(id)).toEqual({ remind: 'chosen', reminderAt: EVENING })
+  })
+
+  it('is the usual one once there is no time to count back from', async () => {
+    const id = await add('Pay', { dueDate: '2026-12-26', dueTime: '09:00', remind: '1h' })
+    later(1)
+    await world.data.tasks.update(id, { title: 'Pay rent' })
+    expect(await now(id)).toMatchObject({ remind: '1h' })
+    later(1)
+    await world.data.tasks.update(id, { dueDate: null })
+    expect(await now(id)).toMatchObject({ remind: null })
+  })
+
+  it('can’t be chosen in the past for a new task, but an old one can still be changed', async () => {
+    const past = { remind: 'chosen', reminderAt: '2026-12-23T10:00:00Z' }
+    await expect(add('Late', past)).rejects.toMatchObject({
+      fields: { reminderAt: 'That time has passed. Choose a later one.' },
+    })
+    const id = await add('Call', { remind: 'chosen', reminderAt: '2026-12-23T12:00:00Z' })
+    later(120)
+    await world.data.tasks.update(id, { title: 'Call home', dueDate: '2026-12-30' })
+    expect(await now(id)).toEqual({ remind: 'chosen', reminderAt: '2026-12-23T12:00:00.000Z' })
+  })
+})

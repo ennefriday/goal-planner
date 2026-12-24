@@ -1,7 +1,9 @@
 import {
+  chosenProblem,
   compareTasks,
   type Day,
   groupOf,
+  remindFor,
   sortsAfterMove,
   TASK_GROUPS,
   type TaskGroup,
@@ -59,7 +61,7 @@ function checkTime(task: { dueDate?: Day | null; dueTime?: string | null }) {
 }
 
 export function tasks(store: Store) {
-  const { db } = store
+  const { db, device } = store
 
   const checklistOf = async (taskId: string) =>
     live(await db.checklist_items.where('taskId').equals(taskId).toArray()).sort(bySort)
@@ -116,6 +118,8 @@ export function tasks(store: Store) {
       store.write(async (writer) => {
         const { parent = null, checklist = [], ...fields } = check(taskInput, input)
         checkTime(fields)
+        const problem = chosenProblem(fields, new Date(device.now()))
+        if (problem) throw new InputError(problem, { reminderAt: problem })
         if (fields.categoryId) await writer.need('categories', fields.categoryId)
         const columns = await parentColumns(writer, PARENT_COLUMNS, parent)
         const id = await writer.create('tasks', { ...fields, ...columns })
@@ -126,7 +130,10 @@ export function tasks(store: Store) {
         return id
       }),
 
-    /** A new date takes the task out of the order it was dragged into. Without a date it has no time either. */
+    /**
+     * A new date takes the task out of the order it was dragged into, and its reminder follows. Without a date it
+     * has no time either.
+     */
     update: (id: string, patch: Input<typeof taskPatch>): Promise<void> =>
       store.write(async (writer) => {
         const { parent, ...fields } = check(taskPatch, patch)
@@ -136,6 +143,8 @@ export function tasks(store: Store) {
           if (fields.dueDate === null) fields.dueTime ??= null
         }
         if (fields.dueTime) checkTime({ ...before, ...fields })
+        const now = new Date(device.now())
+        Object.assign(fields, remindFor(before, fields, now, device.timeZone()))
         if (fields.categoryId) await writer.need('categories', fields.categoryId)
         const columns =
           parent === undefined ? {} : await parentColumns(writer, PARENT_COLUMNS, parent)
