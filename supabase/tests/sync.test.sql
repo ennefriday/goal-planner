@@ -339,5 +339,12 @@ select is((select count(*) from tasks), 0::bigint, '9. Another account sees none
 select is((select display_name from profiles), null, '9. and starts empty until its first sync');
 select is((public.pull_changes() ->> 'rev')::int, 11, '9. then has its own numbers');
 
+-- How much a tap adds
+select is(tests.push(tests.change('habits', 'step', '{"name": "Read", "kind": "amount", "step": 5}')) ->> 'ok', 'true',
+  'A habit can say how much one tap adds');
+select is((select step from habits where id = tests.id('step')), 5::numeric, 'and it is saved');
+select is(tests.push_code(tests.change('habits', 'step', '{"step": 0}')), 'bad_value step', 'A tap has to add something');
+select is(tests.push(tests.change('habits', 'step', '{"step": null}')) ->> 'ok', 'true', 'It can be taken away again');
+
 select * from finish();
 rollback;
