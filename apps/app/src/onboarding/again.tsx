@@ -19,11 +19,19 @@ export function SeeWelcomeAgain() {
     <button
       type="button"
       onClick={open}
-      className="pressable flex min-h-14 w-full items-center gap-4 rounded-md px-2 text-left font-semibold"
+      className="pressable group flex min-h-14 w-full items-center gap-3 border-line border-t py-pad-sm text-left font-semibold"
     >
-      <Sprout aria-hidden className="size-6 shrink-0" strokeWidth={2} />
+      <Sprout
+        aria-hidden
+        className="size-5 shrink-0 transition-[scale,rotate] duration-(--time-tick) ease-out group-hover:-rotate-6 group-active:scale-80"
+        strokeWidth={2}
+      />
       <span className="min-w-0 flex-1 break-words">See the welcome again</span>
-      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" strokeWidth={2.2} />
+      <ChevronRight
+        aria-hidden
+        className="size-4 shrink-0 transition-transform duration-(--time-tick) ease-out group-hover:translate-x-0.5 group-active:translate-x-1"
+        strokeWidth={2.4}
+      />
     </button>
   )
 }

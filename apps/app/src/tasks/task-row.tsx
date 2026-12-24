@@ -71,7 +71,7 @@ type FactsProps = Omit<TaskRowProps, 'onOpen' | 'brief'> & { done: boolean }
 function Facts({ item, done, showGoal, under }: FactsProps) {
   const { task, goal, checklist } = item
   const today = useToday()
-  const { area, areaName } = areaOf(item.area)
+  const { area, areaName, areaIcon } = areaOf(item.area)
   // Under a date heading a ticked task is about to leave, and keeps its words until then.
   const open = (task.status === 'todo' && !done) || under !== undefined
   const overdue = open && today && task.dueDate && task.dueDate < today
@@ -82,7 +82,7 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
       {showGoal && (goal || item.area) && (
         <Fact>
           <span className="mr-1 inline-block align-[-0.2em] [&>svg]:size-4">
-            <AreaIcon area={area} label={goal ? areaName : undefined} size="sm" />
+            <AreaIcon area={area} icon={areaIcon} label={goal ? areaName : undefined} size="sm" />
           </span>
           {goal?.title ?? areaName}
         </Fact>

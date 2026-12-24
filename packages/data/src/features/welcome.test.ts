@@ -153,24 +153,16 @@ describe('the steps', () => {
     expect(await queued('profiles')).toEqual([])
   })
 
-  it('uses the user’s own area of a colour, and never brings back one they deleted', async () => {
+  it('leaves the user’s own areas alone, also those of the same colour', async () => {
     const { data } = await fresh()
+    const own = await data.categories.create({ name: 'Piano', icon: 'music', color: 'education' })
+    const old = await data.goals.create({ title: 'Play a sonata', categoryId: own })
     await data.welcome.again()
-    const mine = await data.categories.create({
-      name: 'Sport',
-      icon: 'heart-pulse',
-      color: 'health',
-    })
-    await data.welcome.saveGoal('run', 'health', 'habit')
-    expect((await data.goals.list())[0]?.area?.id).toBe(mine)
-
-    await data.welcome.saveGoal('read', 'education', 'habit')
-    const usual = (await data.goals.list())[0]?.area?.id ?? ''
-    await data.categories.trash(usual)
-    await data.welcome.saveGoal('read', 'education', 'habit')
-    const next = (await data.goals.list())[0]?.area
-    expect(next).toMatchObject({ name: 'Education', color: 'education' })
-    expect(next?.id).not.toBe(usual)
+    const { goal } = await data.welcome.saveGoal('read', 'education', 'habit')
+    expect((await data.goals.get(goal.id ?? ''))?.area).toMatchObject({ name: 'Education' })
+    await data.welcome.saveGoal('read more', 'education', 'habit')
+    expect(await data.categories.list()).toHaveLength(2)
+    expect((await data.goals.get(old))?.area).toMatchObject({ id: own, name: 'Piano' })
   })
 })
 

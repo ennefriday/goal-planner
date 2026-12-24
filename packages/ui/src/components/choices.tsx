@@ -16,6 +16,7 @@ export type Option<T extends string> = {
   icon?: LucideIcon
   /** Shows this life area's colour and icon in front of the label. */
   area?: Area
+  areaIcon?: string
 }
 
 type GroupProps<T extends string> = {
@@ -123,7 +124,7 @@ export function Chips<T extends string>(props: ChipsProps<T>) {
               onChange={() => toggle(option.value)}
               className={HIDDEN_INPUT}
             />
-            {option.area && <AreaBadge area={option.area} size="sm" />}
+            {option.area && <AreaBadge area={option.area} icon={option.areaIcon} size="sm" />}
             {option.icon && <option.icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />}
             <span className={iconsOnly ? 'sr-only' : 'min-w-0 break-words'}>{option.label}</span>
           </label>

@@ -1,4 +1,3 @@
-import { useLive } from '@goalwren/data/react'
 import { toggleArea } from '@goalwren/domain'
 import { tapFeedback } from '@goalwren/platform/haptics'
 import { AREA_NAMES, AREAS, type Area } from '@goalwren/ui/areas'
@@ -11,11 +10,6 @@ import type { StepProps } from './welcome'
 export function AreasStep({ now, edit, move, problem }: StepProps) {
   const { areas } = now
   const [full, setFull] = useState(false)
-  // Someone who sees it again may have given an area another name.
-  const { value: own = [] } = useLive((data) => data.categories.list(), [])
-  const nameOf = (area: Area) =>
-    own.find(({ isDefault, color }) => isDefault && color === area)?.name ?? AREA_NAMES[area]
-
   const pick = (area: Area) => {
     const next = toggleArea(areas, area)
     setFull(!next)
@@ -40,7 +34,7 @@ export function AreasStep({ now, edit, move, problem }: StepProps) {
         {AREAS.map((area) => (
           <li key={area}>
             <Pick tall area={area} chosen={areas.includes(area)} onPick={() => pick(area)}>
-              {nameOf(area)}
+              {AREA_NAMES[area]}
             </Pick>
           </li>
         ))}

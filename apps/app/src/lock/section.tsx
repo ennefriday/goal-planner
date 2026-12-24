@@ -28,10 +28,7 @@ export function LockSection() {
   }
 
   return (
-    <section aria-labelledby="lock-title" className="flex max-w-md flex-col gap-3 pt-10">
-      <h2 id="lock-title" className="font-bold text-title">
-        Journal lock
-      </h2>
+    <>
       <p className="text-pretty text-muted">
         A PIN hides your journal on this device. It protects the screen and is not full encryption.
       </p>
@@ -76,6 +73,6 @@ export function LockSection() {
         </>
       )}
       {sheet}
-    </section>
+    </>
   )
 }

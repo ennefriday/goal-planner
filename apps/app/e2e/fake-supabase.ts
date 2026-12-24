@@ -88,6 +88,10 @@ export class FakeSupabase {
       if (failed.length > 0) return { status: 200, body: { ok: false, server_time, failed } }
       return { status: 200, body: this.data.apply(user.id, args.changes) }
     }
+    if (what === 'rpc/delete_account') {
+      this.gone = true
+      return { status: 200, body: null }
+    }
     if (what === 'rpc/pull_changes') {
       return { status: 200, body: this.data.pull(user.id, args.since, args.max_rows) }
     }
