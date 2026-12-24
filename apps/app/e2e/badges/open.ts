@@ -18,5 +18,5 @@ export const card = (page: Page) => page.locator('[data-reward]')
 
 /** Without a connection the browser itself logs every request that fails, so the log says nothing about the app. */
 export const offlineTest = test.extend<{ watched: undefined }>({
-  watched: [({ page: _ }, use) => use(undefined), { auto: true }],
+  watched: ({ page: _ }, use) => use(undefined),
 })

@@ -157,7 +157,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
           </div>
         }
       >
-        <div data-area={area} className="flex flex-col gap-8 pb-20">
+        <div data-area={area} data-glide-scope className="relative flex flex-col gap-8 pb-20">
           <RestNote goal={goal} changes={changes} />
           <ProgressPanel details={details} today={today} onComplete={changes.complete} />
           {asksFirst && <FirstStep onChoose={steps.add} />}

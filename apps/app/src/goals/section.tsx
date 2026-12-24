@@ -6,7 +6,7 @@ type SectionProps = { title: string; action?: ReactNode; children: ReactNode }
 export function Section({ title, action, children }: SectionProps) {
   const id = useId()
   return (
-    <section aria-labelledby={id}>
+    <section aria-labelledby={id} data-glide={title}>
       <div className="-mr-2.5 flex min-h-11 items-center justify-between gap-2 pb-1">
         <h2 id={id} className="font-bold text-title">
           {title}

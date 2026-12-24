@@ -1,6 +1,6 @@
 import { useLive } from '@goalwren/data/react'
 import { BADGES } from '@goalwren/domain'
-import { ErrorState, Loading, Skeleton } from '@goalwren/ui/components'
+import { ErrorState, Loading, Roll, Skeleton } from '@goalwren/ui/components'
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Mosaic } from '../badges/mosaic'
@@ -23,7 +23,7 @@ function Progress() {
             ) : (
               <>
                 <span className="font-semibold text-ink">
-                  {`${earned.length} of ${BADGES.length}`}
+                  <Roll>{`${earned.length} of ${BADGES.length}`}</Roll>
                 </span>{' '}
                 badges
               </>

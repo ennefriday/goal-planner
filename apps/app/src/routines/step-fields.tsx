@@ -48,7 +48,7 @@ export function StepFields({ form: { steps, typed }, change, error }: StepFields
   }
 
   return (
-    <fieldset className="min-w-0 pb-5">
+    <fieldset data-glide-scope className="relative min-w-0 pb-5">
       <legend className="pb-1 font-semibold text-label">Steps</legend>
       <SortableList
         label="Steps"
@@ -143,7 +143,10 @@ export function StepFields({ form: { steps, typed }, change, error }: StepFields
           )
         }}
       </SortableList>
-      <div className={cx('flex items-center gap-2', steps.length > 0 && 'border-line border-t')}>
+      <div
+        data-glide="add"
+        className={cx('flex items-center gap-2', steps.length > 0 && 'border-line border-t')}
+      >
         <Plus aria-hidden className="mx-0.5 size-5 shrink-0 text-muted" strokeWidth={2.2} />
         <input
           ref={field}

@@ -18,8 +18,10 @@ import {
   EmptyState,
   ErrorState,
   FloatingButton,
+  Glide,
   IconButton,
   Loading,
+  Roll,
   RowList,
   Skeleton,
   TileGrid,
@@ -113,6 +115,10 @@ function Plan({ plan, today, onDay }: PlanProps) {
     ...item,
     state: isDone(item.task) ? ('done' as const) : ('open' as const),
   }))
+  const ids = [
+    ...rows.map((item) => ('routine' in item ? item.routine.id : item.habit.id)),
+    ...tasks.map(({ task }) => task.id),
+  ].join()
   const { done, total } = countDone(habits, tasks, routines)
   const allDone = total > 0 && done === total
 
@@ -181,62 +187,75 @@ function Plan({ plan, today, onDay }: PlanProps) {
             onView={rows.length > 0 ? setView : undefined}
             canGoBack={anything}
           >
-            {total > 0 && `${done} of ${total} done`}
+            {total > 0 && <Roll>{`${done} of ${total} done`}</Roll>}
           </DayLine>
         }
       >
-        {/* An empty app has one thing to do first, so it asks for nothing else. */}
-        {day === today && (anything || plan.checkIn) && (
-          <CheckIn plan={plan} onWriting={setWriting} />
-        )}
-        {total > 0 ? (
-          <div className="flex flex-col gap-8 pb-20 desk:pb-0">
-            {rows.length > 0 && (
-              <List label={titleOf(day, today, false)}>
-                {rows.map((item) =>
-                  'routine' in item ? (
-                    <RoutineItem key={item.routine.id} item={item} view={view} onOpen={run} />
-                  ) : (
-                    <HabitItem
-                      key={item.habit.id}
-                      item={item}
-                      view={view}
-                      onTap={press}
-                      onHold={hold}
-                    />
-                  ),
+        <div data-glide-scope className="relative">
+          {/* An empty app has one thing to do first, so it asks for nothing else. */}
+          {day === today && (anything || plan.checkIn) && (
+            <CheckIn plan={plan} onWriting={setWriting} />
+          )}
+          <Glide by={ids}>
+            {total > 0 ? (
+              <div className="flex flex-col gap-8 pb-20 desk:pb-0">
+                {rows.length > 0 && (
+                  <List label={titleOf(day, today, false)}>
+                    {rows.map((item) =>
+                      'routine' in item ? (
+                        <RoutineItem key={item.routine.id} item={item} view={view} onOpen={run} />
+                      ) : (
+                        <HabitItem
+                          key={item.habit.id}
+                          item={item}
+                          view={view}
+                          onTap={press}
+                          onHold={hold}
+                        />
+                      ),
+                    )}
+                  </List>
                 )}
-              </List>
-            )}
-            {tasks.length > 0 && (
-              <DayTasks tasks={tasks} day={day} today={today} onTick={setDone} onHold={holdTask} />
-            )}
-            {!held && habits.length + tasks.length > 0 && (
-              <p className="-mt-4 text-label text-muted [@media(hover:hover)]:hidden">
-                Hold {habits.length > 0 ? 'a habit' : 'a task'} to open it.
-              </p>
-            )}
-          </div>
-        ) : anything ? (
-          <EmptyState>
-            {day === today ? 'Nothing planned today.' : 'Nothing was planned this day.'}
-          </EmptyState>
-        ) : (
-          <EmptyState
-            action={
-              <div className="flex flex-wrap gap-2">
-                <Button icon={Plus} onClick={addHabit}>
-                  Add a habit
-                </Button>
-                <Button variant="quiet" icon={Plus} onClick={addTask}>
-                  Add a task
-                </Button>
+                {tasks.length > 0 && (
+                  <DayTasks
+                    tasks={tasks}
+                    day={day}
+                    today={today}
+                    onTick={setDone}
+                    onHold={holdTask}
+                  />
+                )}
+                {!held && habits.length + tasks.length > 0 && (
+                  <p
+                    data-glide="hint"
+                    className="-mt-4 text-label text-muted [@media(hover:hover)]:hidden"
+                  >
+                    Hold {habits.length > 0 ? 'a habit' : 'a task'} to open it.
+                  </p>
+                )}
               </div>
-            }
-          >
-            Start with one small habit.
-          </EmptyState>
-        )}
+            ) : anything ? (
+              <EmptyState>
+                {day === today ? 'Nothing planned today.' : 'Nothing was planned this day.'}
+              </EmptyState>
+            ) : (
+              <EmptyState
+                action={
+                  <div className="flex flex-wrap gap-2">
+                    <Button icon={Plus} onClick={addHabit}>
+                      Add a habit
+                    </Button>
+                    <Button variant="quiet" icon={Plus} onClick={addTask}>
+                      Add a task
+                    </Button>
+                  </div>
+                }
+              >
+                Start with one small habit.
+              </EmptyState>
+            )}
+          </Glide>
+        </div>
       </Screen>
       <p role="status" className="sr-only">
         {said}

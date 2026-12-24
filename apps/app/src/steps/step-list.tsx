@@ -1,6 +1,6 @@
 import type { MilestoneNode, StepNodes, StepParent, StepTask } from '@goalwren/data'
 import { type Day, isFinished, openAtFirst } from '@goalwren/domain'
-import { Button, EmptyState } from '@goalwren/ui/components'
+import { Button, EmptyState, Glide } from '@goalwren/ui/components'
 import { ArrowDownUp, Check, Eye, EyeOff, type LucideIcon, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { areaOf } from '../habits/area'
@@ -85,60 +85,62 @@ export function StepList({
 
   return (
     <StepListContext value={list}>
-      <div data-area={list.area}>
-        {nothingLeft && <p className="py-2 text-muted">Everything here is done.</p>}
-        <Plans nodes={nodes.plans} />
-        {view === 'timeline' ? (
-          <Timeline nodes={nodes.milestones} />
-        ) : view === 'progress' ? (
-          <Bars nodes={nodes.milestones} />
-        ) : (
-          <Milestones
-            nodes={nodes.milestones}
-            label="Milestones"
-            title={nodes.plans.some(({ plan }) => list.isShown(plan)) && 'Other milestones'}
+      <Glide by={placesOf(nodes, list)}>
+        <div data-area={list.area}>
+          {nothingLeft && <p className="py-2 text-muted">Everything here is done.</p>}
+          <Plans nodes={nodes.plans} />
+          {view === 'timeline' ? (
+            <Timeline nodes={nodes.milestones} />
+          ) : view === 'progress' ? (
+            <Bars nodes={nodes.milestones} />
+          ) : (
+            <Milestones
+              nodes={nodes.milestones}
+              label="Milestones"
+              title={nodes.plans.some(({ plan }) => list.isShown(plan)) && 'Other milestones'}
+            />
+          )}
+          <OtherTasks
+            nodes={nodes.tasks}
+            after={[...nodes.plans, ...nodes.milestones]}
+            label="Tasks"
           />
-        )}
-        <OtherTasks
-          nodes={nodes.tasks}
-          after={[...nodes.plans, ...nodes.milestones]}
-          label="Tasks"
-        />
-        {asking && (
-          <div className="pb-2">
-            <EmptyState
-              action={
-                <Button icon={Plus} onClick={() => list.onAdd('milestone', of)}>
-                  Add a milestone
-                </Button>
-              }
-            >
-              {emptyLine}
-            </EmptyState>
+          {asking && (
+            <div className="pb-2">
+              <EmptyState
+                action={
+                  <Button icon={Plus} onClick={() => list.onAdd('milestone', of)}>
+                    Add a milestone
+                  </Button>
+                }
+              >
+                {emptyLine}
+              </EmptyState>
+            </div>
+          )}
+          {!closed && !ordering && <AddSteps parent={of} tasksOnly={asking} />}
+          <div data-glide="more" className="-ml-2 flex flex-wrap gap-x-1">
+            {canOrder && (
+              <Quiet
+                icon={ordering ? Check : ArrowDownUp}
+                onClick={() => setOrdering(!ordering)}
+                label={ordering ? 'Done with the order' : 'Change the order'}
+              />
+            )}
+            {(hiddenNow > 0 || showDone) && (
+              <Quiet
+                icon={showDone ? EyeOff : Eye}
+                onClick={() => {
+                  // Hiding takes along what was finished in the meantime.
+                  if (showDone) setHidden(finishedIn(nodes))
+                  setShowDone(!showDone)
+                }}
+                label={showDone ? 'Hide done' : `Show done (${hiddenNow})`}
+              />
+            )}
           </div>
-        )}
-        {!closed && !ordering && <AddSteps parent={of} tasksOnly={asking} />}
-        <div className="-ml-2 flex flex-wrap gap-x-1">
-          {canOrder && (
-            <Quiet
-              icon={ordering ? Check : ArrowDownUp}
-              onClick={() => setOrdering(!ordering)}
-              label={ordering ? 'Done with the order' : 'Change the order'}
-            />
-          )}
-          {(hiddenNow > 0 || showDone) && (
-            <Quiet
-              icon={showDone ? EyeOff : Eye}
-              onClick={() => {
-                // Hiding takes along what was finished in the meantime.
-                if (showDone) setHidden(finishedIn(nodes))
-                setShowDone(!showDone)
-              }}
-              label={showDone ? 'Hide done' : `Show done (${hiddenNow})`}
-            />
-          )}
         </div>
-      </div>
+      </Glide>
       <PlanSheet {...sheet} open={sheet.open && adding?.what === 'plan'} />
       <MilestoneSheet {...sheet} open={sheet.open && adding?.what === 'milestone'} />
     </StepListContext>
@@ -157,6 +159,24 @@ const Quiet = ({ icon: Icon, label, onClick }: QuietProps) => (
     {label}
   </button>
 )
+
+/** Everything on the screen in its order, and what is open. */
+function placesOf({ plans, milestones, tasks }: StepNodes, { isShown, isOpen }: List): string {
+  const tasksIn = (all: StepTask[]) =>
+    all.filter(({ task }) => isShown(task)).map(({ task }) => task.id)
+  const milestonesIn = (all: MilestoneNode[]) =>
+    all.flatMap(({ milestone: { id }, tasks: inside }) => [id, isOpen(id), ...tasksIn(inside)])
+  return [
+    ...plans.flatMap((node) => [
+      node.plan.id,
+      isOpen(node.plan.id),
+      ...milestonesIn(node.milestones),
+      ...tasksIn(node.tasks),
+    ]),
+    ...milestonesIn(milestones),
+    ...tasksIn(tasks),
+  ].join()
+}
 
 function startOf(nodes: StepNodes) {
   const rows = ({ milestone, tasks }: MilestoneNode) => ({

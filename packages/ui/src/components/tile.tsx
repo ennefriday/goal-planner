@@ -1,9 +1,11 @@
 import { ChevronRight, ClockAlert, type LucideIcon, Pause, Plus, Star } from 'lucide-react'
-import { Children, memo, type ReactNode } from 'react'
+import { Children, isValidElement, memo, type ReactNode } from 'react'
 import { AREA_NAMES, type Area } from '../areas'
 import { AreaIcon } from './area-icon'
 import { cx } from './cx'
 import { useHold } from './hold'
+import { Roll } from './roll'
+import { Streak } from './streak'
 import { TickMark } from './tick'
 
 export type ItemState = 'todo' | 'done' | 'overdue' | 'paused'
@@ -16,6 +18,8 @@ export type ItemProps = {
   name: string
   /** One short line, such as "12 day streak" or the goal's name. */
   detail?: string
+  /** After the detail, with a flame. */
+  streak?: { count: number; words: string }
   /** Already written for the reader, such as "6:00 am". */
   time?: string
   state: ItemState
@@ -97,10 +101,14 @@ function ItemButton({
 }
 
 /** The small line: "Overdue" or "Paused" first, then the caller's own words. */
-function Detail({ state, children }: { state: ItemState; children?: string }) {
+function Detail({
+  state,
+  streak,
+  children,
+}: Pick<ItemProps, 'state' | 'streak'> & { children?: string }) {
   const [Icon, word] =
     state === 'overdue' ? [ClockAlert, 'Overdue'] : state === 'paused' ? [null, 'Paused'] : []
-  if (!word && !children) return null
+  if (!word && !children && !streak) return null
   return (
     <span className="line-clamp-2 break-words font-semibold text-label">
       {Icon && (
@@ -108,7 +116,9 @@ function Detail({ state, children }: { state: ItemState; children?: string }) {
       )}
       {word}
       {word && children && ' · '}
-      {children}
+      {children && <Roll>{children}</Roll>}
+      {streak && (word || children) && ' · '}
+      {streak && <Streak count={streak.count}>{streak.words}</Streak>}
     </span>
   )
 }
@@ -144,6 +154,7 @@ export const Tile = memo(function Tile({
   areaName = AREA_NAMES[area],
   name,
   detail,
+  streak,
   time,
   state,
   onToggle,
@@ -165,7 +176,9 @@ export const Tile = memo(function Tile({
       {/* The name comes first for screen readers and sits last on screen. */}
       <span className="order-last flex w-full flex-col gap-1">
         <span className="line-clamp-3 break-words font-bold text-title">{name}</span>
-        <Detail state={state}>{detail}</Detail>
+        <Detail state={state} streak={streak}>
+          {detail}
+        </Detail>
       </span>
       <span className="flex w-full items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5">
@@ -189,6 +202,7 @@ export const Row = memo(function Row({
   areaName = AREA_NAMES[area],
   name,
   detail,
+  streak,
   time,
   state,
   onToggle,
@@ -227,7 +241,9 @@ export const Row = memo(function Row({
           {name}
         </span>
         {starred && <span className="sr-only">Matters today</span>}
-        <Detail state={state}>{line}</Detail>
+        <Detail state={state} streak={streak}>
+          {line}
+        </Detail>
       </span>
       <span className="order-1">
         <AreaIcon area={area} label={areaName} />
@@ -239,8 +255,16 @@ export const Row = memo(function Row({
   )
 })
 
+/** Inside a `Glide`, items are known by their keys. */
 const items = (children: ReactNode, className?: string) =>
-  Children.map(children, (child) => <li className={className}>{child}</li>)
+  Children.map(children, (child) => (
+    <li
+      data-glide={isValidElement(child) ? (child.key ?? undefined) : undefined}
+      className={className}
+    >
+      {child}
+    </li>
+  ))
 
 /** Lays tiles out in two columns on a phone, up to four on a desktop, one when text is large. */
 export function TileGrid({ label, children }: { label: string; children: ReactNode }) {
@@ -254,8 +278,12 @@ export function TileGrid({ label, children }: { label: string; children: ReactNo
 /** Holds rows, with one thin line between them. */
 export function RowList({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="overflow-hidden rounded-lg">
-      {items(children, '@container border-bg not-first:border-t')}
+    <ul aria-label={label}>
+      {items(
+        children,
+        // Each row cuts its own corners: a list that did would also cut off a row that glides into it.
+        '@container overflow-hidden border-bg not-first:border-t first:rounded-t-lg last:rounded-b-lg',
+      )}
     </ul>
   )
 }

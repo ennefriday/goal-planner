@@ -50,7 +50,7 @@ export function AddSteps({ parent, name, tasksOnly }: AddStepsProps) {
     </button>
   )
   return (
-    <div className="-ml-2 flex flex-wrap gap-x-1">
+    <div data-glide={`add to ${parent.id}`} className="-ml-2 flex flex-wrap gap-x-1">
       {button('task', () => setTyping(true))}
       {!tasksOnly && CAN_ADD[parent.type].map((what) => button(what, () => onAdd(what, parent)))}
     </div>
@@ -84,6 +84,7 @@ function TypeTasks({ parent, onClose }: { parent: StepParent; onClose: (back: bo
 
   return (
     <form
+      data-glide={`add to ${parent.id}`}
       noValidate
       onSubmit={add}
       onBlur={(event) => {

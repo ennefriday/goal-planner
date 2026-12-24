@@ -10,7 +10,7 @@ export function Tasks({ nodes, label }: { nodes: StepTask[]; label: string }) {
   return (
     <ul aria-label={label}>
       {shown.map((item) => (
-        <li key={item.task.id}>
+        <li key={item.task.id} data-glide={item.task.id}>
           <TaskRow item={item} onOpen={onOpenTask} />
         </li>
       ))}
