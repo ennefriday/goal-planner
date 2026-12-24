@@ -48,6 +48,11 @@ jobs:
   screens:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The tests are shared out over four machines. A failure on one must not hide the others' results.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     # Has the browser ready. Keep this version equal to @playwright/test.
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     steps:
@@ -58,7 +63,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm e2e
+      - run: pnpm --filter @goalwren/app e2e --shard=${{ matrix.part }}/4
 
   android:
     runs-on: ubuntu-latest
