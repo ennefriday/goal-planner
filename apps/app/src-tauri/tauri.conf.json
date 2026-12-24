@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Goalwren",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "app.goalwren.desktop",
   "build": {
     "frontendDist": "../dist",
@@ -18,7 +18,8 @@
         "width": 1200,
         "height": 800,
         "minWidth": 380,
-        "minHeight": 560
+        "minHeight": 560,
+        "visible": false
       }
     ],
     "security": {
@@ -41,6 +42,17 @@
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico"
       }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["goalwren"] }
+    },
+    "updater": {
+      "endpoints": [],
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "quiet" }
     }
   }
 }
