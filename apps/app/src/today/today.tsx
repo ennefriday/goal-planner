@@ -16,6 +16,7 @@ import {
   cx,
   EmptyState,
   ErrorState,
+  FloatingButton,
   IconButton,
   iconButtonClass,
   Loading,
@@ -26,10 +27,14 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3, Settings } from 'lucide-react'
 import { type ReactNode, useCallback, useState } from 'react'
-import { AddButton, FloatingAdd, useAddHabit } from '../habits/add-habit'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
 import { Screen } from '../shell/screen'
+import { lately, useLatelyRound } from '../tasks/lately'
+import { useTaskTicks } from '../tasks/ticks'
+import { useTaskSheet } from '../tasks/use-task-sheet'
+import { useAdd } from './add'
+import { DayTasks } from './day-tasks'
 import { HabitItem } from './habit-item'
 import { useTicks } from './ticks'
 import { useChoices, useView } from './view'
@@ -50,13 +55,14 @@ export function Today({ asked, onDay }: TodayProps) {
 
 function DayScreen({ day, today, onDay }: { day: Day; today: Day; onDay: TodayProps['onDay'] }) {
   const [tries, setTries] = useState(0)
-  const { value, error } = useLive((data) => data.day(day), [day, tries])
+  const round = useLatelyRound()
+  const { value, error } = useLive((data) => data.day(day, lately), [day, round, tries])
   const plan = useKept(value)
   if (error) {
     return (
       <Screen title="Today">
-        <ErrorState title="Your habits couldn’t open" onRetry={() => setTries(tries + 1)}>
-          Nothing is lost. They are still on this device.
+        <ErrorState title="Your day couldn’t open" onRetry={() => setTries(tries + 1)}>
+          Nothing is lost. Everything is still on this device.
         </ErrorState>
       </Screen>
     )
@@ -88,16 +94,22 @@ type PlanProps = { plan: DayPlan; today: Day; onDay: TodayProps['onDay'] }
 function Plan({ plan, today, onDay }: PlanProps) {
   const navigate = useNavigate()
   const { items, tap } = useTicks(plan)
-  const { add, sheet } = useAddHabit()
+  const { isDone, setDone } = useTaskTicks(plan.tasks, plan.day === today ? undefined : plan.day)
+  const { open: openTask, add: addTask, sheet: taskSheet } = useTaskSheet()
+  const { add, addHabit, sheets: addSheets } = useAdd(addTask)
   const { held, setHeld, setView } = useChoices()
   const [said, setSaid] = useState('')
   const [typing, setTyping] = useState<{ item: AmountToSet; open: boolean; key: number }>()
 
-  const { day, anyHabits } = plan
+  const { day, anything } = plan
   // Paused habits rest on the Habits screen.
   const habits = items.filter(({ state }) => state !== 'paused')
   const view = useView(habits.length)
-  const { done, total } = countDone(habits)
+  const tasks = plan.tasks.map((item) => ({
+    ...item,
+    state: isDone(item.task) ? ('done' as const) : ('open' as const),
+  }))
+  const { done, total } = countDone(habits, tasks)
   const allDone = total > 0 && done === total
 
   const press = useCallback(
@@ -125,6 +137,15 @@ function Plan({ plan, today, onDay }: PlanProps) {
     [day, navigate, setHeld],
   )
 
+  const holdTask = useCallback(
+    (id: string) => {
+      tapFeedback()
+      setHeld()
+      openTask(id)
+    },
+    [openTask, setHeld],
+  )
+
   const List = view === 'rows' ? RowList : TileGrid
   return (
     <>
@@ -132,7 +153,13 @@ function Plan({ plan, today, onDay }: PlanProps) {
         title={titleOf(day, today, allDone)}
         action={
           <div className="flex items-center gap-2">
-            {anyHabits && <AddButton onClick={add} />}
+            {anything && (
+              <span className="hidden desk:block">
+                <Button icon={Plus} onClick={add}>
+                  Add
+                </Button>
+              </span>
+            )}
             <Link
               to="/settings"
               aria-label="Settings"
@@ -149,41 +176,51 @@ function Plan({ plan, today, onDay }: PlanProps) {
             onDay={onDay}
             view={view}
             onView={habits.length > 0 ? setView : undefined}
-            canGoBack={anyHabits}
+            canGoBack={anything}
           >
             {total > 0 && `${done} of ${total} done`}
           </DayLine>
         }
       >
-        {habits.length > 0 ? (
-          <div className="pb-20 desk:pb-0">
-            <List label={titleOf(day, today, false)}>
-              {habits.map((item) => (
-                <HabitItem
-                  key={item.habit.id}
-                  item={item}
-                  view={view}
-                  onTap={press}
-                  onHold={hold}
-                />
-              ))}
-            </List>
+        {total > 0 ? (
+          <div className="flex flex-col gap-8 pb-20 desk:pb-0">
+            {habits.length > 0 && (
+              <List label={titleOf(day, today, false)}>
+                {habits.map((item) => (
+                  <HabitItem
+                    key={item.habit.id}
+                    item={item}
+                    view={view}
+                    onTap={press}
+                    onHold={hold}
+                  />
+                ))}
+              </List>
+            )}
+            {tasks.length > 0 && (
+              <DayTasks tasks={tasks} day={day} today={today} onTick={setDone} onHold={holdTask} />
+            )}
             {!held && (
-              <p className="pt-4 text-label text-muted [@media(hover:hover)]:hidden">
-                Hold a habit to open it.
+              <p className="-mt-4 text-label text-muted [@media(hover:hover)]:hidden">
+                Hold {habits.length > 0 ? 'a habit' : 'a task'} to open it.
               </p>
             )}
           </div>
-        ) : anyHabits ? (
+        ) : anything ? (
           <EmptyState>
             {day === today ? 'Nothing planned today.' : 'Nothing was planned this day.'}
           </EmptyState>
         ) : (
           <EmptyState
             action={
-              <Button icon={Plus} onClick={add}>
-                Add a habit
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button icon={Plus} onClick={addHabit}>
+                  Add a habit
+                </Button>
+                <Button variant="quiet" icon={Plus} onClick={addTask}>
+                  Add a task
+                </Button>
+              </div>
             }
           >
             Start with one small habit.
@@ -193,8 +230,9 @@ function Plan({ plan, today, onDay }: PlanProps) {
       <p role="status" className="sr-only">
         {said}
       </p>
-      {anyHabits && <FloatingAdd onClick={add} />}
-      {sheet}
+      {anything && <FloatingButton icon={Plus} label="Add" onClick={add} />}
+      {addSheets}
+      {taskSheet}
       {typing && (
         <AmountSheet
           key={typing.key}

@@ -74,4 +74,11 @@ describe('countDone', () => {
       ]),
     ).toEqual({ done: 2, total: 4 })
   })
+
+  it('counts tasks too, also when there are no habits', () => {
+    const tasks = [{ state: 'done' as const }, { state: 'open' as const }]
+    expect(countDone([{ state: 'done', period: null }], tasks)).toEqual({ done: 2, total: 3 })
+    expect(countDone([], tasks)).toEqual({ done: 1, total: 2 })
+    expect(countDone([])).toEqual({ done: 0, total: 0 })
+  })
 })

@@ -8,6 +8,7 @@ import { checkIns } from './features/check-ins'
 import { goals } from './features/goals'
 import { habits } from './features/habits'
 import { journal } from './features/journal'
+import { links } from './features/links'
 import { milestones } from './features/milestones'
 import { plans } from './features/plans'
 import { notificationSettings, profile } from './features/profile'
@@ -68,8 +69,8 @@ export function dataOf(store: Store) {
     userId: store.userId,
     /** The user's own "today". It changes at the time set in "My day ends at". */
     today: (): Promise<Day> => store.today(),
-    /** Everything that is planned for a day. */
-    day: (day: Day) => dayPlan(store, day),
+    /** Everything that is planned for a day. `keep` names tasks that must stay on screen. */
+    day: (day: Day, keep?: Iterable<string>) => dayPlan(store, day, keep),
     /** Everything `planReminders` needs. */
     reminders: () => reminderFacts(store),
     goals: goals(store),
@@ -77,6 +78,7 @@ export function dataOf(store: Store) {
     milestones: milestones(store),
     steps: steps(store),
     tasks: tasks(store),
+    links: links(store),
     categories: categories(store),
     habits: habits(store),
     routines: routines(store),

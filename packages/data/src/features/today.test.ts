@@ -86,6 +86,48 @@ it('shows tasks that are due, overdue, done today or chosen this morning', async
   expect(Object.keys(await show('2026-12-24'))).toEqual(['Tomorrow'])
 })
 
+it('shows overdue tasks first, and nothing moves when one is done', async () => {
+  const { tasks, day } = world.data
+  const add = (title: string, more: object) => tasks.create({ title, ...more })
+  await add('Any time', { dueDate: TODAY })
+  await add('At nine', { dueDate: TODAY, dueTime: '09:00' })
+  const late = await add('Late', { dueDate: '2026-12-20' })
+  await tasks.addChecklistItem(late, { title: 'Step', done: true })
+  const names = async () => (await day(TODAY)).tasks.map(({ task }) => task.title)
+  const before = await names()
+  expect(before).toEqual(['Late', 'At nine', 'Any time'])
+  await tasks.complete(late)
+  expect(await names()).toEqual(before)
+  expect((await day(TODAY)).tasks[0]).toMatchObject({
+    state: 'done',
+    overdue: false,
+    checklist: { done: 1, total: 1 },
+  })
+})
+
+it('an earlier day shows only what was done on it', async () => {
+  const { tasks, day } = world.data
+  await tasks.create({ title: 'Missed', dueDate: '2026-12-22' })
+  const done = await tasks.create({ title: 'Done' })
+  await tasks.complete(done, '2026-12-22')
+  const yesterday = async (keep?: string[]) =>
+    (await day('2026-12-22', keep)).tasks.map(({ task, state }) => [task.title, state])
+  expect(await yesterday()).toEqual([['Done', 'done']])
+  // Right after a tap it stays on screen.
+  await tasks.reopen(done)
+  expect(await yesterday([done])).toEqual([['Done', 'open']])
+  expect(await yesterday()).toEqual([])
+})
+
+it('tells a day without anything to do from having nothing at all', async () => {
+  const { tasks, day } = world.data
+  expect((await day(TODAY)).anything).toBe(false)
+  const id = await tasks.create({ title: 'Some day' })
+  expect(await day(TODAY)).toMatchObject({ tasks: [], anything: true })
+  await tasks.complete(id, '2026-12-20')
+  expect((await day(TODAY)).anything).toBe(false)
+})
+
 it('shows routines with steps that follow the habits in them', async () => {
   const { data } = world
   const read = await data.habits.create({ name: 'Read', schedule: { type: 'daily' } })

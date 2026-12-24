@@ -52,14 +52,27 @@ export function useLive<T>(read: (data: Data) => Promise<T>, deps: DependencyLis
 
 const CHECK_DAY_EVERY = 30_000
 
-/** The user's "today". It moves on by itself when their day ends, or when they travel. */
-export function useToday(): Day | undefined {
-  const data = useData()
-  const [day, setDay] = useState<Day>()
+interface DayClock {
+  subscribe: (listener: () => void) => () => void
+  now: () => Day | undefined
+}
+const clocks = new WeakMap<Data, DayClock>()
 
-  useEffect(() => {
-    const watching = data.watch(data.today).subscribe({ next: setDay })
-    const look = () => void data.today().then(setDay)
+/** One for all of the screen, so that every row of a long list can ask for today. */
+function clockOf(data: Data): DayClock {
+  const known = clocks.get(data)
+  if (known) return known
+  const listeners = new Set<() => void>()
+  let day: Day | undefined
+  let stop = () => {}
+  const set = (next: Day) => {
+    if (next === day) return
+    day = next
+    for (const listener of listeners) listener()
+  }
+  const start = () => {
+    const watching = data.watch(data.today).subscribe({ next: set })
+    const look = () => void data.today().then(set)
     const timer = setInterval(look, CHECK_DAY_EVERY)
     document.addEventListener('visibilitychange', look)
     return () => {
@@ -67,9 +80,26 @@ export function useToday(): Day | undefined {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', look)
     }
-  }, [data])
+  }
+  const clock: DayClock = {
+    now: () => day,
+    subscribe: (listener) => {
+      if (listeners.size === 0) stop = start()
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0) stop()
+      }
+    },
+  }
+  clocks.set(data, clock)
+  return clock
+}
 
-  return day
+/** The user's "today". It moves on by itself when their day ends, or when they travel. */
+export function useToday(): Day | undefined {
+  const { subscribe, now } = clockOf(useData())
+  return useSyncExternalStore(subscribe, now)
 }
 
 export function useSyncStatus(sync: Sync): SyncStatus {

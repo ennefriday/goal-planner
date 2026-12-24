@@ -89,6 +89,8 @@ export function Toaster() {
           // biome-ignore lint/a11y/noStaticElementInteractions: these only pause the clock and add Escape
           <div
             key={message.id}
+            // Here too: with a finger, a sheet looks at what was tapped after Undo has taken this off the page.
+            data-toast
             onPointerEnter={() => setHeld(true)}
             onPointerLeave={() => setHeld(false)}
             onFocus={(event) => {

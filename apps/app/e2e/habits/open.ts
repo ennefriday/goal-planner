@@ -124,12 +124,17 @@ export const onToday = (page: Page, name: string) =>
 
 /** Opens "Add a habit", whichever button the screen offers. */
 export async function openForm(page: Page) {
-  await page
-    .getByRole('button', { name: /^Add (a )?habit$/ })
-    .filter({ visible: true })
+  const button = (name: RegExp) => page.getByRole('button', { name }).filter({ visible: true })
+  // Today first asks what to add.
+  await button(/^Add( (a )?habit)?$/)
     .first()
     .click()
-  return page.getByRole('dialog', { name: 'Add a habit' })
+  const kind = page.getByRole('dialog', { name: 'Add', exact: true })
+  const form = page.getByRole('dialog', { name: 'Add a habit' })
+  await expect(kind.or(form)).toBeVisible()
+  if (await kind.isVisible()) await kind.getByRole('button', { name: /^Habit/ }).click()
+  await expect(form).toBeVisible()
+  return form
 }
 
 /** Opens the app again, as after closing it. */
