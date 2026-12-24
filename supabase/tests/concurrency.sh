@@ -114,5 +114,33 @@ wait $sender || true
 check "$(sql -c "select count(*) from public.tasks where user_id = tests.id('busy')")" 0 "Deleting the account while a device is sending leaves nothing behind"
 check "$(grep ERROR "$tmp/errors" | sed 's/.*ERROR: *//')" account_gone "and the device is told the account is gone"
 
+# 6. Push: several Workers at once, and two accounts that save the same phone's token at the same moment
+secret=$(sql -c "select private.new_push_secret()")
+sql -o /dev/null -c "select tests.new_user('push 1'), tests.new_user('push 2')"
+sql -o /dev/null -c "insert into private.push_devices (user_id, device_id, platform, token, items, next_at)
+  select tests.id('push 1'), gen_random_uuid(), 'android', 'phone ' || n,
+    jsonb_build_array(jsonb_build_object('id', n, 'at', private.iso(now()))), now() from generate_series(1, 200) n"
+pids=()
+for n in $(seq 8); do
+  (echo "set role anon;"; for turn in $(seq 5); do
+    echo "select j ->> 'token' from jsonb_array_elements(public.take_pushes('$secret', 10)) j;"
+  done) | sql >"$tmp/worker$n" & pids+=($!)
+done
+wait "${pids[@]}"
+sql -c "select j ->> 'token' from jsonb_array_elements(public.take_pushes('$secret', 200)) j" >"$tmp/worker9"
+check "$(sort -u "$tmp"/worker? | wc -l) $(cat "$tmp"/worker? | wc -l)" "200 200" \
+  "Eight Workers at once hand out every push, and none twice"
+pids=()
+for n in $(seq 10) $(seq 10); do
+  for who in 1 2; do
+    sql -o /dev/null -c "set request.jwt.claims = '{\"sub\": \"$(sql -c "select tests.id('push $who')")\"}'" \
+      -c "set role authenticated" -c "select public.save_push_plan(tests.id('phone $n'), 'android', 'shared $n', '[]')" & pids+=($!)
+  done
+done
+saved=yes
+for pid in "${pids[@]}"; do wait "$pid" || saved=no; done
+check "$saved $(sql -c "select count(*) from private.push_devices where token like 'shared%'")" "yes 10" \
+  "Two accounts saving one phone at the same moment: no error, and one of them has it"
+
 echo "1..$number"
 [ "$failures" -eq 0 ]
