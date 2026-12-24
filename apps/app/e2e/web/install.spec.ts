@@ -124,3 +124,19 @@ test('an iPhone finds an icon and an opening screen of its size', async ({ page,
     expect((await fetch(url)).headers.get('content-type'), url).toMatch(/^(image\/png|.*manifest)/)
   }
 })
+
+test('an iPhone that is too old says so and does not stay empty', async ({ page }) => {
+  // Before iOS 16.4 this pattern is an error, and a part of the app like it stops all of it.
+  await page.addInitScript(() => {
+    const Real = RegExp
+    window.RegExp = new Proxy(Real, {
+      construct(target, args: [string]) {
+        if (args[0].startsWith('(?<=')) throw new SyntaxError('Invalid regular expression')
+        return new target(...args)
+      },
+    })
+  })
+  await page.route(/assets\/index-.*\.js/, (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByText('Goalwren needs a newer browser.')).toBeVisible()
+})

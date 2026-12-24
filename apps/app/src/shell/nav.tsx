@@ -58,7 +58,7 @@ export function Nav() {
     <>
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 flex border-line border-t bg-bg pb-[env(safe-area-inset-bottom)] desk:inset-y-0 desk:right-auto desk:w-60 desk:flex-col desk:gap-1 desk:border-t-0 desk:bg-surface desk:p-4"
+        className="fixed inset-x-0 bottom-0 z-10 flex border-line border-t bg-bg pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] desk:inset-y-0 desk:right-auto desk:w-60 desk:flex-col desk:gap-1 desk:border-t-0 desk:bg-surface desk:p-4 desk:pl-[calc(1rem+env(safe-area-inset-left))]"
       >
         <p className="hidden px-3 pt-2 pb-6 font-extrabold text-title desk:block">Goalwren</p>
         {PLACES.map(({ to, label, Icon, inMore }) => (

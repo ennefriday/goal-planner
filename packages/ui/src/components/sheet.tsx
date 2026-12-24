@@ -5,7 +5,10 @@ import { useBackToClose } from './back'
 import { Button, IconButton } from './button'
 import { cx } from './cx'
 
-/** Sets `--keyboard` on browsers that draw the on-screen keyboard over the page: how much of the page it covers. */
+/**
+ * Sets `--keyboard` on browsers that draw the on-screen keyboard over the page: how much of the page it covers. It also
+ * covers the room at the bottom of an iPhone, so take it off `env(safe-area-inset-bottom)`.
+ */
 export function aboveKeyboard(node: HTMLElement) {
   const view = window.visualViewport
   if (!view) return
@@ -102,7 +105,7 @@ function Frame({
           <div
             className={cx(
               'px-pad-lg',
-              footer ? 'pb-2' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]',
+              footer ? 'pb-2' : 'pb-[max(1.5rem,env(safe-area-inset-bottom)-var(--keyboard,0px))]',
             )}
           >
             {description && (
@@ -111,7 +114,7 @@ function Frame({
             {children}
           </div>
           {footer && (
-            <footer className="sheet-edge bottom-0 flex flex-col gap-2 px-pad-lg pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:flex-row desk:justify-end">
+            <footer className="sheet-edge bottom-0 flex flex-col gap-2 px-pad-lg pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom)-var(--keyboard,0px))] desk:flex-row desk:justify-end">
               {footer}
             </footer>
           )}

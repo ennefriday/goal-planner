@@ -171,6 +171,8 @@
 
   body {
     min-height: 100dvh;
+    /* An iPhone on its side has its camera there. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     /* Messages sit above the tabs on a phone. */
     --toast-bottom: 5rem;
 
@@ -200,6 +202,20 @@
       @variant desk {
         --toast-bottom: calc(3rem + var(--reward-room, 0px));
       }
+    }
+  }
+
+  /* Only on an iPhone or iPad. */
+  @supports (-webkit-touch-callout: none) {
+    /* Its own look for these ignores the width they are given. */
+    input:is([type="date"], [type="time"]) {
+      appearance: none;
+    }
+
+    /* And shows nothing at all while they are empty. */
+    input:is([type="date"], [type="time"])[value=""]::before {
+      color: var(--muted);
+      content: "Not set";
     }
   }
 
