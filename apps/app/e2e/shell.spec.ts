@@ -1,7 +1,7 @@
 import { expect, goTo, test } from './signed-in'
 
-const PLACES = ['Today', 'Goals', 'Habits', 'Journal', 'Progress', 'Settings']
-const IN_MORE = ['Progress', 'Settings']
+const PLACES = ['Today', 'Goals', 'Habits', 'Routines', 'Journal', 'Progress', 'Settings']
+const IN_MORE = ['Routines', 'Progress', 'Settings']
 
 test('every screen in the menu opens and is marked as current', async ({ page, isMobile }) => {
   const errors: string[] = []
@@ -16,6 +16,13 @@ test('every screen in the menu opens and is marked as current', async ({ page, i
     await expect(current).toHaveText(isMobile && IN_MORE.includes(name) ? 'More' : name)
   }
   expect(errors).toEqual([])
+})
+
+test('the sidebar lists every screen in order', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'desktop only')
+  await page.goto('/')
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+  await expect(links).toHaveText(PLACES)
 })
 
 test('tabs sit at the bottom on a phone and at the side on a desktop', async ({
@@ -63,7 +70,7 @@ test('back closes More first, and leaves the screen after that', async ({ page, 
   const more = page.getByRole('button', { name: 'More' })
   await more.click()
   const sheet = page.getByRole('dialog', { name: 'More' })
-  await expect(sheet.getByRole('link')).toHaveText(['Progress', 'Settings'])
+  await expect(sheet.getByRole('link')).toHaveText(IN_MORE)
   await page.waitForFunction(() => history.state?.goalwrenSheets === 1)
   await page.goBack()
   await expect(sheet).toHaveCount(0)

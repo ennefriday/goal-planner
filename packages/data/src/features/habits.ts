@@ -138,11 +138,16 @@ export async function addHabit(
   return id
 }
 
-/** A log's day must be recent enough, and one the habit was running on. */
-async function rowsForLog(writer: Writer, habitId: string, day: Day): Promise<HabitRows> {
-  const daysAgo = daysBetween(day, writer.today)
+/** Only today and the two days before can be changed. */
+export function needRecent({ today }: Writer, day: Day): void {
+  const daysAgo = daysBetween(day, today)
   if (daysAgo < 0) throw new InputError("This day hasn't come yet")
   if (daysAgo > LATE_DAYS) throw new InputError('Only today and the two days before can be changed')
+}
+
+/** A log's day must be recent enough, and one the habit was running on. */
+async function rowsForLog(writer: Writer, habitId: string, day: Day): Promise<HabitRows> {
+  needRecent(writer, day)
   const rows = await habitRows(writer.db, await writer.need('habits', habitId), { logs: false })
   const { firstDay, endedOn, pauses } = rows.history
   if (day < firstDay) throw new InputError("This habit hadn't started yet")
@@ -158,6 +163,25 @@ export async function tickHabit(writer: Writer, habitId: string, day: Day): Prom
   const target = targetOn(rows, day) ?? 0
   const amount = rows.habit.kind === 'amount' ? Math.max(target, log?.amount ?? 0) : null
   await saveLog(writer, habitId, day, amount, true)
+}
+
+/** Marks a habit not done. An amount habit goes back to nothing. */
+export async function untickHabit(writer: Writer, habitId: string, day: Day): Promise<void> {
+  const { habit } = await rowsForLog(writer, habitId, day)
+  await saveLog(writer, habitId, day, habit.kind === 'amount' ? 0 : null, false)
+}
+
+/** Sets the day's total. The habit is done when it reaches the target. */
+export async function setHabitAmount(
+  writer: Writer,
+  habitId: string,
+  amount: number,
+  day: Day,
+): Promise<void> {
+  const rows = await rowsForLog(writer, habitId, day)
+  if (rows.habit.kind !== 'amount') throw new InputError('This habit has no amount')
+  const total = check(loggedAmount, amount)
+  await saveLog(writer, habitId, day, total, total >= (targetOn(rows, day) ?? 0))
 }
 
 async function saveLog(
@@ -403,20 +427,11 @@ export function habits(store: Store) {
       logged(id, day, (writer, on) => tickHabit(writer, id, on)),
 
     untick: (id: string, day?: Day): Promise<void> =>
-      store.write(async (writer) => {
-        const on = day ?? writer.today
-        const { habit } = await rowsForLog(writer, id, on)
-        await saveLog(writer, id, on, habit.kind === 'amount' ? 0 : null, false)
-      }),
+      store.write((writer) => untickHabit(writer, id, day ?? writer.today)),
 
     /** Sets the day's total. The habit is done when it reaches the target. */
     setAmount: (id: string, amount: number, day?: Day): Promise<void> =>
-      logged(id, day, async (writer, on) => {
-        const rows = await rowsForLog(writer, id, on)
-        if (rows.habit.kind !== 'amount') throw new InputError('This habit has no amount')
-        const total = check(loggedAmount, amount)
-        await saveLog(writer, id, on, total, total >= (targetOn(rows, on) ?? 0))
-      }),
+      logged(id, day, (writer, on) => setHabitAmount(writer, id, amount, on)),
 
     list: async ({ archived = false } = {}): Promise<HabitSummary[]> => {
       const today = await store.today()

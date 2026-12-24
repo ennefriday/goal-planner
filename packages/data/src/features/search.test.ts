@@ -44,6 +44,22 @@ async function seed() {
 }
 
 describe('what is found', () => {
+  it('finds a routine by its name and its simple steps', async () => {
+    const { data } = world
+    const { goal, habit } = await seed()
+    const id = await data.routines.create({ name: 'Evening', goalId: goal }, [
+      { habitId: habit },
+      { title: 'Lay out clothes' },
+    ])
+    const find = await open()
+    expect(find('evening')).toMatchObject([
+      { type: 'routines', id, goal: 'Run a marathon', area: { color: 'health' }, archived: false },
+    ])
+    expect(find('clothes')).toMatchObject([{ type: 'routines', id, title: 'Evening' }])
+    await data.routines.trash(id)
+    expect((await open())('evening')).toEqual([])
+  })
+
   it('looks at names and at what is written in them', async () => {
     const ids = await seed()
     const find = await open()

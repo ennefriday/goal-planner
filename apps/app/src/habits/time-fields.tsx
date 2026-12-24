@@ -7,10 +7,12 @@ type TimeFieldsProps = {
   times: HabitTime[]
   onChange: (times: HabitTime[]) => void
   errors: Record<string, string>
+  /** At most one time. */
+  single?: boolean
 }
 
 /** None, one or several times of day. */
-export function TimeFields({ times, onChange, errors }: TimeFieldsProps) {
+export function TimeFields({ times, onChange, errors, single }: TimeFieldsProps) {
   return (
     <div className="flex flex-col items-start gap-4">
       {times.map((item, index) => (
@@ -38,9 +40,11 @@ export function TimeFields({ times, onChange, errors }: TimeFieldsProps) {
         </div>
       ))}
       {errors.times && <FieldError>{errors.times}</FieldError>}
-      <Button variant="quiet" icon={Plus} onClick={() => onChange([...times, nextTime(times)])}>
-        {times.length ? 'Another time' : 'Add a time'}
-      </Button>
+      {!(single && times.length > 0) && (
+        <Button variant="quiet" icon={Plus} onClick={() => onChange([...times, nextTime(times)])}>
+          {times.length ? 'Another time' : 'Add a time'}
+        </Button>
+      )}
     </div>
   )
 }

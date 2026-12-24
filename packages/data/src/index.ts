@@ -16,7 +16,7 @@ export type { EntryFilter, FindEntries, FoundEntry } from './features/journal-se
 export type { LinkOption, LinkType } from './features/links'
 export type { MilestoneDetails, MilestoneSummary } from './features/milestones'
 export type { PlanDetails, PlanSummary } from './features/plans'
-export type { RoutineOnDay, RoutineStep } from './features/routines'
+export type { RoutineDetails, RoutineOnDay, RoutineStep } from './features/routines'
 export type { Find, Found, FoundType, Marked } from './features/search'
 export type { MilestoneNode, PlanNode, StepNodes, StepParent, StepTask } from './features/steps'
 export type { TaskDetails, TaskGroups, TaskSummary } from './features/tasks'

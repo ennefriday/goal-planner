@@ -23,6 +23,7 @@ Phases 0 to 3 are built. They are done once the user has used them on their phon
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
 | Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Being built |
+| Check-in and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
 | Goals, plans, milestones, tasks, search, habit links (Phase 3) | Built and tested in the browser. Needs the user's phone |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
 | Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |
@@ -68,5 +69,6 @@ None known. Reminder limits, explained in `NOTIFICATIONS.md`:
 
 - A reminder due while the phone is off is lost.
 - On Android 11 and older, reminders set for the same time can arrive about nine minutes apart when the phone is asleep.
+- If two offline devices answer the simple steps of one routine on one day, the later answers win. Habits are safe.
 - A habit ticked on another device can still remind until Goalwren is opened on the phone.
 - Reminders stop after seven days without opening the app.

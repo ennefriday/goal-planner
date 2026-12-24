@@ -34,18 +34,34 @@ export interface ReminderSettings {
   followUps: number
 }
 
+/** A routine with a set time. It reminds once for everything in it. */
+export interface ReminderRoutine {
+  id: string
+  name: string
+  /** A day is done once every step of it is done or skipped. */
+  history: HabitHistory
+  time: string
+  habitIds: readonly string[]
+  /** Has steps that are not habits, so there is something to do on every planned day. */
+  hasSimpleSteps: boolean
+}
+
 /** Everything saved that decides the reminders. */
 export interface ReminderFacts {
   /** Active habits, in the user's order. */
   habits: readonly ReminderHabit[]
+  /** Those with a time and at least one step. */
+  routines: readonly ReminderRoutine[]
   settings: ReminderSettings
   dayEndsAt: number
 }
 
 /** One set time on one of the user's days. A first reminder, its follow-ups and its snooze share it. */
 export interface ReminderSlot {
-  /** Null for the general reminder. */
+  /** Null for a routine and for the general reminder. */
   habitId: string | null
+  /** Only there for a routine. */
+  routineId?: string
   day: Day
   time: string
 }
@@ -65,7 +81,7 @@ export interface PlannedReminder extends ReminderSlot {
   id: number
   at: Date
   kind: 'first' | 'follow_up' | 'snooze' | 'general'
-  /** The habit, or for the general reminder every habit still open. */
+  /** The habit or routine, or for the general reminder every habit still open. */
   names: string[]
 }
 
@@ -99,19 +115,18 @@ export function planReminders(facts: ReminderFacts, moment: ReminderMoment): Pla
     const momentIn = (time: string) =>
       momentOf(time < clock(dayEndsAt) ? addDays(day, 1) : day, time, timeZone)
 
-    for (const habit of facts.habits) {
-      if (habit.times.length === 0 || !isOpenOn(habit, day, today)) continue
-      const times = [...new Map(habit.times.map((each) => [each.time, each])).values()]
+    for (const item of timedOn(facts, day, today)) {
+      const times = [...new Map(item.times.map((each) => [each.time, each])).values()]
         .map((each) => ({ ...each, at: momentIn(each.time) }))
         .sort((a, b) => a.at.getTime() - b.at.getTime())
       for (const [index, { time, followUps, at }] of times.entries()) {
-        const slot = { habitId: habit.id, day, time }
+        const slot = { ...item.about, day, time }
         if (isSnoozed(slot)) continue
-        drafts.push(draft(slot, at, 'first', '0', [habit]))
+        drafts.push(draft(slot, at, 'first', '0', [item]))
         const stop = times[index + 1]?.at ?? dayEnd
         FOLLOW_UPS_AFTER.slice(0, followUps ?? settings.followUps).forEach((minutes, step) => {
           const again = new Date(at.getTime() + minutes * MINUTE)
-          if (again < stop) drafts.push(draft(slot, again, 'follow_up', `${step + 1}`, [habit]))
+          if (again < stop) drafts.push(draft(slot, again, 'follow_up', `${step + 1}`, [item]))
         })
       }
     }
@@ -143,23 +158,84 @@ export function isReminderNeeded(
   return openIn(facts, slot, dayOf(now, timeZone, facts.dayEndsAt)).length > 0
 }
 
-const isSameSlot = (a: ReminderSlot, b: ReminderSlot) =>
-  a.habitId === b.habitId && a.day === b.day && a.time === b.time
+export const isSameSlot = (a: ReminderSlot, b: ReminderSlot): boolean =>
+  a.habitId === b.habitId && a.routineId === b.routineId && a.day === b.day && a.time === b.time
 
-/** The habits a reminder is about that are still open on its day. */
-function openIn({ habits }: ReminderFacts, { habitId, day }: ReminderSlot, today: Day) {
-  if (day < addDays(today, -LATE_DAYS)) return []
-  return habits.filter(
-    (habit) =>
-      (habitId === null ? habit.times.length === 0 : habit.id === habitId) &&
-      isOpenOn(habit, day, today),
+type About = Pick<ReminderSlot, 'habitId' | 'routineId'>
+type Timed = { about: About; name: string; times: ReminderHabit['times'] }
+
+/** The routines and habits that remind at their own times on a day and are still open on it. */
+function timedOn(facts: ReminderFacts, day: Day, today: Day): Timed[] {
+  const { habits, routines } = facts
+  const inRoutines = habitsInRoutines(facts, day, today)
+  return [
+    ...routines
+      .filter((routine) => isAsked(routine, habits, day) && isOpenOn(routine, day, today))
+      .map(({ id, name, time }) => ({
+        about: { habitId: null, routineId: id },
+        name,
+        times: [{ time, followUps: null }],
+      })),
+    ...habits
+      .filter(({ id, times }) => times.length > 0 && !inRoutines.has(id))
+      .filter((habit) => isOpenOn(habit, day, today))
+      .map(({ id, name, times }) => ({ about: { habitId: id }, name, times })),
+  ]
+}
+
+/** Is it a day of the routine, and is there anything in it that day? */
+function isAsked(
+  { history, habitIds, hasSimpleSteps }: ReminderRoutine,
+  habits: readonly ReminderHabit[],
+  day: Day,
+): boolean {
+  if (!isScheduledOn(history, day)) return false
+  if (hasSimpleSteps) return true
+  return habits.some((habit) => habitIds.includes(habit.id) && isScheduledOn(habit.history, day))
+}
+
+/**
+ * The habits that a routine reminds about on a day, so they don't by themselves. A weekly routine that had its
+ * times on other days asks for nothing more, and leaves its habits to their own times.
+ */
+function habitsInRoutines({ habits, routines }: ReminderFacts, day: Day, today: Day): Set<string> {
+  return new Set(
+    routines
+      .filter((routine) => isAsked(routine, habits, day))
+      .filter((routine) => isDoneOn(routine, day) || isOpenOn(routine, day, today))
+      .flatMap(({ habitIds }) => habitIds),
   )
 }
 
-/** Scheduled and not done, and for a weekly or monthly habit, its target not reached. */
-function isOpenOn({ history }: ReminderHabit, day: Day, today: Day): boolean {
-  if (!isScheduledOn(history, day)) return false
-  if (history.logs.some((log) => log.done && log.day === day)) return false
+/** What a reminder is about, as far as it is still open on its day. */
+function openIn(
+  facts: ReminderFacts,
+  { habitId, routineId, day }: ReminderSlot,
+  today: Day,
+): readonly { name: string }[] {
+  if (day < addDays(today, -LATE_DAYS)) return []
+  const { habits, routines } = facts
+  if (routineId !== undefined) {
+    return routines.filter(
+      (routine) =>
+        routine.id === routineId && isAsked(routine, habits, day) && isOpenOn(routine, day, today),
+    )
+  }
+  const open = habits.filter((habit) => isOpenOn(habit, day, today))
+  if (habitId !== null) return open.filter((habit) => habit.id === habitId)
+  const inRoutines = habitsInRoutines(facts, day, today)
+  return open.filter(({ id, times }) => times.length === 0 && !inRoutines.has(id))
+}
+
+type WithDays = Pick<ReminderHabit, 'history'>
+
+const isDoneOn = ({ history }: WithDays, day: Day): boolean =>
+  history.logs.some((log) => log.done && log.day === day)
+
+/** Scheduled and not done, and for a weekly or monthly schedule, its target not reached. */
+function isOpenOn(item: WithDays, day: Day, today: Day): boolean {
+  const { history } = item
+  if (!isScheduledOn(history, day) || isDoneOn(item, day)) return false
   const version = versionOn(history.versions, day)
   if (!version || unitOf(version) === 'day') return true
   // Older weeks and months don't matter here, and walking through years of them would be slow.
@@ -176,13 +252,13 @@ const draft = (
   at: Date,
   kind: PlannedReminder['kind'],
   step: string,
-  habits: readonly ReminderHabit[],
+  about: readonly { name: string }[],
 ): Draft => ({
   ...slot,
   at,
   kind,
-  names: habits.map((habit) => habit.name),
-  key: [slot.habitId ?? 'general', slot.day, slot.time, step].join(' '),
+  names: about.map(({ name }) => name),
+  key: [slot.habitId ?? slot.routineId ?? 'general', slot.day, slot.time, step].join(' '),
 })
 
 function withIds(drafts: Draft[]): PlannedReminder[] {

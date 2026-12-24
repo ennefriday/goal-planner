@@ -1,9 +1,9 @@
 /**
- * Taps on habit reminders. A tap can arrive before the user's data is open, and Android can hand over the same
+ * Taps on the reminders of habits and routines. A tap can arrive before the user's data is open, and Android can hand over the same
  * one again days later, when it rebuilds the app from recent apps. So taps are kept until they are dealt with,
  * and remembered after that.
  */
-import type { ReminderSlot, Snooze } from '@goalwren/domain'
+import { isSameSlot, type ReminderSlot, type Snooze } from '@goalwren/domain'
 import { type ReminderAction, SNOOZE_MINUTES } from '@goalwren/platform/reminders'
 import { create } from 'zustand'
 import { readNote, saveNote } from './phone-store'
@@ -45,13 +45,10 @@ export function recordTap({ id, at, slot, action }: ReminderAction) {
   const now = Date.now()
   const until = new Date(now + SNOOZE_MINUTES * 60_000).toISOString()
   const others = snoozes.filter(
-    (each) => !isSame(each, slot) && Date.parse(each.until) > now - KEEP_SNOOZE,
+    (each) => !isSameSlot(each, slot) && Date.parse(each.until) > now - KEEP_SNOOZE,
   )
   save({ snoozes: [...others, { ...slot, until }] })
 }
-
-const isSame = (a: ReminderSlot, b: ReminderSlot) =>
-  a.habitId === b.habitId && a.day === b.day && a.time === b.time
 
 export const currentSnoozes = (): Snooze[] =>
   useTaps.getState().snoozes.map((snooze) => ({ ...snooze, until: new Date(snooze.until) }))
