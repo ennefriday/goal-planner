@@ -100,7 +100,7 @@ function Milestone({ details, nodes, habits, today }: MilestoneProps) {
         <Bar up={parent}>
           <IconButton icon={Pencil} label="Edit" onClick={() => show('edit')} />
           <Menu
-            label="More"
+            label="Milestone actions"
             items={[
               ...MILESTONE_CHANGES[statusOf(node)].map((status) => ({
                 ...status,

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, namesIn, restart, row, settled, test } from './open'
+import { expect, namesIn, restart, row, savedOrder, settled, test } from './open'
 
 const THREE = ['One', 'Two', 'Three'].map((title, sort) => ({ title, due: 0, sort }))
 
@@ -13,6 +13,8 @@ test('a task is dragged to another place, and stays there', async ({
   page,
   openTasks,
   isMobile,
+  server,
+  me,
 }) => {
   await openTasks(page, THREE)
   await settled(page)
@@ -39,6 +41,9 @@ test('a task is dragged to another place, and stays there', async ({
   }
   await expect.poll(() => namesIn(page, 'Today')).toEqual(['Two', 'Three', 'One'])
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect
+    .poll(() => savedOrder(server, me), { timeout: 15_000 })
+    .toEqual(['Two', 'Three', 'One'])
   await restart(page)
   await expect.poll(() => namesIn(page, 'Today')).toEqual(['Two', 'Three', 'One'])
 })
@@ -60,7 +65,12 @@ test('a finger that moves at once scrolls, and drags nothing', async ({
   expect(await namesIn(page, 'Today')).toEqual(before)
 })
 
-test('the order can be changed with the keyboard alone', async ({ page, openTasks }) => {
+test('the order can be changed with the keyboard alone', async ({
+  page,
+  openTasks,
+  server,
+  me,
+}) => {
   await openTasks(page, THREE)
   await page.getByRole('button', { name: 'Change the order' }).press('Enter')
   await page.getByRole('button', { name: 'Move Three up' }).press('Enter')
@@ -68,6 +78,9 @@ test('the order can be changed with the keyboard alone', async ({ page, openTask
   await expect(page.getByRole('button', { name: 'Move Three up' })).toBeFocused()
   await page.getByRole('button', { name: 'Done with the order' }).press('Enter')
   await expect.poll(() => namesIn(page, 'Today')).toEqual(['One', 'Three', 'Two'])
+  await expect
+    .poll(() => savedOrder(server, me), { timeout: 15_000 })
+    .toEqual(['One', 'Three', 'Two'])
   await restart(page)
   await expect.poll(() => namesIn(page, 'Today')).toEqual(['One', 'Three', 'Two'])
 })

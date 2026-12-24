@@ -105,6 +105,29 @@ it('shows overdue tasks first, and nothing moves when one is done', async () => 
   })
 })
 
+it('shows the morning’s choices on top in the order they were chosen, also when done', async () => {
+  const { tasks, checkIns, day } = world.data
+  await tasks.create({ title: 'Late', dueDate: '2026-12-20' })
+  const due = await tasks.create({ title: 'Due', dueDate: TODAY })
+  const later = await tasks.create({ title: 'Later', dueDate: '2026-12-30' })
+  const names = async () => (await day(TODAY)).tasks.map(({ task }) => task.title)
+  expect(await names()).toEqual(['Late', 'Due'])
+  await checkIns.saveMorning({ topTaskIds: [later, due] })
+  expect(await names()).toEqual(['Later', 'Due', 'Late'])
+  await tasks.complete(later)
+  expect(await names()).toEqual(['Later', 'Due', 'Late'])
+})
+
+it('brings what the evening before wanted to do better', async () => {
+  const { data, clock } = world
+  const now = clock.now
+  await data.checkIns.saveEvening({ mood: 3, improve: 'Start earlier' })
+  expect(await data.day(TODAY)).toMatchObject({ checkIn: { mood: 3 }, improve: null })
+  clock.now = new Date(Date.parse(now) + 86_400_000).toISOString()
+  const next = await data.day(await data.today())
+  expect(next).toMatchObject({ checkIn: null, improve: 'Start earlier' })
+})
+
 it('an earlier day shows only what was done on it', async () => {
   const { tasks, day } = world.data
   await tasks.create({ title: 'Missed', dueDate: '2026-12-22' })

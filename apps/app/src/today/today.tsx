@@ -27,6 +27,7 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
 import { type ReactNode, useCallback, useState } from 'react'
+import { CheckIn } from '../check-in/check-in'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
 import { Screen } from '../shell/screen'
@@ -98,6 +99,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
   const { add, addHabit, sheets: addSheets } = useAdd(addTask)
   const { held, setHeld, setView } = useChoices()
   const [said, setSaid] = useState('')
+  const [writing, setWriting] = useState(false)
   const [typing, setTyping] = useState<{ item: AmountToSet; open: boolean; key: number }>()
 
   const { day, anything, routines } = plan
@@ -183,6 +185,10 @@ function Plan({ plan, today, onDay }: PlanProps) {
           </DayLine>
         }
       >
+        {/* An empty app has one thing to do first, so it asks for nothing else. */}
+        {day === today && (anything || plan.checkIn) && (
+          <CheckIn plan={plan} onWriting={setWriting} />
+        )}
         {total > 0 ? (
           <div className="flex flex-col gap-8 pb-20 desk:pb-0">
             {rows.length > 0 && (
@@ -235,7 +241,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
       <p role="status" className="sr-only">
         {said}
       </p>
-      {anything && <FloatingButton icon={Plus} label="Add" onClick={add} />}
+      {anything && !writing && <FloatingButton icon={Plus} label="Add" onClick={add} />}
       {addSheets}
       {taskSheet}
       {typing && (

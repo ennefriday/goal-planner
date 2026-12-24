@@ -87,6 +87,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 79 | A copied goal keeps the order of everything in it, by writing the order down. | Everything in a copy is made in one moment, so its age can't order it | Our call |
 | 80 | The phone's bottom bar ends with a three-dot "More" menu: Routines, Progress and Settings. | Routines needed a place, and the bar was full. Six items would be too narrow, so Progress moves into it | Asked. That Progress moves is our call |
 | 81 | The journal's search and lock are for each device. The PIN never leaves it. | A lock protects the screen in someone's hand, not the account | Our call |
+| 82 | Putting the check-in card away hides it for that whole day, on that device, with Undo. | As the plan says. To ask: should the evening one still come? | Our call |
+| 83 | In the check-in every tap saves. "Done" with nothing chosen is an answer too. | Nothing to lose, and no pressure to choose | Our call |
+| 84 | While the journal is locked, saved win and improve lines are hidden, but new ones can be written. | They are as private as the journal, and writing must stay quick | Our call |
 
 ## To recheck before release
 
