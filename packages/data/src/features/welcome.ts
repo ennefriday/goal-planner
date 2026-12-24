@@ -17,10 +17,10 @@ import {
   type WelcomeStep,
 } from '@goalwren/domain'
 import type { Table } from 'dexie'
-import { defaultAreaId, newId } from '../ids'
+import { defaultAreaId } from '../ids'
 import type { Store, Writer } from '../store'
 import type { Row, TableName } from '../tables'
-import { bySort, live } from '../tree'
+import { live } from '../tree'
 import { goals } from './goals'
 import { habits } from './habits'
 
@@ -144,19 +144,15 @@ export function welcome(store: Store) {
       return next
     })
 
-  /** The user's area of this colour. Before the first sync it isn't here yet, so it is made as the server will. */
+  /** One of the ten areas every account has. Before the first sync it isn't here yet, so it is made as the server will. */
   const areaId = async (writer: Writer, colour: AreaColour | null): Promise<string | null> => {
-    if (!colour) return null
-    const own = live(await db.categories.toArray())
-      .filter(({ color }) => color === colour)
-      .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || bySort(a, b))[0]
-    if (own) return own.id
-    const usual = defaultAreaId(userId, colour)
-    // They deleted the usual one. It stays deleted.
-    const id = (await db.categories.get(usual)) ? newId() : usual
     const place = AREAS.findIndex(([area]) => area === colour)
-    const [color, name, icon] = AREAS[place] ?? AREAS[0] ?? [colour, colour, 'shapes']
-    await writer.save('categories', id, { name, icon, color, sort: place + 1 })
+    const [color, name, icon] = AREAS[place] ?? []
+    if (!color) return null
+    const id = defaultAreaId(userId, color)
+    if (!(await db.categories.get(id))) {
+      await writer.save('categories', id, { name, icon, color, sort: place + 1 })
+    }
     return id
   }
 

@@ -1,5 +1,6 @@
 import { startAuth } from '@goalwren/platform/auth'
 import { followBackButton } from '@goalwren/platform/back-button'
+import { removeSharedFiles } from '@goalwren/platform/save-file'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -28,6 +29,8 @@ startTheme()
 startReminders()
 void startAuth()
 void followBackButton()
+// An export that was shared last time is not left lying in the cache.
+void removeSharedFiles()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('index.html has no #root')

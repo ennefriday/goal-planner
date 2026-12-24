@@ -260,6 +260,28 @@ export const finishReset = (
     return auth.getSession()
   })
 
+/** The code that already proved who this is, so a refused password can be tried again. */
+let used: string | undefined
+
+/** For someone signed in: a code from `sendCode('reset', email)` and the new password. The session stays. */
+export const changePassword = (
+  email: string,
+  token: string,
+  password: string,
+): Promise<AuthProblem | null> =>
+  attempt(async (auth) => {
+    if (used !== token) {
+      const { error } = await auth.verifyOtp({ email, token, type: 'recovery' })
+      if (error) return { error }
+      used = token
+    }
+    const { error } = await auth.updateUser({ password })
+    // It already is the password, which is what the user wants.
+    if (error && error.code !== 'same_password') return { error }
+    used = undefined
+    return auth.getSession()
+  })
+
 /** Forgets a reset that was left halfway. */
 export async function leaveReset(): Promise<void> {
   if (!proven) return
@@ -322,6 +344,22 @@ async function askAndroid(nonce: string): Promise<string | null> {
 const bytes = (text: string) => new TextEncoder().encode(text)
 const hex = (data: Uint8Array) =>
   Array.from(data, (byte) => byte.toString(16).padStart(2, '0')).join('')
+
+/**
+ * Removes the account and everything it has on the server. Clear this device afterwards, with `signOut`. Needs a
+ * connection and a session.
+ */
+export async function deleteAccount(): Promise<AuthProblem | null> {
+  try {
+    const { error } = await (await connect()).rpc('delete_account')
+    // Already gone, on another device perhaps.
+    if (!error || error.message === 'account_gone') return null
+    console.error('Delete account', error)
+    return navigator.onLine ? 'unknown' : 'offline'
+  } catch {
+    return 'offline'
+  }
+}
 
 /** Forgets the account and the session. Clear the user's things first, with `sync.signOut`. */
 export async function signOut(): Promise<void> {

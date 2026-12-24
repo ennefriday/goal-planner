@@ -67,6 +67,7 @@ export function FilterSheet({ open, onClose, goals, found }: FilterSheetProps) {
                 value: area.id,
                 label: area.name,
                 area: areaOf(area).area,
+                areaIcon: area.icon,
               })),
             ]}
             value={areaId ?? ANY}

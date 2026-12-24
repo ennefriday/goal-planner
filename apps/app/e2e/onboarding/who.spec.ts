@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
-import { signIn } from '../signed-in'
+import { openPage } from '../settings/open'
+import { goTo, signIn } from '../signed-in'
 import {
   button,
   expect,
@@ -9,6 +10,7 @@ import {
   profileOf,
   Q,
   reopen,
+  skip,
   TODAY,
   test,
   title,
@@ -110,9 +112,9 @@ test('it isn’t shown on a second device, begun or finished', async ({
   await expect(button(page, /^Walk/)).toBeVisible()
 })
 
-test('seeing it again only adds', async ({ page, open, server, me }) => {
+test('seeing it again, from Settings, only adds', async ({ page, open, server, me }) => {
   await open()
-  await press(page, 'Skip')
+  await skip(page, Q.areas)
   await write(page, Q.goal, 'see the sea')
   await press(page, 'Next')
   await press(page, 'Not now')
@@ -120,40 +122,36 @@ test('seeing it again only adds', async ({ page, open, server, me }) => {
   await expect.poll(() => profileOf(server, me)?.onboarding_done_at).toBeTruthy()
   const before = profileOf(server, me)
 
-  // What the line in Settings does.
-  await page.evaluate(async (id) => {
-    const db = await new Promise<IDBDatabase>((done) => {
-      const asked = indexedDB.open(`goalwren-${id}`)
-      asked.onsuccess = () => done(asked.result)
-    })
-    const none = { words: '', area: null, id: null }
-    const row = {
-      id: 'welcome',
-      step: 'areas',
-      areas: [],
-      goal: none,
-      habit: { ...none, when: 'any' },
-      again: true,
-      endedOn: null,
-    }
-    await new Promise((done) => {
-      const saving = db.transaction('state', 'readwrite').objectStore('state').put(row)
-      saving.onsuccess = done
-    })
-    db.close()
-  }, me.id)
-  // It never comes by itself.
+  await goTo(page, 'Settings')
+  await openPage(page, 'About')
+  await press(page, 'See the welcome again')
+  // Closing the app ends it: it never comes by itself.
+  await expect(title(page, Q.areas)).toBeVisible()
   await reopen(page)
   await expect(title(page, 'Today')).toBeVisible()
-  await page.goto('/welcome')
-  await press(page, 'Skip')
+
+  await goTo(page, 'Settings')
+  await openPage(page, 'About')
+  await press(page, 'See the welcome again')
+  await skip(page, Q.areas)
   await expect(field(page)).toHaveValue('')
   await write(page, Q.goal, 'climb a hill')
   await press(page, 'Next')
-  await press(page, 'Skip')
+  await expect(title(page, Q.habit)).toBeVisible()
+  await press(page, 'Not now')
+  // Back to where it was opened.
+  await expect(page).toHaveURL('/settings/about')
+
+  await press(page, 'See the welcome again')
+  await skip(page, Q.areas)
+  await expect(field(page)).toHaveValue('')
+  await skip(page, Q.goal)
+  await skip(page, Q.habit)
   await expect(title(page, Q.empty)).toBeVisible()
   await press(page, 'Open today')
   await expect(page).toHaveURL('/')
+  await page.goBack()
+  await expect(page).toHaveURL('/settings/about')
   expect((await made(page)).goals.sort()).toEqual(['Climb a hill', 'See the sea'])
   expect(profileOf(server, me)).toEqual(before)
 })

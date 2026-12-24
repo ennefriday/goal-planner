@@ -13,6 +13,8 @@ export type ItemProps = {
   area: Area
   /** The user's own name for the area. Leave it out for the ten defaults. */
   areaName?: string
+  /** The area's own icon, when it isn't its colour's. */
+  areaIcon?: string
   name: string
   /** One short line, such as "12 day streak" or the goal's name. */
   detail?: string
@@ -142,6 +144,7 @@ const Mark = ({ state, adds, opens }: Pick<ItemProps, 'state' | 'adds' | 'opens'
 export const Tile = memo(function Tile({
   area,
   areaName = AREA_NAMES[area],
+  areaIcon,
   name,
   detail,
   time,
@@ -169,7 +172,7 @@ export const Tile = memo(function Tile({
       </span>
       <span className="flex w-full items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5">
-          <AreaIcon area={area} label={areaName} size="sm" />
+          <AreaIcon area={area} icon={areaIcon} label={areaName} size="sm" />
           {time && <span className="min-w-0 break-words font-semibold text-label">{time}</span>}
         </span>
         <Mark state={state} adds={adds} opens={opens} />
@@ -187,6 +190,7 @@ type RowProps = ItemProps & {
 export const Row = memo(function Row({
   area,
   areaName = AREA_NAMES[area],
+  areaIcon,
   name,
   detail,
   time,
@@ -230,7 +234,7 @@ export const Row = memo(function Row({
         <Detail state={state}>{line}</Detail>
       </span>
       <span className="order-1">
-        <AreaIcon area={area} label={areaName} />
+        <AreaIcon area={area} icon={areaIcon} label={areaName} />
       </span>
       <span className="@max-[13rem]:col-start-3 order-3">
         <Mark state={state} adds={adds} opens={opens} />

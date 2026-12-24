@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { addHabit, onAndroid, type PhoneOptions, PRAY, rowsOf } from './phone'
+import { openPage } from './settings/open'
 import { expect, test } from './signed-in'
 
 // Noon in Lagos, on a Wednesday.
@@ -28,12 +29,12 @@ const next = async (page: Page, count: number) =>
 async function openSettings(page: Page, options?: PhoneOptions) {
   await page.clock.setSystemTime(NOON)
   await onAndroid(page, options)
-  await page.goto('/settings')
+  await page.goto('/settings/reminders')
   await expect(section(page)).toBeVisible()
 }
 
 test('outside Android it says where reminders come from, and offers nothing', async ({ page }) => {
-  await page.goto('/settings')
+  await page.goto('/settings/reminders')
   await expect(section(page)).toContainText('For now, reminders come only from the Android app.')
   await expect(section(page).locator('button, input')).toHaveCount(0)
 })
@@ -253,6 +254,7 @@ test.describe('habit reminders', () => {
     await expect.poll(async () => (await planned(page)).length).toBe(21)
 
     server.auth.revoke(me)
+    await openPage(page, 'Account')
     await page.getByRole('button', { name: 'Sync now' }).click()
     await expect(page.getByText('You were signed out.')).toBeVisible()
     await page.getByRole('button', { name: 'Sign in' }).click()

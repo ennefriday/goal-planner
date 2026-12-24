@@ -12,7 +12,7 @@ type RoutineCardProps = { item: RoutineDetails; weekStart: WeekStart; onMenu: ()
 /** A routine in its area's colour: pale until it is complete today, then solid. A tap runs it. */
 export function RoutineCard({ item, weekStart, onMenu }: RoutineCardProps) {
   const { routine, steps, allSteps, complete } = item
-  const { area, areaName } = areaOf(item.area)
+  const { area, areaName, areaIcon } = areaOf(item.area)
   const answered = steps.filter(({ state }) => state !== 'open').length
   const started = answered > 0
   return (
@@ -26,7 +26,7 @@ export function RoutineCard({ item, weekStart, onMenu }: RoutineCardProps) {
         )}
       >
         <span className="flex min-h-7 items-center">
-          <AreaIcon area={area} label={areaName} size="sm" />
+          <AreaIcon area={area} icon={areaIcon} label={areaName} size="sm" />
         </span>
         <span className="flex flex-col gap-1">
           <span className="line-clamp-4 break-words font-bold text-title">{routine.name}</span>

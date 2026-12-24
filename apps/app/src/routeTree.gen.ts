@@ -26,6 +26,14 @@ import { Route as JournalNewRouteImport } from './routes/journal.new'
 import { Route as JournalSearchRouteImport } from './routes/journal.search'
 import { Route as RoutinesIndexRouteImport } from './routes/routines.index'
 import { Route as RoutinesIdRouteImport } from './routes/routines.$id'
+import { Route as SettingsAboutRouteImport } from './routes/settings.about'
+import { Route as SettingsAccountRouteImport } from './routes/settings.account'
+import { Route as SettingsAreasRouteImport } from './routes/settings.areas'
+import { Route as SettingsDataRouteImport } from './routes/settings.data'
+import { Route as SettingsDayRouteImport } from './routes/settings.day'
+import { Route as SettingsLockRouteImport } from './routes/settings.lock'
+import { Route as SettingsLookRouteImport } from './routes/settings.look'
+import { Route as SettingsRemindersRouteImport } from './routes/settings.reminders'
 import { Route as GoalsMilestonesIdRouteImport } from './routes/goals.milestones.$id'
 import { Route as GoalsPlansIdRouteImport } from './routes/goals.plans.$id'
 
@@ -114,6 +122,46 @@ const RoutinesIdRoute = RoutinesIdRouteImport.update({
   path: '/routines/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsAboutRoute = SettingsAboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAccountRoute = SettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsAreasRoute = SettingsAreasRouteImport.update({
+  id: '/areas',
+  path: '/areas',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsDataRoute = SettingsDataRouteImport.update({
+  id: '/data',
+  path: '/data',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsDayRoute = SettingsDayRouteImport.update({
+  id: '/day',
+  path: '/day',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsLockRoute = SettingsLockRouteImport.update({
+  id: '/lock',
+  path: '/lock',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsLookRoute = SettingsLookRouteImport.update({
+  id: '/look',
+  path: '/look',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsRemindersRoute = SettingsRemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const GoalsMilestonesIdRoute = GoalsMilestonesIdRouteImport.update({
   id: '/goals/milestones/$id',
   path: '/goals/milestones/$id',
@@ -131,7 +179,7 @@ export interface FileRoutesByFullPath {
   '/journal': typeof JournalRouteWithChildren
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
+  '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
@@ -140,6 +188,14 @@ export interface FileRoutesByFullPath {
   '/journal/new': typeof JournalNewRoute
   '/journal/search': typeof JournalSearchRoute
   '/routines/$id': typeof RoutinesIdRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/areas': typeof SettingsAreasRoute
+  '/settings/data': typeof SettingsDataRoute
+  '/settings/day': typeof SettingsDayRoute
+  '/settings/lock': typeof SettingsLockRoute
+  '/settings/look': typeof SettingsLookRoute
+  '/settings/reminders': typeof SettingsRemindersRoute
   '/goals/': typeof GoalsIndexRoute
   '/journal/': typeof JournalIndexRoute
   '/routines/': typeof RoutinesIndexRoute
@@ -151,7 +207,7 @@ export interface FileRoutesByTo {
   '/habits': typeof HabitsRouteWithChildren
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
+  '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
@@ -160,6 +216,14 @@ export interface FileRoutesByTo {
   '/journal/new': typeof JournalNewRoute
   '/journal/search': typeof JournalSearchRoute
   '/routines/$id': typeof RoutinesIdRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/areas': typeof SettingsAreasRoute
+  '/settings/data': typeof SettingsDataRoute
+  '/settings/day': typeof SettingsDayRoute
+  '/settings/lock': typeof SettingsLockRoute
+  '/settings/look': typeof SettingsLookRoute
+  '/settings/reminders': typeof SettingsRemindersRoute
   '/goals': typeof GoalsIndexRoute
   '/journal': typeof JournalIndexRoute
   '/routines': typeof RoutinesIndexRoute
@@ -173,7 +237,7 @@ export interface FileRoutesById {
   '/journal': typeof JournalRouteWithChildren
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
+  '/settings': typeof SettingsRouteWithChildren
   '/welcome': typeof WelcomeRoute
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
@@ -182,6 +246,14 @@ export interface FileRoutesById {
   '/journal/new': typeof JournalNewRoute
   '/journal/search': typeof JournalSearchRoute
   '/routines/$id': typeof RoutinesIdRoute
+  '/settings/about': typeof SettingsAboutRoute
+  '/settings/account': typeof SettingsAccountRoute
+  '/settings/areas': typeof SettingsAreasRoute
+  '/settings/data': typeof SettingsDataRoute
+  '/settings/day': typeof SettingsDayRoute
+  '/settings/lock': typeof SettingsLockRoute
+  '/settings/look': typeof SettingsLookRoute
+  '/settings/reminders': typeof SettingsRemindersRoute
   '/goals/': typeof GoalsIndexRoute
   '/journal/': typeof JournalIndexRoute
   '/routines/': typeof RoutinesIndexRoute
@@ -205,6 +277,14 @@ export interface FileRouteTypes {
     | '/journal/new'
     | '/journal/search'
     | '/routines/$id'
+    | '/settings/about'
+    | '/settings/account'
+    | '/settings/areas'
+    | '/settings/data'
+    | '/settings/day'
+    | '/settings/lock'
+    | '/settings/look'
+    | '/settings/reminders'
     | '/goals/'
     | '/journal/'
     | '/routines/'
@@ -225,6 +305,14 @@ export interface FileRouteTypes {
     | '/journal/new'
     | '/journal/search'
     | '/routines/$id'
+    | '/settings/about'
+    | '/settings/account'
+    | '/settings/areas'
+    | '/settings/data'
+    | '/settings/day'
+    | '/settings/lock'
+    | '/settings/look'
+    | '/settings/reminders'
     | '/goals'
     | '/journal'
     | '/routines'
@@ -246,6 +334,14 @@ export interface FileRouteTypes {
     | '/journal/new'
     | '/journal/search'
     | '/routines/$id'
+    | '/settings/about'
+    | '/settings/account'
+    | '/settings/areas'
+    | '/settings/data'
+    | '/settings/day'
+    | '/settings/lock'
+    | '/settings/look'
+    | '/settings/reminders'
     | '/goals/'
     | '/journal/'
     | '/routines/'
@@ -259,7 +355,7 @@ export interface RootRouteChildren {
   JournalRoute: typeof JournalRouteWithChildren
   ProgressRoute: typeof ProgressRoute
   SearchRoute: typeof SearchRoute
-  SettingsRoute: typeof SettingsRoute
+  SettingsRoute: typeof SettingsRouteWithChildren
   WelcomeRoute: typeof WelcomeRoute
   GoalsIdRoute: typeof GoalsIdRoute
   GoalsTasksRoute: typeof GoalsTasksRoute
@@ -391,6 +487,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RoutinesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings/about': {
+      id: '/settings/about'
+      path: '/about'
+      fullPath: '/settings/about'
+      preLoaderRoute: typeof SettingsAboutRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/account': {
+      id: '/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof SettingsAccountRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/areas': {
+      id: '/settings/areas'
+      path: '/areas'
+      fullPath: '/settings/areas'
+      preLoaderRoute: typeof SettingsAreasRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/data': {
+      id: '/settings/data'
+      path: '/data'
+      fullPath: '/settings/data'
+      preLoaderRoute: typeof SettingsDataRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/day': {
+      id: '/settings/day'
+      path: '/day'
+      fullPath: '/settings/day'
+      preLoaderRoute: typeof SettingsDayRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/lock': {
+      id: '/settings/lock'
+      path: '/lock'
+      fullPath: '/settings/lock'
+      preLoaderRoute: typeof SettingsLockRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/look': {
+      id: '/settings/look'
+      path: '/look'
+      fullPath: '/settings/look'
+      preLoaderRoute: typeof SettingsLookRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/reminders': {
+      id: '/settings/reminders'
+      path: '/reminders'
+      fullPath: '/settings/reminders'
+      preLoaderRoute: typeof SettingsRemindersRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/goals/milestones/$id': {
       id: '/goals/milestones/$id'
       path: '/goals/milestones/$id'
@@ -436,13 +588,39 @@ const JournalRouteChildren: JournalRouteChildren = {
 const JournalRouteWithChildren =
   JournalRoute._addFileChildren(JournalRouteChildren)
 
+interface SettingsRouteChildren {
+  SettingsAboutRoute: typeof SettingsAboutRoute
+  SettingsAccountRoute: typeof SettingsAccountRoute
+  SettingsAreasRoute: typeof SettingsAreasRoute
+  SettingsDataRoute: typeof SettingsDataRoute
+  SettingsDayRoute: typeof SettingsDayRoute
+  SettingsLockRoute: typeof SettingsLockRoute
+  SettingsLookRoute: typeof SettingsLookRoute
+  SettingsRemindersRoute: typeof SettingsRemindersRoute
+}
+
+const SettingsRouteChildren: SettingsRouteChildren = {
+  SettingsAboutRoute: SettingsAboutRoute,
+  SettingsAccountRoute: SettingsAccountRoute,
+  SettingsAreasRoute: SettingsAreasRoute,
+  SettingsDataRoute: SettingsDataRoute,
+  SettingsDayRoute: SettingsDayRoute,
+  SettingsLockRoute: SettingsLockRoute,
+  SettingsLookRoute: SettingsLookRoute,
+  SettingsRemindersRoute: SettingsRemindersRoute,
+}
+
+const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
+  SettingsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HabitsRoute: HabitsRouteWithChildren,
   JournalRoute: JournalRouteWithChildren,
   ProgressRoute: ProgressRoute,
   SearchRoute: SearchRoute,
-  SettingsRoute: SettingsRoute,
+  SettingsRoute: SettingsRouteWithChildren,
   WelcomeRoute: WelcomeRoute,
   GoalsIdRoute: GoalsIdRoute,
   GoalsTasksRoute: GoalsTasksRoute,

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { openPage } from '../settings/open'
 import { goTo, test as plain } from '../signed-in'
 import { onPhoneWithFinger } from './finger'
 import {
@@ -35,6 +36,7 @@ test('a PIN hides the journal everywhere until it is typed', async ({
   await expect(page.getByText('Entry deleted')).toBeVisible()
   await setPin(page)
   // It was open for the person who set it. Closing the app locks it.
+  await openPage(page, 'Your data')
   await expect(page.getByRole('list', { name: 'Trash' })).toContainText(SECRET)
   await restart(page)
   await expect(page.getByRole('list', { name: 'Trash' })).toContainText('Journal entry')
@@ -68,7 +70,7 @@ test('a PIN hides the journal everywhere until it is typed', async ({
   await paper(page).click()
   await page.keyboard.type('More ')
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
-  await go(page, '/settings')
+  await go(page, '/settings/account')
   await expect(page.getByText('1 change couldn’t sync')).toBeVisible()
   await nothing()
 })
@@ -191,6 +193,7 @@ test('Settings change the PIN and take the lock off, both only with the PIN', as
   await typePin(page, '12345')
   await expect(card(page, SECRET)).toBeVisible()
   await goTo(page, 'Settings')
+  await openPage(page, 'Journal lock')
   await page.getByRole('button', { name: 'Turn off' }).click()
   await typePin(page, '12345')
   await expect(page.getByText('The journal lock is off')).toBeVisible()
@@ -234,6 +237,7 @@ plain(
 test('signing out takes the lock along', async ({ page, openJournal }) => {
   await openJournal(page, [{ text: SECRET }])
   await setPin(page)
+  await openPage(page, 'Account')
   await expect(page.getByText('Nothing', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('button', { name: 'Use email' })).toBeVisible()

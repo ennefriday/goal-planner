@@ -16,11 +16,18 @@ type AreaPickerProps = {
 
 /** The user's life areas to choose from, or a new one. It is made when the form is saved. */
 export function AreaPicker({ form: { categoryId, newArea }, set, error }: AreaPickerProps) {
-  const { value: areas = [] } = useLive((data) => data.categories.list(), [])
+  const { value: known = [] } = useLive((data) => data.categories.all(), [])
+  // A deleted area is only offered to what is in it.
+  const areas = known.filter((area) => !area.deletedAt || area.id === categoryId)
   // Without an area, an item is under Others. When that area is on the list, it stands for both.
   const others = areas.find((area) => area.isDefault && area.color === 'others')?.id ?? NONE
   const options: Option<string>[] = [
-    ...areas.map((area) => ({ value: area.id, label: area.name, area: areaOf(area).area })),
+    ...areas.map((area) => ({
+      value: area.id,
+      label: area.name,
+      area: areaOf(area).area,
+      areaIcon: area.icon,
+    })),
     ...(others === NONE
       ? [{ value: NONE, label: AREA_NAMES.others, area: 'others' as const }]
       : []),
