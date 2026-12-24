@@ -25,29 +25,66 @@
   }
 }
 
-/* A percentage to drag, laid over a progress bar. The whole height can be touched. */
+/* A percentage set by dragging. The part before the thumb is filled. Set `--at` from 0 to 1, and `--fill` and
+   `--track` for other colours. */
 @utility slider {
-  height: 2.75rem;
+  --thumb: 28px;
+  --filled: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+  display: block;
+  width: 100%;
+  height: 3.5rem;
   appearance: none;
   background: none;
   cursor: pointer;
+  touch-action: pan-y;
+
+  &::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: var(--radius-full);
+    background:
+      linear-gradient(var(--fill, var(--primary)) 0 0) 0 / var(--filled) no-repeat
+      var(--track, var(--surface));
+  }
 
   &::-webkit-slider-thumb {
-    width: 1.75rem;
-    height: 1.75rem;
     appearance: none;
-    border: 4px solid var(--bg);
+    box-sizing: border-box;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((8px - var(--thumb)) / 2);
     border-radius: var(--radius-full);
-    background: var(--ink);
+    border: 3px solid var(--bg);
+    background: var(--primary);
+  }
+
+  &::-moz-range-track {
+    height: 8px;
+    border-radius: var(--radius-full);
+    background:
+      linear-gradient(var(--fill, var(--primary)) 0 0) 0 / var(--filled) no-repeat
+      var(--track, var(--surface));
   }
 
   &::-moz-range-thumb {
     box-sizing: border-box;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 4px solid var(--bg);
+    width: var(--thumb);
+    height: var(--thumb);
     border-radius: var(--radius-full);
-    background: var(--ink);
+    border: 3px solid var(--bg);
+    background: var(--primary);
+  }
+}
+
+@theme {
+  /* A completed goal fills with its colour, and its tick grows into place. */
+  --animate-reward-fill: fade-in var(--time-reward) var(--ease-out) 200ms backwards;
+  --animate-reward-tick: tick-in var(--time-reward) var(--ease-out) 200ms backwards;
+
+  @keyframes tick-in {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
   }
 }
 

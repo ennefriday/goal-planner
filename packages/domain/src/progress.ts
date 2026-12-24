@@ -54,6 +54,24 @@ export function milestoneProgress(milestone: MilestoneStep): number {
   return wholePercent(milestoneShare(milestone))
 }
 
+interface Count {
+  done: number
+  total: number
+}
+
+/** What `goalProgress` counts: the milestones, and the tasks outside them. */
+export function partsOf(steps: Steps): { milestones: Count; tasks: Count } {
+  const { milestones, looseTasks } = gather(steps)
+  const tasks = looseTasks.filter(counts)
+  return {
+    milestones: {
+      done: milestones.filter((milestone) => milestoneShare(milestone) === 1).length,
+      total: milestones.length,
+    },
+    tasks: { done: tasks.filter((task) => task.status === 'done').length, total: tasks.length },
+  }
+}
+
 /** Each milestone counts equally, and all loose tasks together count as one more. */
 function stepsProgress(steps: Steps): number | null {
   const { milestones, looseTasks } = gather(steps)

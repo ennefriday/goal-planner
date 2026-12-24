@@ -16,6 +16,7 @@ import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as GoalsIndexRouteImport } from './routes/goals.index'
+import { Route as GoalsIdRouteImport } from './routes/goals.$id'
 import { Route as GoalsTasksRouteImport } from './routes/goals.tasks'
 import { Route as HabitsIdRouteImport } from './routes/habits.$id'
 import { Route as GoalsMilestonesIdRouteImport } from './routes/goals.milestones.$id'
@@ -56,6 +57,11 @@ const GoalsIndexRoute = GoalsIndexRouteImport.update({
   path: '/goals/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GoalsIdRoute = GoalsIdRouteImport.update({
+  id: '/goals/$id',
+  path: '/goals/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GoalsTasksRoute = GoalsTasksRouteImport.update({
   id: '/goals/tasks',
   path: '/goals/tasks',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
   '/goals/': typeof GoalsIndexRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
   '/goals': typeof GoalsIndexRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
   '/goals/': typeof GoalsIndexRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/search'
     | '/settings'
+    | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
     | '/goals/'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/search'
     | '/settings'
+    | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
     | '/goals'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/progress'
     | '/search'
     | '/settings'
+    | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
     | '/goals/'
@@ -166,6 +178,7 @@ export interface RootRouteChildren {
   ProgressRoute: typeof ProgressRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  GoalsIdRoute: typeof GoalsIdRoute
   GoalsTasksRoute: typeof GoalsTasksRoute
   GoalsIndexRoute: typeof GoalsIndexRoute
   GoalsMilestonesIdRoute: typeof GoalsMilestonesIdRoute
@@ -223,6 +236,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GoalsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/goals/$id': {
+      id: '/goals/$id'
+      path: '/goals/$id'
+      fullPath: '/goals/$id'
+      preLoaderRoute: typeof GoalsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/goals/tasks': {
       id: '/goals/tasks'
       path: '/goals/tasks'
@@ -272,6 +292,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProgressRoute: ProgressRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  GoalsIdRoute: GoalsIdRoute,
   GoalsTasksRoute: GoalsTasksRoute,
   GoalsIndexRoute: GoalsIndexRoute,
   GoalsMilestonesIdRoute: GoalsMilestonesIdRoute,

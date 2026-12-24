@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { addDays } from './day'
 import {
+  countdownWords,
   deadlineWords,
   distanceWords,
   longDate,
@@ -17,6 +19,22 @@ it('gives the year only when a date could be mistaken without it', () => {
   expect(shortDate('2027-09-02', TODAY, GB)).toBe('2 Sept 2027')
   expect(shortDate('2025-12-30', TODAY, GB)).toBe('30 Dec 2025')
   expect(longDate('2027-01-02', TODAY, GB)).toBe('Saturday 2 January')
+})
+
+it.each([
+  [0, 'Today'],
+  [1, 'Tomorrow'],
+  [2, 'In 2 days'],
+  [12, 'In 12 days'],
+  [59, 'In 8 weeks'],
+  [60, 'In 2 months'],
+  [200, 'In 7 months'],
+  [800, 'In 2 years'],
+  [-1, '1 day late'],
+  [-3, '3 days late'],
+  [-90, '3 months late'],
+])('a goal due in %i days says "%s"', (days, words) => {
+  expect(countdownWords(addDays(TODAY, days), TODAY)).toBe(words)
 })
 
 describe('how far away a day is', () => {

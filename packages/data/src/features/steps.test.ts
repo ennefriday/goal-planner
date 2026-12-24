@@ -6,6 +6,7 @@ const TODAY = '2026-12-23'
 let world: Awaited<ReturnType<typeof offlineData>>
 beforeEach(async () => {
   world = await offlineData(`${TODAY}T11:00:00Z`)
+  world.clock.runs = true
 })
 const under = <T extends 'goals' | 'plans' | 'milestones'>(type: T, id: string) => ({ type, id })
 

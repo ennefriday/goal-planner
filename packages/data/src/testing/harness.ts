@@ -171,9 +171,11 @@ export async function expectSame(
 /** Data on one device that never syncs, with a clock the test sets. Everything has been downloaded already. */
 export async function offlineData(startsAt: string, timeZone = 'Africa/Lagos') {
   Object.assign(Dexie.dependencies, { indexedDB: new IDBFactory() })
-  const clock = { now: startsAt, timeZone }
+  // With `runs` it moves a little at every look, so things made one after another have an order.
+  const clock = { now: startsAt, timeZone, runs: false }
+  let looks = 0
   const store = await openStore(crypto.randomUUID(), {
-    now: () => Date.parse(clock.now),
+    now: () => Date.parse(clock.now) + (clock.runs ? looks++ : 0),
     timeZone: () => clock.timeZone,
   })
   await store.db.state.update('sync', { complete: true })

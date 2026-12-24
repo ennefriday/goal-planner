@@ -65,9 +65,14 @@ export class Store {
   }
 
   /** The user's own "today": the device's date, or the day before until "My day ends at". */
-  async today(): Promise<Day> {
+  today(): Promise<Day> {
+    return this.dayOf(this.device.now())
+  }
+
+  /** The user's own day at a moment. */
+  async dayOf(moment: number | string): Promise<Day> {
     const profile = await this.db.profiles.get(this.userId)
-    return dayOf(new Date(this.device.now()), this.device.timeZone(), profile?.dayEndsAt ?? 0)
+    return dayOf(new Date(moment), this.device.timeZone(), profile?.dayEndsAt ?? 0)
   }
 
   /** The only way rows change on this device. All of `work` is saved with its outbox entries, or nothing is. */
