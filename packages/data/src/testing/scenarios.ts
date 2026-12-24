@@ -93,13 +93,17 @@ export function syncScenarios(getServer: () => TestServer) {
       laptop.loseAnswers = 1
       await laptop.sync.now()
       await settleAll()
-      const entries = await phone.data.journal.list()
+      const { days } = await phone.data.journal.days()
+      const entries = days.flatMap((day) => day.entries)
       expect(entries.map(({ entry }) => entry.plainText).sort()).toEqual([
         'From the laptop',
         'From the phone',
       ])
       expect((await phone.data.journal.get(id))?.entry.plainText).toBe('From the laptop')
-      expect(await phone.data.journal.otherVersions(id)).toHaveLength(1)
+      expect((await phone.data.journal.versions(id)).map((entry) => entry.plainText)).toEqual([
+        'From the laptop',
+        'From the phone',
+      ])
     })
 
     it('5. two offline devices tick the same habit and day: one log', async () => {

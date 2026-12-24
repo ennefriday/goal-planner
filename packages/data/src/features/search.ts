@@ -32,7 +32,7 @@ export interface Found {
 /** The best matches first. */
 export type Find = (text: string) => Found[]
 
-interface Item {
+export interface Item {
   key: string
   title: string
   /** Everything else that is searched: why, notes, checklist items. */
@@ -88,7 +88,7 @@ export function createIndex(Search: typeof MiniSearch) {
   }
 }
 
-function mark(text: string, words: ReadonlySet<string>): Marked[] {
+export function mark(text: string, words: ReadonlySet<string>): Marked[] {
   const parts: Marked[] = []
   for (const piece of text.split(WORDS_AND_BETWEEN)) {
     if (!piece) continue
@@ -104,7 +104,7 @@ const BEFORE = 30
 const LENGTH = 90
 
 /** About one line or two around the first match, cut between words. */
-function extractOf(texts: readonly string[], words: ReadonlySet<string>): Marked[] | null {
+export function extractOf(texts: readonly string[], words: ReadonlySet<string>): Marked[] | null {
   for (const raw of texts) {
     const text = raw.replace(/\s+/g, ' ').trim()
     let at = 0
@@ -193,10 +193,10 @@ async function everything({ db }: Store): Promise<About[]> {
   ]
 }
 
-export function search(store: Store) {
+/** Gives an index of its own, loaded when search is first opened and not with the app. */
+export function indexLoader() {
   let loading: Promise<ReturnType<typeof createIndex>> | undefined
-  // Loaded when search is first opened, not with the app.
-  const load = () => {
+  return () => {
     loading ??= import('minisearch').then(
       (module) => createIndex(module.default),
       (error: unknown) => {
@@ -206,6 +206,10 @@ export function search(store: Store) {
     )
     return loading
   }
+}
+
+export function search(store: Store) {
+  const load = indexLoader()
 
   return {
     /**
