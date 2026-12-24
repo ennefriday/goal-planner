@@ -136,7 +136,7 @@ export const PIN = '4826'
 
 /** Sets a PIN in Settings, as the user would. */
 export async function setPin(page: Page, pin = PIN) {
-  await go(page, '/settings')
+  await go(page, '/settings/lock')
   await page.getByRole('button', { name: 'Set a PIN' }).click()
   await typePin(page, pin)
   await page.getByRole('button', { name: 'Next' }).click()

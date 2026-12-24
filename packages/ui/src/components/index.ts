@@ -1,4 +1,4 @@
-export { AREA_ICONS, AreaBadge, AreaIcon } from './area-icon'
+export { AREA_ICON_CHOICES, AREA_ICONS, AreaBadge, AreaIcon } from './area-icon'
 export { addedEntries, useBackToClose } from './back'
 export {
   Button,

@@ -10,6 +10,7 @@
     "./journal-lock": "./src/journal-lock.ts",
     "./private-screen": "./src/private-screen.ts",
     "./reminders": "./src/reminders.ts",
+    "./save-file": "./src/save-file.ts",
     "./system-bars": "./src/system-bars.ts"
   },
   "scripts": {
@@ -19,9 +20,11 @@
     "@aparajita/capacitor-biometric-auth": "11.0.0",
     "@capacitor/app": "9.0.3",
     "@capacitor/core": "9.2.1",
+    "@capacitor/filesystem": "9.0.0",
     "@capacitor/haptics": "9.0.0",
     "@capacitor/local-notifications": "9.0.1",
     "@capacitor/privacy-screen": "3.0.1",
+    "@capacitor/share": "9.0.3",
     "@capgo/capacitor-social-login": "9.0.3",
     "@goalwren/domain": "workspace:*",
     "@supabase/supabase-js": "2.121.0",

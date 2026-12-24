@@ -39,7 +39,7 @@ type GoalSheetProps = {
 /** Adds or edits a goal. Give it a new `key` each time it opens, so it starts afresh. */
 export function GoalSheet({ open, onClose, goal, part: first, onAdded }: GoalSheetProps) {
   const data = useData()
-  const { value: areas = [] } = useLive((d) => d.categories.list(), [])
+  const { value: areas = [] } = useLive((d) => d.categories.all(), [])
   const [before] = useState(() => formOf(goal))
   const [form, setForm] = useState(before)
   const [parts, setParts] = useState<Part[]>(first ? [first] : [])

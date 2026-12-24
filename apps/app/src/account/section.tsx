@@ -3,10 +3,13 @@ import { useSyncStatus } from '@goalwren/data/react'
 import { Button, dismissToast } from '@goalwren/ui/components'
 import { type ReactNode, useState } from 'react'
 import { useSession } from '../session/context'
+import { DeleteAccount } from './delete-account'
+import { NameField } from './name-field'
+import { PasswordRow } from './password'
 import { Problems } from './problems'
 import { UnsentSheet } from './unsent-sheet'
 
-const changes = (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`
+export const changes = (count: number) => `${count} ${count === 1 ? 'change' : 'changes'}`
 
 function lastSync({ lastSyncAt, download }: SyncStatus): string {
   if (download) return `Getting the rest, ${Math.floor((download.done / download.total) * 100)}%`
@@ -32,10 +35,8 @@ export function AccountSection() {
     setWarning(true)
   }
   return (
-    <section aria-labelledby="account-title" className="flex max-w-md flex-col gap-3">
-      <h2 id="account-title" className="font-bold text-title">
-        Account
-      </h2>
+    <>
+      <NameField />
       <dl className="rounded-lg bg-surface px-pad-md">
         <Line name="Email">{account.email}</Line>
         <Line name="Last synced">{lastSync(status)}</Line>
@@ -62,11 +63,13 @@ export function AccountSection() {
           Sync now
         </Button>
       )}
+      {!blocked && <PasswordRow />}
       <Button variant="quiet" wide onClick={() => (unsent > 0 ? warn() : signOut())}>
         Sign out
       </Button>
       <UnsentSheet open={warning} onClose={() => setWarning(false)} count={unsent} />
-    </section>
+      {!blocked && <DeleteAccount />}
+    </>
   )
 }
 
