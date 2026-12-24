@@ -5,7 +5,6 @@ import {
   type NotifySettings,
   type NotifyType,
   type QuietHours,
-  type ReminderSettings,
 } from '@goalwren/domain'
 import { fixedId } from '../ids'
 import {
@@ -42,16 +41,6 @@ export const notificationSettings = (store: Store) => ({
 
   /** All of them, with the defaults filled in. */
   all: (): Promise<NotifySettings> => settingsOf(store),
-
-  /** What the habit reminders go by. */
-  reminders: async (): Promise<ReminderSettings> => {
-    const { enabled, habits } = await settingsOf(store)
-    return {
-      enabled: enabled && habits.enabled,
-      generalTime: habits.time,
-      followUps: habits.followUps,
-    }
-  },
 
   /** Null switches them off. */
   setQuiet: async (quiet: QuietHours | null): Promise<void> => {

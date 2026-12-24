@@ -1,6 +1,6 @@
 import { InputError } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
-import type { Day } from '@goalwren/domain'
+import { chosenProblem, type Day } from '@goalwren/domain'
 import {
   Button,
   ConfirmSheet,
@@ -10,10 +10,12 @@ import {
   TextField,
   toast,
 } from '@goalwren/ui/components'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { type FormEvent, type MouseEvent, useEffect, useId, useRef, useState } from 'react'
 import { problemOf } from '../problem'
 import { Checklist, type ChecklistItem } from './checklist'
 import { type Fields, NO_FIELDS, TaskFields, type TaskParent } from './fields'
+import { offerFor, withRemind } from './remind'
 
 type NewTaskProps = {
   open: boolean
@@ -34,6 +36,9 @@ export function NewTask({ open, onClose, parent = null, date = null }: NewTaskPr
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [asking, setAsking] = useState(false)
+  /** The question came from the link to the settings. */
+  const [toSettings, setToSettings] = useState(false)
+  const navigate = useNavigate()
   const formId = useId()
   const box = useRef<HTMLFormElement>(null)
   const nameField = useRef<HTMLInputElement>(null)
@@ -44,7 +49,17 @@ export function NewTask({ open, onClose, parent = null, date = null }: NewTaskPr
   }, [errors])
 
   const hasText = [title, notes, typed].some((text) => text.trim()) || items.length > 0
-  const close = () => (hasText ? setAsking(true) : onClose())
+  const close = () => {
+    setToSettings(false)
+    if (hasText) setAsking(true)
+    else onClose()
+  }
+  const leave = (event: MouseEvent) => {
+    if (!hasText) return
+    event.preventDefault()
+    setToSettings(true)
+    setAsking(true)
+  }
   const addItem = (name: string) =>
     setItems((now) => [...now, { id: crypto.randomUUID(), title: name.trim(), done: false }])
 
@@ -57,6 +72,7 @@ export function NewTask({ open, onClose, parent = null, date = null }: NewTaskPr
       if (typed.trim()) checklist.push({ title: typed, done: false })
       await data.tasks.create({ ...fields, title, notes, checklist })
       onClose()
+      offerFor(data, fields).catch(console.error)
     } catch (error) {
       const wrong = error instanceof InputError ? error.fields : {}
       setErrors(Object.keys(wrong).length ? wrong : { form: problemOf(error) })
@@ -123,11 +139,7 @@ export function NewTask({ open, onClose, parent = null, date = null }: NewTaskPr
           <TaskFields
             fields={fields}
             set={(change) => {
-              setFields((now) => ({
-                ...now,
-                ...change,
-                ...(change.dueDate === null && { dueTime: null }),
-              }))
+              setFields((now) => ({ ...now, ...withRemind(now, change) }))
               setErrors({})
             }}
             notes={notes}
@@ -140,6 +152,8 @@ export function NewTask({ open, onClose, parent = null, date = null }: NewTaskPr
               />
             }
             errors={errors}
+            reminderProblem={chosenProblem(fields, new Date())}
+            onLeave={leave}
           />
         </form>
       </Sheet>
@@ -148,7 +162,8 @@ export function NewTask({ open, onClose, parent = null, date = null }: NewTaskPr
         onClose={() => setAsking(false)}
         onConfirm={() => {
           setAsking(false)
-          onClose()
+          if (toSettings) void navigate({ to: '/settings/reminders' })
+          else onClose()
         }}
         title="Leave this task?"
         confirmLabel="Discard task"

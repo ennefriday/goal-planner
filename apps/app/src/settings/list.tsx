@@ -1,6 +1,5 @@
 import type { SyncStatus } from '@goalwren/data'
 import { useLive, useSyncStatus } from '@goalwren/data/react'
-import { remindersSupported } from '@goalwren/platform/reminders'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, CircleAlert } from 'lucide-react'
 import { changes } from '../account/section'
@@ -24,21 +23,19 @@ function useValues(): Partial<Record<PageTo, { text: string; alert?: boolean } |
   const theme = useTheme((state) => state.theme)
   const lock = useJournalLock()
   const { value } = useLive(async (data) => {
-    const [profile, reminders, areas] = await Promise.all([
+    const [profile, notifications, areas] = await Promise.all([
       data.profile.get(),
-      data.notificationSettings.reminders(),
+      data.notificationSettings.all(),
       data.categories.list(),
     ])
-    return { profile, reminders, own: areas.filter((area) => !area.isDefault).length }
+    return { profile, notifications, own: areas.filter((area) => !area.isDefault).length }
   }, [])
   const text = (words: string | false | undefined) => (words ? { text: words } : null)
   return {
     '/settings/account': ended ? { text: 'Signed out', alert: true } : accountValue(status),
     '/settings/look': text(THEME_LABELS[theme]),
     '/settings/day': text(value && dayEndWords(value.profile.dayEndsAt)),
-    '/settings/reminders': text(
-      value && remindersSupported() && (value.reminders.enabled ? 'On' : 'Off'),
-    ),
+    '/settings/reminders': text(value && (value.notifications.enabled ? 'On' : 'Off')),
     '/settings/lock': text(lock.phase !== 'checking' && (lock.phase === 'off' ? 'Off' : 'On')),
     '/settings/areas': text(!!value?.own && `${value.own} of yours`),
     '/settings/about': text(__APP_VERSION__),

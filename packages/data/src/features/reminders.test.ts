@@ -57,10 +57,9 @@ it('has defaults until the user chooses, and never more than two follow-ups', as
   expect((await data.reminders()).settings).toEqual(NOTIFY_DEFAULTS)
   await data.notificationSettings.update('habits', { followUps: 9 })
   await data.notificationSettings.update('all', { enabled: false })
-  expect(await data.notificationSettings.reminders()).toEqual({
+  expect((await data.reminders()).settings).toMatchObject({
     enabled: false,
-    generalTime: '20:00',
-    followUps: 2,
+    habits: { enabled: true, time: '20:00', followUps: 2 },
   })
 })
 
@@ -194,7 +193,8 @@ describe('the tasks that matter', () => {
     await tasks.create({ title: 'Far', dueDate: addDays(TODAY, 90), ...soon })
     await tasks.create({ title: 'Late', dueDate: addDays(TODAY, -30), ...soon })
     await tasks.create({ title: 'Too far', ...chosen('2027-03-01T09:00:00Z') })
-    await tasks.create({ title: 'Passed', ...chosen('2026-12-01T09:00:00Z') })
+    // A new one can't be chosen in the past, so it stands for one that got old.
+    await tasks.update(await tasks.create({ title: 'Passed' }), chosen('2026-12-01T09:00:00Z'))
     await tasks.complete(await tasks.create({ title: 'Done', ...soon }))
     expect(await facts()).toEqual({ tasks: ['Late', 'Far', 'Undated'], lateTasks: 0 })
   })

@@ -1,4 +1,5 @@
-import { Button, Sheet } from '@goalwren/ui/components'
+import { Sheet } from '@goalwren/ui/components'
+import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
 /** From each maker's own support pages. The sources are in docs/NOTIFICATIONS.md. */
@@ -29,9 +30,14 @@ export function ReminderHelp() {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="quiet" wide onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="pressable flex min-h-14 w-full items-center justify-between gap-4 border-line border-t py-pad-sm text-left font-semibold"
+      >
         Reminders not arriving?
-      </Button>
+        <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" strokeWidth={2} />
+      </button>
       <Sheet
         open={open}
         onClose={() => setOpen(false)}

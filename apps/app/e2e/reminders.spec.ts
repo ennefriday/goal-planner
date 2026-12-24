@@ -8,7 +8,12 @@ import { expect, test } from './signed-in'
 const NOON = new Date('2026-12-23T11:00:00Z')
 test.use({ timezoneId: 'Africa/Lagos', locale: 'en-GB' })
 
-const section = (page: Page) => page.getByRole('region', { name: 'Reminders' })
+const section = (page: Page) => page.getByRole('region', { name: 'Notifications', exact: true })
+const mainSwitch = (page: Page) => section(page).getByRole('switch', { name: 'All notifications' })
+const openHabits = (page: Page) =>
+  section(page).getByRole('button', { name: 'Habit options' }).click()
+const openTest = (page: Page) =>
+  section(page).getByRole('button', { name: 'Send a test', exact: true }).click()
 /** What is set about habits. The other types are in reminders/types.spec.ts. */
 const planned = (page: Page) =>
   page.evaluate(() =>
@@ -35,25 +40,20 @@ async function openSettings(page: Page, options?: PhoneOptions) {
   await expect(section(page)).toBeVisible()
 }
 
-test('outside Android it says where reminders come from, and offers nothing', async ({ page }) => {
-  await page.goto('/settings/reminders')
-  await expect(section(page)).toContainText('For now, reminders come only from the Android app.')
-  await expect(section(page).locator('button, input')).toHaveCount(0)
-})
-
 test.describe('settings', () => {
   test('asks for permission only when tapped, then shows the rest', async ({ page }) => {
     await openSettings(page, { display: 'prompt', exact: false })
     const allow = section(page).getByRole('button', { name: 'Allow notifications' })
     await expect(allow).toBeVisible()
-    await expect(section(page).getByRole('button', { name: 'Send a test reminder' })).toHaveCount(0)
+    const test = section(page).getByRole('button', { name: 'Send a test', exact: true })
+    await expect(test).toHaveCount(0)
     expect(await page.evaluate(() => window.phone.calls)).not.toContain('requestPermissions')
 
     await allow.click()
     await expect(section(page)).toContainText('up to an hour late')
     await section(page).getByRole('button', { name: 'Allow exact time' }).click()
-    await expect(section(page)).toContainText('On, at the exact time.')
-    await expect(section(page).getByRole('button', { name: 'Send a test reminder' })).toBeVisible()
+    await expect(section(page)).toContainText('On, at the exact time')
+    await expect(test).toBeVisible()
   })
 
   test('shows the way out when notifications are blocked', async ({ page }) => {
@@ -65,21 +65,24 @@ test.describe('settings', () => {
 
   test('keeps the time, the follow-ups and the switch after a restart', async ({ page }) => {
     await openSettings(page)
-    const time = section(page).getByLabel('Habits without a set time')
+    await openHabits(page)
+    const time = section(page).getByLabel('Time for habits without one')
     await expect(time).toHaveValue('20:00')
     await time.fill('07:30')
     await section(page).getByRole('radio', { name: 'Once' }).check()
     await expect(section(page)).toContainText('15 minutes later.')
     await saved(page, { type: 'habits', time: '07:30', followUps: 1 })
     await page.reload()
+    await openHabits(page)
     await expect(time).toHaveValue('07:30')
     await expect(section(page).getByRole('radio', { name: 'Once' })).toBeChecked()
 
     // There is always a time, so clearing it changes nothing.
     await time.fill('')
+    await time.blur()
     await expect(time).toHaveValue('07:30')
 
-    const all = section(page).getByRole('switch', { name: 'Habit and routine reminders' })
+    const all = mainSwitch(page)
     await all.click()
     await expect(time).toHaveCount(0)
     await saved(page, { type: 'all', enabled: false })
@@ -89,6 +92,7 @@ test.describe('settings', () => {
 
   test('sends a test reminder and lists it', async ({ page }) => {
     await openSettings(page)
+    await openTest(page)
     await section(page).getByRole('radio', { name: '5 min' }).check()
     await section(page).getByRole('button', { name: 'Send a test reminder' }).click()
     await expect(section(page).getByRole('list', { name: 'Test reminders' })).toContainText('12:05')
@@ -106,7 +110,12 @@ test.describe('settings', () => {
           violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`),
         ).toEqual([])
       }
+      // Tall enough for all of it, because what is half scrolled away can't be measured.
+      await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 2400 })
       await openSettings(page, { exact: false })
+      await openHabits(page)
+      await section(page).getByRole('switch', { name: 'Quiet hours' }).click()
+      await openTest(page)
       await section(page).getByRole('button', { name: 'Send a test reminder' }).click()
       await expect(section(page).getByRole('list', { name: 'Test reminders' })).toBeVisible()
       await check()
@@ -120,8 +129,16 @@ test.describe('settings', () => {
     test.skip(!isMobile, 'phones only')
     await page.setViewportSize({ width: 320, height: 640 })
     await openSettings(page, { exact: false })
+    await openHabits(page)
+    await section(page).getByRole('switch', { name: 'Quiet hours' }).click()
+    await openTest(page)
     await page.addStyleTag({ content: 'html { font-size: 200% }' })
     await expect(section(page).getByRole('button', { name: 'Allow exact time' })).toBeVisible()
+    // Every control is inside the page, not only the page itself.
+    const right = await section(page)
+      .locator('input, button')
+      .evaluateAll((all) => Math.max(...all.map((each) => each.getBoundingClientRect().right)))
+    expect(right).toBeLessThanOrEqual(320)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   })
 })
@@ -129,7 +146,7 @@ test.describe('settings', () => {
 test.describe('habit reminders', () => {
   test('are set for seven days, and follow the settings', async ({ page, server, me }) => {
     await openSettings(page)
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await expect
       .poll(() => next(page, 4))
@@ -137,9 +154,10 @@ test.describe('habit reminders', () => {
     expect(await planned(page)).toHaveLength(21)
     expect((await planned(page))[0]).toMatchObject({ title: 'Pray', body: 'It’s time.' })
 
+    await openHabits(page)
     await section(page).getByRole('radio', { name: 'No', exact: true }).check()
     await expect.poll(async () => (await planned(page)).length).toBe(7)
-    await section(page).getByRole('switch').click()
+    await mainSwitch(page).click()
     await expect.poll(async () => (await planned(page)).length).toBe(0)
   })
 
@@ -149,7 +167,7 @@ test.describe('habit reminders', () => {
     me,
   }) => {
     await openSettings(page)
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     const comeBack = () =>
       page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -178,7 +196,7 @@ test.describe('habit reminders', () => {
     me,
   }) => {
     await openSettings(page)
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     // Yesterday evening's reminder, answered now.
     const slot = { habitId: PRAY, day: '2026-12-22', time: '18:00' }
@@ -203,7 +221,7 @@ test.describe('habit reminders', () => {
 
   test('Done today cancels what is left of today', async ({ page, server, me }) => {
     await openSettings(page)
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await page.clock.setSystemTime(new Date('2026-12-23T17:01:00Z'))
     await page.reload()
@@ -217,7 +235,7 @@ test.describe('habit reminders', () => {
 
   test('Snooze comes ten minutes later instead of the follow-ups', async ({ page, server, me }) => {
     await openSettings(page)
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Pray', time: '18:00' })
     await page.clock.setSystemTime(new Date('2026-12-23T17:01:00Z'))
     await page.reload()
@@ -229,13 +247,13 @@ test.describe('habit reminders', () => {
     const snoozed = ['12-23T17:11', '12-24T17:00']
     await expect.poll(() => next(page, 2)).toEqual(snoozed)
     await page.reload()
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await expect.poll(() => next(page, 2)).toEqual(snoozed)
   })
 
   test('tapping the general reminder opens Today', async ({ page, server, me }) => {
     await openSettings(page)
-    await expect(section(page).getByRole('switch')).toBeVisible()
+    await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Read' })
     await expect.poll(() => next(page, 1)).toEqual(['12-23T19:00'])
     expect((await planned(page))[0]).toMatchObject({

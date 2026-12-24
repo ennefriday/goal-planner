@@ -152,6 +152,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 144 | The Worker gets a secret that opens two database functions, never the secret Supabase key. Replaces decision 44. | If it leaks, only coming reminders are exposed | Our call |
 | 145 | Every push is data only, and our own Android service shows it. | It can check who is signed in, and take reminders away | Our call |
 | 146 | Push covers days 8 to 21 after the app was last opened. | After three weeks, silence is kinder | Our call |
+| 147 | A chosen reminder moves by as many days as its task. | It was meant for that distance | Our call |
+| 148 | A reminder goes back to the usual one when its task loses its time, or when a new date would leave only the reminder in the past. | No choice should be left that makes no sense | Our call |
+| 149 | With Morning off, the line of Deadlines shows and changes the time they share. | Otherwise it could not be changed | Our call |
+| 150 | Adding a task with only a date also asks for permission the first time. | The morning notification would name it | Our call |
 
 ## To recheck before release
 
