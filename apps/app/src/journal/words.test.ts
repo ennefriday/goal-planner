@@ -6,7 +6,7 @@ it('names a day the way people do', () => {
   expect(name('2026-12-23')).toBe('Today')
   expect(name('2026-12-22')).toBe('Yesterday')
   expect(name('2026-12-21')).toBe('Monday 21 December')
-  expect(name('2025-12-23')).toBe('Tuesday 23 December 2025')
+  expect(name('2025-12-23')).toBe('Tuesday, 23 December 2025')
   // An entry can be dated ahead.
   expect(name('2026-12-24')).toBe('Thursday 24 December')
 })

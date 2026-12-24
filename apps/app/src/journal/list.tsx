@@ -20,11 +20,11 @@ import { LockOffer } from '../lock/offer'
 import { useJournalLock } from '../lock/use-journal-lock'
 import { Screen } from '../shell/screen'
 import { EntryCard } from './entry-card'
-import { preparePaper } from './load-paper'
+import { prepareWriting } from './load-paper'
 import { dayTitle } from './words'
 
 // This file comes with the tab bar, so the editor is there before anyone taps "Write something".
-preparePaper()
+prepareWriting()
 
 const PAGE = 40
 

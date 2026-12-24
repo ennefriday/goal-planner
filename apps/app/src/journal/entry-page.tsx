@@ -1,4 +1,5 @@
 import {
+  type EntryStart,
   type EntryText,
   type EntryWithTags,
   InputError,
@@ -6,7 +7,7 @@ import {
   type TagUse,
 } from '@goalwren/data'
 import { useData, useLive, useToday } from '@goalwren/data/react'
-import { MOODS } from '@goalwren/domain'
+import { type Day, MOODS } from '@goalwren/domain'
 import {
   buttonClass,
   cx,
@@ -34,6 +35,7 @@ import { useKept } from '../kept'
 import { showProblem } from '../problem'
 import { Screen } from '../shell/screen'
 import { DELETE, Menu } from '../steps/menu'
+import { useWishes } from '../wishes'
 import { type Details, DetailsSheet } from './details-sheet'
 import { Paper } from './load-paper'
 import type { PaperHandle } from './paper'
@@ -50,6 +52,7 @@ type EntryPageProps = {
 }
 
 export function EntryPage({ id, ...rest }: EntryPageProps) {
+  const today = useToday()
   const [tries, setTries] = useState(0)
   const { value, error } = useLive((data) => data.journal.get(id), [id, tries])
   // Once it is open it stays open. What arrives later goes through the sitting, which protects the text.
@@ -57,7 +60,9 @@ export function EntryPage({ id, ...rest }: EntryPageProps) {
   if (value && !opened) setOpened(true)
   // Deleted on another device while it is open here: its details stay as they were, and writing on brings it back.
   const item = useKept(value ?? undefined) ?? null
-  if (opened && (item || value !== undefined)) return <Sitting id={id} item={item} {...rest} />
+  if (opened && today && (item || value !== undefined)) {
+    return <Sitting id={id} item={item} today={today} {...rest} />
+  }
   return (
     <Frame>
       {error ? (
@@ -123,12 +128,11 @@ function Frame({
   )
 }
 
-type SittingProps = EntryPageProps & { item: EntryWithTags | null }
+type SittingProps = EntryPageProps & { item: EntryWithTags | null; today: Day }
 
 /** One sitting at an entry: it saves by itself, and what someone types is never replaced or lost. */
-function Sitting({ id, item, mood, onMade }: SittingProps) {
+function Sitting({ id, item, today, mood, onMade }: SittingProps) {
   const { journal, trash } = useData()
-  const today = useToday()
   const navigate = useNavigate()
   const paper = useRef<PaperHandle>(null)
   const [first] = useState(item?.entry ?? null)
@@ -154,6 +158,8 @@ function Sitting({ id, item, mood, onMade }: SittingProps) {
     }),
   )
   const { saving, problem, exists, start } = useSyncExternalStore(writing.subscribe, writing.state)
+  const { wishes, ask } = useWishes<EntryStart>(item)
+  const wished = wishes.details?.value
   const [details, setDetails] = useState(false)
   const [versions, setVersions] = useState(false)
 
@@ -199,11 +205,12 @@ function Sitting({ id, item, mood, onMade }: SittingProps) {
 
   const tags = useTags()
   const shown: Details = {
-    day: item?.entry.day ?? start.day ?? today ?? '',
+    day: item?.entry.day ?? start.day ?? today,
     mood: item ? item.entry.mood : (start.mood ?? null),
     kind: item?.entry.kind ?? start.kind ?? 'daily',
     goalId: item ? item.entry.goalId : (start.goalId ?? null),
     tagIds: item ? item.tags.map((tag) => tag.id) : (start.tagIds ?? []),
+    ...wished,
   }
   const tooLong = problem instanceof InputError
 
@@ -219,7 +226,7 @@ function Sitting({ id, item, mood, onMade }: SittingProps) {
         )
       }
     >
-      <div data-writing className="mx-auto max-w-[44rem]">
+      <div data-writing>
         {saving === 'failed' && (
           <p role="alert" className="mb-5 flex gap-3 rounded-md bg-surface p-pad-md font-semibold">
             <CircleAlert aria-hidden className="size-6 shrink-0" strokeWidth={2.2} />
@@ -248,15 +255,13 @@ function Sitting({ id, item, mood, onMade }: SittingProps) {
             </button>
           </section>
         )}
-        {today && (
-          <DetailsLine
-            details={shown}
-            today={today}
-            tags={tags}
-            goal={item?.goal ?? null}
-            onOpen={() => setDetails(true)}
-          />
-        )}
+        <DetailsLine
+          details={shown}
+          today={today}
+          tags={tags}
+          goal={item?.goal ?? null}
+          onOpen={() => setDetails(true)}
+        />
         <textarea
           aria-label="Title"
           placeholder="Title"
@@ -298,7 +303,9 @@ function Sitting({ id, item, mood, onMade }: SittingProps) {
         open={details}
         onClose={() => setDetails(false)}
         details={shown}
-        onChange={(patch) => void writing.describe(patch).catch(showProblem)}
+        onChange={(patch) =>
+          void ask('details', { ...wished, ...patch }, () => writing.describe(patch))
+        }
       />
       <VersionsSheet id={id} open={versions} onClose={() => setVersions(false)} />
     </Frame>
@@ -309,7 +316,7 @@ const useTags = (): TagUse[] => useLive((data) => data.journal.tagUse(), []).val
 
 type DetailsLineProps = {
   details: Details
-  today: string
+  today: Day
   tags: TagUse[]
   goal: string | null
   onOpen: () => void

@@ -46,7 +46,7 @@ const TRY_AGAIN = 3000
 export type Writing = ReturnType<typeof startWriting>
 
 export function startWriting(journal: Journal, options: WritingOptions) {
-  const { id, entry, start = {}, onNewText, now = Date.now, after = afterTimeout } = options
+  const { id, entry, start = {}, onNewText, now = () => performance.now(), after = afterTimeout } = options
   let state: WritingState = {
     saving: 'nothing yet',
     problem: null,

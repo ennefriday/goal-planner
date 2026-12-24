@@ -9,8 +9,8 @@ import {
   ListChecks,
   ListOrdered,
   type LucideIcon,
+  Quote,
   Redo2,
-  TextQuote,
   Undo2,
 } from 'lucide-react'
 import { useCallback } from 'react'
@@ -60,7 +60,7 @@ const STYLES: {
   {
     name: 'blockquote',
     label: 'Quote',
-    Icon: TextQuote,
+    Icon: Quote,
     run: (editor) => editor.chain().focus().toggleBlockquote().run(),
   },
 ]
@@ -97,13 +97,14 @@ export function Toolbar({ editor }: { editor: Editor }) {
           />
         ))}
         <Key
-          label="Undo"
+          label="Undo typing"
           Icon={Undo2}
           off={!state.canUndo}
           onPress={() => editor.chain().focus().undo().run()}
         />
         <Key
-          label="Redo"
+          label="Redo typing"
+          wideOnly
           Icon={Redo2}
           off={!state.canRedo}
           onPress={() => editor.chain().focus().redo().run()}
@@ -118,10 +119,12 @@ type KeyProps = {
   Icon: LucideIcon
   on?: boolean
   off?: boolean
+  /** Left out on a phone, where the bar is just wide enough for the rest. */
+  wideOnly?: boolean
   onPress: () => void
 }
 
-const Key = ({ label, Icon, on, off, onPress }: KeyProps) => (
+const Key = ({ label, Icon, on, off, wideOnly, onPress }: KeyProps) => (
   <button
     type="button"
     aria-label={label}
@@ -135,6 +138,7 @@ const Key = ({ label, Icon, on, off, onPress }: KeyProps) => (
     className={cx(
       'pressable grid size-11 shrink-0 place-items-center rounded-md aria-disabled:cursor-default aria-disabled:opacity-40',
       on && 'bg-primary text-on-primary',
+      wideOnly && 'max-desk:hidden',
     )}
   >
     <Icon aria-hidden className="size-5.5" strokeWidth={2.2} />

@@ -42,7 +42,7 @@ export function EntryCard({ item, marks, extract, day }: EntryCardProps) {
               title ? 'line-clamp-2 text-muted' : 'line-clamp-3',
             )}
           >
-            {extract ? <Marks parts={extract} /> : firstLines(text)}
+            {extract ? <Marks parts={extract} /> : firstLines(text, title ? ' ' : '\n')}
           </p>
         )}
         {about && (
@@ -84,4 +84,4 @@ const Label = ({ children }: { children: ReactNode }) => (
 )
 
 /** Enough to fill the lines that show. A long entry would otherwise be laid out in full for each card. */
-const firstLines = (text: string) => text.slice(0, 400).replace(/\n{2,}/g, '\n')
+const firstLines = (text: string, between: string) => text.slice(0, 400).replace(/\n+/g, between)
