@@ -9,6 +9,7 @@ import { startReminders } from './reminders/start'
 import { routeTree } from './routeTree.gen'
 import './styles.css'
 import { startTheme } from './theme'
+import { startWebVersion } from './web/start'
 
 // The component gallery is for development only. The build drops this line and the files behind it.
 if (import.meta.env.DEV) (await import('./dev/routes')).addDevRoutes(routeTree)
@@ -30,6 +31,7 @@ startTheme()
 startIconMotion()
 startReminders()
 void startAuth()
+if (import.meta.env.MODE === 'web') startWebVersion()
 void followBackButton()
 // An export that was shared last time is not left lying in the cache.
 void removeSharedFiles()
