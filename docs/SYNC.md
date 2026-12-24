@@ -37,6 +37,10 @@ Windows, and both edits survive. If both change the name, the later one stays.
 version stays as the entry and the other becomes a second entry marked "Other version". The user can keep
 both or remove one. A change to only the mood or tags doesn't create a copy.
 
+While someone types, each save builds on the last one, so one sitting makes at most one other version, also when both
+devices keep writing. An open entry takes over the text of another device only when nothing was typed since it was
+last saved and for a few seconds. Otherwise the user's own words stay in front of them, and both are kept.
+
 **Deleted on one device, edited on another:** the later action wins. An edit made after the delete
 restores the item. After it is purged, edits are ignored.
 

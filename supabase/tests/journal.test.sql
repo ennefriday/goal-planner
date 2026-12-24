@@ -92,5 +92,26 @@ select tests.push(pg_temp.text_edit('e7', 'Laptop', '20 minutes', 'e7l', 'e70'))
 select is((select count(*) from journal_entries where deleted_at is not null and tests.id('e7') in (id, conflict_of)),
   2::bigint, 'Written before the delete: both texts are in the trash, not lost');
 
+-- Keep both: the other version becomes an entry of its own
+select pg_temp.new_entry('e8');
+select tests.push(pg_temp.text_edit('e8', 'Phone', '30 minutes', 'e8p', 'e80'));
+create temp table copy as select tests.push(pg_temp.text_edit('e8', 'Laptop', '20 minutes', 'e8l', 'e80'))
+  -> 'results' -> 0 ->> 'copy_id' as id;
+grant all on copy to public;
+create function pg_temp.keep_both(change text, ago interval) returns jsonb language sql as $$
+  select tests.push(tests.change('journal_entries', 'e8', '{"conflict_of": null}', ago, change)
+    || jsonb_build_object('row_id', (select id from copy)))
+$$;
+select is(pg_temp.keep_both('e8k', '15 minutes') ->> 'ok', 'true', 'Keep both: the app says so by clearing the link');
+select is(pg_temp.texts('e8'), 'Laptop', 'Keep both: the entry has no other version any more');
+select is((select plain_text from journal_entries where id = (select id::uuid from copy)), 'Phone', 'Keep both: the text stays');
+select tests.push(pg_temp.text_edit('e8', 'Laptop 2', '10 minutes', 'e8l2', 'e8l'));
+select is(pg_temp.texts('e8'), 'Laptop 2', 'Keep both: writing on in either brings no version back');
+select tests.push(pg_temp.text_edit('e8', 'Phone 2', '5 minutes', 'e8p2', 'e8p'));
+select is(pg_temp.texts('e8'), 'Phone 2 | Laptop 2', 'Keep both: a new clash makes a new version, and loses nothing');
+select is((select plain_text from journal_entries where id = (select id::uuid from copy)), 'Phone', 'Keep both: the kept one is left alone');
+select is(tests.push_code(tests.change('journal_entries', 'e8', jsonb_build_object('conflict_of', gen_random_uuid()))),
+  'missing_link conflict_of', 'The link can only name an entry the user has');
+
 select * from finish();
 rollback;
