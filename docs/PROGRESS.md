@@ -23,6 +23,7 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
 | Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Built |
+| Every notification on the phone (Phase 7, part 1, plan approved by the user on 2026-12-24) | Being built |
 | Calendar, progress charts and the weekly review (Phase 6, plan approved by the user on 2026-12-24) | Built and tested in the browser. Needs the user's phone |
 | Welcome, badges, movement and settings (Phase 5) | Built and tested in the browser. Needs the user's phone |
 | Check-in, journal with its lock, and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
@@ -47,8 +48,7 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
 | Google Cloud project for sign-in: part 2 of `setup/sign-in.md` | Google sign-in |
 | Two safe places to keep the Android signing key | Phase 0 |
-| Cloudflare account | Phase 7 |
-| Firebase project | Phase 7 |
+| Firebase project and Cloudflare account: part 1 of `setup/push.md` | Push (Phase 7, part 2) |
 | Model and Android version of the test phone | Phase 0 |
 
 Steps for each will be given when its phase starts. Never paste keys or passwords into chat or the repo.

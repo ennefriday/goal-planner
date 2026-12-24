@@ -303,7 +303,7 @@ Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATI
   have a small button for the rest: the time for habits without one, and the follow-ups. Then quiet hours, "Send a
   test" (closed at first) and "Reminders not arriving?". The main switch hides everything below it.
   - Deadlines come "With the morning one". With Morning off, they show its time themselves.
-  - A time in the quiet hours says when it will come instead. From and to can't be the same.
+  - A type that is off in the phone's own settings says so. A time in the quiet hours says when it will come instead. From and to can't be the same.
 - **Quiet hours in forms:** a habit, routine or task time inside them says "In your quiet hours. It will come at 7:00."
 - **Bell on Today:** a dot when something is new. The list has a heading for each day, and opening it clears the dot.
   Empty: "Nothing new."

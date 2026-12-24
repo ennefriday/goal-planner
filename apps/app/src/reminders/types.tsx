@@ -1,5 +1,5 @@
 import { useLive } from '@goalwren/data/react'
-import { type NotifySettings, weekdayName } from '@goalwren/domain'
+import { type NotifySettings, type NotifyType, weekdayName } from '@goalwren/domain'
 import { IconButton, SegmentedControl, Switch } from '@goalwren/ui/components'
 import {
   CalendarRange,
@@ -23,10 +23,16 @@ const FOLLOW_UPS = [
 ] as const
 const WHEN = ['', '15 minutes later.', '15 and 45 minutes later.']
 
-type TypesProps = { settings: NotifySettings; update: ChangeSettings['update'] }
+type TypesProps = {
+  settings: NotifySettings
+  update: ChangeSettings['update']
+  /** The types that are switched off in this phone's own settings. */
+  silenced: readonly NotifyType[]
+}
+const SILENCED = 'Off in your phone’s settings'
 
 /** One line for each type: what it is, its time where it has one, and its switch. */
-export function Types({ settings, update }: TypesProps) {
+export function Types({ settings, update, silenced }: TypesProps) {
   const { value: profile } = useLive((data) => data.profile.get(), [])
   const { quiet, morning, deadlines } = settings
 
@@ -49,7 +55,7 @@ export function Types({ settings, update }: TypesProps) {
       <Switch
         icon={icon}
         label={label}
-        help={help}
+        help={settings[type].enabled && silenced.includes(type) ? SILENCED : help}
         aside={settings[type].enabled && aside}
         checked={settings[type].enabled}
         onChange={(enabled) => update(type, { enabled })}
@@ -64,7 +70,7 @@ export function Types({ settings, update }: TypesProps) {
 
   return (
     <ul aria-label="What comes" className="*:border-line *:border-t *:py-1.5 *:first:border-t-0">
-      <Habits settings={settings} update={update} />
+      <Habits settings={settings} update={update} silenced={silenced} />
       {line('tasks', SquareCheck, 'Tasks', 'When they’re due')}
       {line(
         'morning',
@@ -104,7 +110,7 @@ export function Types({ settings, update }: TypesProps) {
 }
 
 /** The only type with more to choose. The rest of it stays closed until it is asked for. */
-function Habits({ settings, update }: TypesProps) {
+function Habits({ settings, update, silenced }: TypesProps) {
   const { habits, quiet } = settings
   const [asked, setAsked] = useState(false)
   const id = useId()
@@ -115,7 +121,7 @@ function Habits({ settings, update }: TypesProps) {
       <Switch
         icon={Repeat}
         label="Habits and routines"
-        help="At their own times"
+        help={habits.enabled && silenced.includes('habits') ? SILENCED : 'At their own times'}
         aside={
           habits.enabled && (
             <IconButton

@@ -31,7 +31,7 @@ export async function sendTest(minutes: number, time: (at: Date) => string) {
   const at = new Date(Date.now() + minutes * 60_000)
   const result = await scheduleReminder({
     id,
-    slot: null,
+    slots: [],
     title: 'Test reminder',
     body: `Set for ${time(at)}`,
     at,

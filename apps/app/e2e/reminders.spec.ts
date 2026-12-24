@@ -14,10 +14,12 @@ const openHabits = (page: Page) =>
   section(page).getByRole('button', { name: 'Habit options' }).click()
 const openTest = (page: Page) =>
   section(page).getByRole('button', { name: 'Send a test', exact: true }).click()
+/** What is set about habits. The other types are in reminders/types.spec.ts. */
 const planned = (page: Page) =>
   page.evaluate(() =>
     Object.values(window.phone.records)
-      .filter((each) => each.extra.slot && Date.parse(each.extra.at) > Date.now())
+      .filter(({ extra }) => ['habit', 'general'].includes(extra.slots[0]?.type ?? ''))
+      .filter((each) => Date.parse(each.extra.at) > Date.now())
       .sort((a, b) => a.extra.at.localeCompare(b.extra.at)),
   )
 const logs = async (page: Page) =>
@@ -254,7 +256,10 @@ test.describe('habit reminders', () => {
     await expect(mainSwitch(page)).toBeVisible()
     await addHabit(page, server, me, { id: PRAY, name: 'Read' })
     await expect.poll(() => next(page, 1)).toEqual(['12-23T19:00'])
-    expect((await planned(page))[0]).toMatchObject({ title: 'Read', body: 'Still open today.' })
+    expect((await planned(page))[0]).toMatchObject({
+      title: 'Read',
+      body: 'Still open. How was today?',
+    })
     const slot = { habitId: null, day: '2026-12-22', time: '20:00' }
     const extra = { at: '2026-12-22T19:00:00.000Z', slot, exact: true }
     const notification = { id: 6, title: 'Read', body: '', extra }

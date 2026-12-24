@@ -5,6 +5,8 @@ import { expect } from './signed-in'
 export type PhoneOptions = {
   display?: 'granted' | 'prompt' | 'denied'
   exact?: boolean
+  /** Channels that the user switched off in the phone's settings. */
+  silenced?: string[]
   /** The tap that opened the app. The phone hands it to the first listener. */
   openedBy?: { actionId: 'done' | 'snooze' | 'tap'; notification: object }
 }
@@ -12,7 +14,9 @@ export type Sent = {
   id: number
   title: string
   body: string
-  extra: { at: string; slot: { habitId: string | null; day: string; time: string } | null }
+  channelId: string
+  actionTypeId?: string
+  extra: { at: string; slots: { type: string; id?: string; day: string; time: string }[] }
 }
 type Phone = {
   records: Record<string, Sent>
@@ -32,13 +36,15 @@ declare global {
  * memory of what was scheduled. The screens and the whole reminder code above it run for real.
  */
 export async function onAndroid(page: Page, options: PhoneOptions = {}) {
-  await page.addInitScript(({ display = 'granted', exact = true, openedBy }: PhoneOptions) => {
+  await page.addInitScript((given: PhoneOptions) => {
+    const { display = 'granted', exact = true, silenced = [], openedBy } = given
     const load = <T>(key: string, fallback: T): T =>
       JSON.parse(localStorage.getItem(`phone.${key}`) ?? 'null') ?? fallback
     const keep = (key: string, value: unknown) =>
       localStorage.setItem(`phone.${key}`, JSON.stringify(value))
     const allowed = load('allowed', { display, exact })
     const records: Phone['records'] = load('records', {})
+    const channels: Record<string, object> = load('channels', {})
     const listeners: ((data: object) => void)[] = []
     let held = openedBy ? [openedBy] : []
 
@@ -55,14 +61,20 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
         keep('allowed', allowed)
         return { display: allowed.display }
       },
-      checkExactNotificationSetting: () => ({ exact_alarm: allowed.exact ? 'granted' : 'denied' }),
+      checkExactNotificationSetting: () => ({
+        exact_alarm: allowed.exact ? 'granted' : 'denied',
+      }),
       changeExactNotificationSetting: () => {
         allowed.exact = true
         keep('allowed', allowed)
         return { exact_alarm: 'granted' }
       },
-      listChannels: () => ({ channels: [] }),
-      createChannel: () => ({}),
+      listChannels: () => ({ channels: Object.values(channels) }),
+      createChannel: (channel: { id: string }) => {
+        const importance = silenced.includes(channel.id) ? 0 : 4
+        channels[channel.id] = { ...channel, importance }
+        keep('channels', channels)
+      },
       registerActionTypes: () => ({}),
       getPending: () => ({ notifications: Object.values(records) }),
       schedule: ({ notifications }: { notifications: Sent[] }) => {

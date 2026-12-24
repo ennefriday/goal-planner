@@ -1,7 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { openForm, restart, settled, test } from '../habits/open'
-import { rowsOf } from '../phone'
+import { habitId, openForm, restart, settled, test } from '../habits/open'
+import { onAndroid, rowsOf } from '../phone'
+import { plannedFirst } from '../reminders/open'
 import { expect } from '../signed-in'
 import { openPage } from './open'
 
@@ -107,6 +108,20 @@ test('quiet hours come back with the user’s own times', async ({ page, openApp
       .getByRole('listitem')
       .filter({ hasText: /^Morning/ }),
   ).toContainText('In your quiet hours. It will come at 8:30.')
+})
+
+test('a type that is off in the phone’s own settings says so', async ({ page, openApp }) => {
+  await onAndroid(page, { silenced: ['evening', 'reminders'] })
+  await openApp(page, [{ id: habitId(1), name: 'Read' }])
+  // The phone knows the types once something was set.
+  await plannedFirst(page).toHaveLength(1)
+  await page.goto(PATH)
+  const line = (name: RegExp) => section(page).getByRole('listitem').filter({ hasText: name })
+  await expect(line(/^Evening/)).toContainText('Off in your phone’s settings')
+  await expect(line(/^Habits/)).toContainText('Off in your phone’s settings')
+  await expect(line(/^Tasks/)).toContainText('When they’re due')
+  await toggle(page, 'Evening check-in').click()
+  await expect(line(/^Evening/)).not.toContainText('phone’s settings')
 })
 
 test('a choice that can’t be saved is taken back, with a message', async ({ page, openApp }) => {
