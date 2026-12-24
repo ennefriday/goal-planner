@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as NewsRouteImport } from './routes/news'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SearchRouteImport } from './routes/search'
@@ -57,6 +58,11 @@ const HabitsRoute = HabitsRouteImport.update({
 const JournalRoute = JournalRouteImport.update({
   id: '/journal',
   path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsRoute = NewsRouteImport.update({
+  id: '/news',
+  path: '/news',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgressRoute = ProgressRouteImport.update({
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/calendar': typeof CalendarRoute
   '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRouteWithChildren
+  '/news': typeof NewsRoute
   '/progress': typeof ProgressRoute
   '/review': typeof ReviewRoute
   '/search': typeof SearchRoute
@@ -220,6 +227,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
   '/habits': typeof HabitsRouteWithChildren
+  '/news': typeof NewsRoute
   '/progress': typeof ProgressRoute
   '/review': typeof ReviewRoute
   '/search': typeof SearchRoute
@@ -252,6 +260,7 @@ export interface FileRoutesById {
   '/calendar': typeof CalendarRoute
   '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRouteWithChildren
+  '/news': typeof NewsRoute
   '/progress': typeof ProgressRoute
   '/review': typeof ReviewRoute
   '/search': typeof SearchRoute
@@ -285,6 +294,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/habits'
     | '/journal'
+    | '/news'
     | '/progress'
     | '/review'
     | '/search'
@@ -315,6 +325,7 @@ export interface FileRouteTypes {
     | '/'
     | '/calendar'
     | '/habits'
+    | '/news'
     | '/progress'
     | '/review'
     | '/search'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/calendar'
     | '/habits'
     | '/journal'
+    | '/news'
     | '/progress'
     | '/review'
     | '/search'
@@ -378,6 +390,7 @@ export interface RootRouteChildren {
   CalendarRoute: typeof CalendarRoute
   HabitsRoute: typeof HabitsRouteWithChildren
   JournalRoute: typeof JournalRouteWithChildren
+  NewsRoute: typeof NewsRoute
   ProgressRoute: typeof ProgressRoute
   ReviewRoute: typeof ReviewRoute
   SearchRoute: typeof SearchRoute
@@ -420,6 +433,13 @@ declare module '@tanstack/react-router' {
       path: '/journal'
       fullPath: '/journal'
       preLoaderRoute: typeof JournalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news': {
+      id: '/news'
+      path: '/news'
+      fullPath: '/news'
+      preLoaderRoute: typeof NewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/progress': {
@@ -659,6 +679,7 @@ const rootRouteChildren: RootRouteChildren = {
   CalendarRoute: CalendarRoute,
   HabitsRoute: HabitsRouteWithChildren,
   JournalRoute: JournalRouteWithChildren,
+  NewsRoute: NewsRoute,
   ProgressRoute: ProgressRoute,
   ReviewRoute: ReviewRoute,
   SearchRoute: SearchRoute,
