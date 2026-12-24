@@ -16,7 +16,7 @@ const habits = [
   { id: habitId(4), name: 'Pray', schedule: { type: 'weekly', timesPerPeriod: 3 }, done: [0] },
 ]
 const SCREENS = ['/', '/habits', `/habits/${id}`]
-const PARTS = ['How often', 'Time', 'Goal amount', 'Life area']
+const PARTS = ['How often', 'Time', 'Goal amount', 'Belongs to', 'Life area']
 
 async function visit(page: Page, path: string) {
   await page.goto(path)
