@@ -60,15 +60,15 @@ export function TrashSection() {
     }
   }
   return (
-    <section aria-labelledby="trash-title" className="flex max-w-md flex-col gap-3 pt-10">
-      <h2
+    <section aria-labelledby="trash-title" className="flex flex-col gap-3 pt-7">
+      <h3
         id="trash-title"
         ref={heading}
         tabIndex={-1}
         className="font-bold text-title outline-none"
       >
         Trash
-      </h2>
+      </h3>
       {error ? (
         <p role="alert" className="text-muted">
           The trash couldn’t open. Reloading usually fixes it.

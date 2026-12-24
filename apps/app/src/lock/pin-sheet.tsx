@@ -1,24 +1,40 @@
+import { askFingerprint } from '@goalwren/platform/biometrics'
 import { Button, FieldError, Sheet, toast } from '@goalwren/ui/components'
 import { useState } from 'react'
 import { EnterPin } from './enter-pin'
 import { LEAST, PinPad } from './pin-pad'
 import { useJournalLock } from './use-journal-lock'
 
-export type PinTask = 'set' | 'change' | 'remove' | 'open'
+export type PinTask = 'set' | 'change' | 'remove' | 'open' | 'export'
 
 const TITLE: Record<PinTask, string> = {
   set: 'Lock your journal',
   change: 'Change PIN',
   remove: 'Turn off the lock',
   open: 'Enter your PIN',
+  export: 'Enter your PIN',
 }
 
-type PinSheetProps = { task: PinTask; open: boolean; onClose: () => void }
+type PinSheetProps = {
+  task: PinTask
+  open: boolean
+  onClose: () => void
+  /** For `export`: the right PIN or finger was given. It opens nothing. */
+  onProven?: () => void
+}
 
 /** Everything that is done with a PIN in Settings. Give it a new `key` each time it opens. */
-export function PinSheet({ task, open, onClose }: PinSheetProps) {
-  const { lock } = useJournalLock()
+export function PinSheet({ task, open, onClose, onProven }: PinSheetProps) {
+  const { lock, fingerprint } = useJournalLock()
   const [proven, setProven] = useState(task === 'set')
+
+  const done = () => {
+    onClose()
+    onProven?.()
+  }
+  const finger = async () => {
+    if (await askFingerprint('Export your journal')) done()
+  }
 
   const look = async (pin: string) => {
     if (task === 'open') {
@@ -28,7 +44,8 @@ export function PinSheet({ task, open, onClose }: PinSheetProps) {
     }
     const answer = await lock.check(pin)
     if (answer !== 'right') return answer
-    if (task === 'change') setProven(true)
+    if (task === 'export') done()
+    else if (task === 'change') setProven(true)
     else {
       onClose()
       await lock.remove()
@@ -49,10 +66,13 @@ export function PinSheet({ task, open, onClose }: PinSheetProps) {
           <NewPin onSave={save} />
         ) : (
           <>
-            {task !== 'open' && (
+            {task !== 'open' && task !== 'export' && (
               <p className="pb-5 text-center font-semibold">Enter the PIN you have now.</p>
             )}
-            <EnterPin onTry={look} />
+            <EnterPin
+              onTry={look}
+              onFingerprint={task === 'export' && fingerprint ? finger : undefined}
+            />
           </>
         )}
       </div>
