@@ -163,6 +163,7 @@ export const milestonePatch = some({
   sort,
 })
 export const milestoneInput = z.extend(milestonePatch, { title: name(300) })
+export const itemOrder = z.array(id)
 
 export const taskPatch = some({
   title: name(300),

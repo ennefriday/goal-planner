@@ -1,5 +1,6 @@
 import { type AnyRoute, createRoute } from '@tanstack/react-router'
 import { Gallery } from './gallery'
+import { StepsAlone } from './steps'
 
 /** Adds the screens that only exist while developing. */
 export function addDevRoutes(root: AnyRoute) {
@@ -8,5 +9,10 @@ export function addDevRoutes(root: AnyRoute) {
     path: '/dev/components',
     component: Gallery,
   })
-  root.addChildren([...(Object.values(root.children ?? {}) as AnyRoute[]), gallery])
+  const steps = createRoute({
+    getParentRoute: () => root,
+    path: '/dev/steps/$id',
+    component: StepsAlone,
+  })
+  root.addChildren([...(Object.values(root.children ?? {}) as AnyRoute[]), gallery, steps])
 }

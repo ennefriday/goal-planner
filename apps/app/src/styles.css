@@ -25,6 +25,32 @@
   }
 }
 
+/* A percentage to drag, laid over a progress bar. The whole height can be touched. */
+@utility slider {
+  height: 2.75rem;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+
+  &::-webkit-slider-thumb {
+    width: 1.75rem;
+    height: 1.75rem;
+    appearance: none;
+    border: 4px solid var(--bg);
+    border-radius: var(--radius-full);
+    background: var(--ink);
+  }
+
+  &::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 4px solid var(--bg);
+    border-radius: var(--radius-full);
+    background: var(--ink);
+  }
+}
+
 @layer base {
   html {
     background: var(--bg);

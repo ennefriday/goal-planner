@@ -18,6 +18,8 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as GoalsIndexRouteImport } from './routes/goals.index'
 import { Route as GoalsTasksRouteImport } from './routes/goals.tasks'
 import { Route as HabitsIdRouteImport } from './routes/habits.$id'
+import { Route as GoalsMilestonesIdRouteImport } from './routes/goals.milestones.$id'
+import { Route as GoalsPlansIdRouteImport } from './routes/goals.plans.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +66,16 @@ const HabitsIdRoute = HabitsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => HabitsRoute,
 } as any)
+const GoalsMilestonesIdRoute = GoalsMilestonesIdRouteImport.update({
+  id: '/goals/milestones/$id',
+  path: '/goals/milestones/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GoalsPlansIdRoute = GoalsPlansIdRouteImport.update({
+  id: '/goals/plans/$id',
+  path: '/goals/plans/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +87,8 @@ export interface FileRoutesByFullPath {
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
   '/goals/': typeof GoalsIndexRoute
+  '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
+  '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +100,8 @@ export interface FileRoutesByTo {
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
   '/goals': typeof GoalsIndexRoute
+  '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
+  '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +114,8 @@ export interface FileRoutesById {
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
   '/goals/': typeof GoalsIndexRoute
+  '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
+  '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +129,8 @@ export interface FileRouteTypes {
     | '/goals/tasks'
     | '/habits/$id'
     | '/goals/'
+    | '/goals/milestones/$id'
+    | '/goals/plans/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +142,8 @@ export interface FileRouteTypes {
     | '/goals/tasks'
     | '/habits/$id'
     | '/goals'
+    | '/goals/milestones/$id'
+    | '/goals/plans/$id'
   id:
     | '__root__'
     | '/'
@@ -133,6 +155,8 @@ export interface FileRouteTypes {
     | '/goals/tasks'
     | '/habits/$id'
     | '/goals/'
+    | '/goals/milestones/$id'
+    | '/goals/plans/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -144,6 +168,8 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   GoalsTasksRoute: typeof GoalsTasksRoute
   GoalsIndexRoute: typeof GoalsIndexRoute
+  GoalsMilestonesIdRoute: typeof GoalsMilestonesIdRoute
+  GoalsPlansIdRoute: typeof GoalsPlansIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -211,6 +237,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitsIdRouteImport
       parentRoute: typeof HabitsRoute
     }
+    '/goals/milestones/$id': {
+      id: '/goals/milestones/$id'
+      path: '/goals/milestones/$id'
+      fullPath: '/goals/milestones/$id'
+      preLoaderRoute: typeof GoalsMilestonesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/goals/plans/$id': {
+      id: '/goals/plans/$id'
+      path: '/goals/plans/$id'
+      fullPath: '/goals/plans/$id'
+      preLoaderRoute: typeof GoalsPlansIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -234,6 +274,8 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   GoalsTasksRoute: GoalsTasksRoute,
   GoalsIndexRoute: GoalsIndexRoute,
+  GoalsMilestonesIdRoute: GoalsMilestonesIdRoute,
+  GoalsPlansIdRoute: GoalsPlansIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
