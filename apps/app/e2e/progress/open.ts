@@ -94,3 +94,11 @@ export function saveLife(
   if (!answer.ok) throw new Error(JSON.stringify(answer.failed.slice(0, 3)))
   return changes.length
 }
+
+/** Waits until every block has worked out its numbers, as if someone had scrolled through all of them. */
+export async function readAll(page: Page) {
+  const width = page.viewportSize()?.width ?? 390
+  await page.setViewportSize({ width, height: 3600 })
+  await expect(page.locator('main .animate-wait')).toHaveCount(0)
+  await settled(page)
+}

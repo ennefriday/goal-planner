@@ -61,7 +61,7 @@ const Lists = memo(function Lists({ progress, most }: ListsProps) {
   const rows = (items: HabitProgress[]) => (
     <ul className="-my-1.5 grid grid-cols-1 gap-x-10 desk:grid-cols-2">
       {items.map((item) => (
-        <li key={item.habit.id} className="min-w-0">
+        <li key={item.habit.id} className="@container min-w-0">
           <HabitRow item={item} streak={streaks ? streaks.get(item.habit.id) : 'waiting'} />
         </li>
       ))}
@@ -95,7 +95,7 @@ function HabitRow({ item: { habit, area: category, percent }, streak }: HabitRow
       to="/habits/$id"
       params={{ id: habit.id }}
       data-area={area}
-      className="pressable -mx-2 flex gap-3 rounded-md px-2 py-3"
+      className="pressable -mx-2 flex @max-[12rem]:flex-col gap-3 rounded-md px-2 py-3"
     >
       <span className="grid size-10 shrink-0 place-items-center rounded-sm bg-area-tint">
         <AreaIcon area={area} icon={areaIcon} label={areaName} />
