@@ -72,7 +72,8 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
   const { task, goal, checklist } = item
   const today = useToday()
   const { area, areaName } = areaOf(item.area)
-  const open = task.status === 'todo' && !done
+  // Under a date heading a ticked task is about to leave, and keeps its words until then.
+  const open = (task.status === 'todo' && !done) || under !== undefined
   const overdue = open && today && task.dueDate && task.dueDate < today
   // Right after a tick, storage may not know yet that it is done.
   const when = today && (open || task.status !== 'todo') && whenWords(task, today, under)
@@ -87,7 +88,7 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
         </Fact>
       )}
       {when && (
-        <Fact whole strong={Boolean(overdue)}>
+        <Fact whole strong={Boolean(overdue) && !done}>
           {overdue && (
             <ClockAlert
               aria-hidden

@@ -22,6 +22,20 @@ function aboveKeyboard(node: HTMLElement) {
   }
 }
 
+/** What had the focus before each sheet opened. */
+const openers = new WeakMap<Element, Element | null>()
+
+/**
+ * Where the focus goes when a sheet closes. If it was opened from another sheet that is gone by now, such as a
+ * menu, it is what opened that one.
+ */
+function wayBack(sheet: Element | null): Element | null {
+  const opener = sheet && (openers.get(sheet) ?? null)
+  const from = opener?.closest('[data-raised]') ?? null
+  const isGone = !opener?.isConnected || from?.getAttribute('data-state') === 'closed'
+  return from && isGone ? wayBack(from) : opener
+}
+
 export type SheetProps = {
   open: boolean
   onClose: () => void
@@ -48,7 +62,6 @@ function Frame({
   closeButton = true,
 }: FrameProps) {
   const sheet = useRef<HTMLDivElement>(null)
-  const opener = useRef<Element>(null)
   const mount = useCallback((node: HTMLDivElement | null) => {
     sheet.current = node
     if (node) return aboveKeyboard(node)
@@ -66,12 +79,13 @@ function Frame({
           onOpenAutoFocus={(event) => {
             event.preventDefault()
             const before = document.activeElement
-            if (!sheet.current?.contains(before)) opener.current = before
+            if (sheet.current && !sheet.current.contains(before)) openers.set(sheet.current, before)
             ;(initialFocus?.current ?? sheet.current)?.focus({ preventScroll: true })
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault()
-            if (opener.current instanceof HTMLElement) opener.current.focus({ preventScroll: true })
+            const back = wayBack(event.currentTarget as Element)
+            if (back instanceof HTMLElement) back.focus({ preventScroll: true })
           }}
           onInteractOutside={(event) => {
             // Tapping Undo in a toast must not also close the sheet under it.

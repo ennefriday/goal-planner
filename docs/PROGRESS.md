@@ -4,7 +4,7 @@ Last updated: 2026-12-24
 
 ## Now
 
-Phases 0 to 2 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
+Phases 0 to 3 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
 
 | Work | State |
 |---|---|
@@ -22,7 +22,7 @@ Phases 0 to 2 are built. They are done once the user has used them on their phon
 | Sign-in, account, sync status and trash (Phase 1) | Built, tested against a copy of Supabase's login. Needs the real project (`setup/sign-in.md`) and a real phone |
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
-| Screen plan for Phase 3: goals, plans, milestones, tasks (`SCREENS.md`) | Being built. The user said to continue on 2026-12-24 |
+| Goals, plans, milestones, tasks, search, habit links (Phase 3) | Built and tested in the browser. Needs the user's phone |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
 | Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |

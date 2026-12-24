@@ -1,6 +1,6 @@
 # Screens
 
-Every screen with its states. Status: Phases 1 and 2 are built. Phase 3 is being built. Later phases are added when they start.
+Every screen with its states. Status: Phases 1 to 3 are built. Later phases are added when they start.
 
 ## Rules for every screen
 

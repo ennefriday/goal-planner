@@ -236,6 +236,7 @@ test('a goal can be added, filled and completed with the keyboard alone', async 
   await tabTo('Delete')
   await keys.press('Enter')
   await expect(page.getByRole('dialog', { name: 'Delete this goal?' })).toBeVisible()
+  await settled(page)
   await keys.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(button(page, 'More')).toBeFocused()
