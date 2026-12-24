@@ -57,6 +57,8 @@ for (const theme of ['light', 'dark'] as const) {
     for (const part of ['Strategy', 'Dates', 'Belongs to']) {
       await sheet.getByRole('button', { name: new RegExp(`^${part}`) }).click()
     }
+    // What was opened last has come into view by itself.
+    await expect(sheet.getByRole('radio', { name: 'Nothing' })).toBeInViewport({ ratio: 1 })
     expect(await problems(page)).toEqual([])
   })
 }

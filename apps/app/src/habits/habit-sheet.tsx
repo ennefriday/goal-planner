@@ -91,7 +91,7 @@ export function HabitSheet({ open, onClose, details, parent }: HabitSheetProps) 
     try {
       const ready = await withArea()
       if (details) await data.habits.update(details.habit.id, changesOf(ready, before))
-      else await data.habits.create({ ...newHabitOf(ready), parent })
+      else await data.habits.create(newHabitOf(ready))
       onClose()
       // The phone asks to allow reminders the first time only. The sheet doesn't wait for the answer.
       if (form.times.length > 0) void offerReminders()

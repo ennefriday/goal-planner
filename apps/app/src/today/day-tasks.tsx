@@ -50,7 +50,8 @@ const TaskItem = memo(
         {...areaOf(item.area)}
         name={task.title}
         time={
-          late && !done
+          // Also once ticked, so that the row keeps its height.
+          late
             ? dateWords(dueDate, today)
             : dueDate === day && dueTime
               ? timeWords(dueTime)

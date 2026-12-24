@@ -89,12 +89,17 @@ test('a ticked task stays for a moment, leaves, and can be undone', async ({ pag
   await openTasks(page, [
     { title: 'One', due: 0, sort: 1 },
     { title: 'Two', due: 0, sort: 2 },
+    { title: 'Late', due: -2, priority: 3 },
   ])
   await settled(page)
   const before = await row(page, 'Two').boundingBox()
+  // Nothing below moves, whether the ticked one was due today or long ago.
+  await tick(page, 'Late').check()
+  expect(await row(page, 'Two').boundingBox()).toEqual(before)
+  await tick(page, 'Late').uncheck()
+  await expect(page.getByText('Task reopened')).toBeVisible()
   await tick(page, 'One').check()
   await expect(page.getByText('Task done')).toBeVisible()
-  await expect(row(page, 'One')).toContainText('Done today')
   expect(await namesIn(page, 'Today')).toEqual(['One', 'Two'])
   expect(await row(page, 'Two').boundingBox()).toEqual(before)
   await expect.poll(() => namesIn(page, 'Today'), { timeout: 6000 }).toEqual(['Two'])

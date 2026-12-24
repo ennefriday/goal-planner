@@ -2,14 +2,16 @@ import type { TaskGroups, TaskSummary } from '@goalwren/data'
 
 type Shown = Pick<TaskSummary, 'task' | 'goal' | 'area' | 'checklist'>
 
+/** By content. The time of the last edit is not enough: it stays the same while a device's clock is behind. */
+const sameRow = <T extends object>(a: T | null, b: T | null) =>
+  a === b ||
+  (a !== null && b !== null && (Object.keys(a) as (keyof T)[]).every((key) => a[key] === b[key]))
+
 /** Do both look the same on screen? Every read brings new objects, also for tasks that did not change. */
 export const sameItem = (a: Shown, b: Shown) =>
-  a.task.id === b.task.id &&
-  a.task.updatedAt === b.task.updatedAt &&
-  a.goal?.id === b.goal?.id &&
-  a.goal?.updatedAt === b.goal?.updatedAt &&
-  a.area?.id === b.area?.id &&
-  a.area?.updatedAt === b.area?.updatedAt &&
+  sameRow(a.task, b.task) &&
+  sameRow(a.goal, b.goal) &&
+  sameRow(a.area, b.area) &&
   a.checklist.done === b.checklist.done &&
   a.checklist.total === b.checklist.total
 

@@ -1,6 +1,7 @@
 import { cx, IconButton, iconButtonClass } from '@goalwren/ui/components'
 import { ArrowDown, ArrowUp, GripVertical, Plus, X } from 'lucide-react'
 import { type KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { afterPress } from '../after-press'
 import { type Grip, type MoveBy, SortableList } from './sortable-list'
 import { TickBox } from './tick-box'
 import { useTyping } from './typing'
@@ -129,7 +130,7 @@ export function Checklist(props: ChecklistProps) {
             event.preventDefault()
             add()
           }}
-          onBlur={add}
+          onBlur={() => afterPress(() => leave())}
           className="min-h-11 min-w-0 flex-1 rounded-sm bg-transparent px-1 caret-ink placeholder:text-muted placeholder:opacity-100"
         />
       </div>

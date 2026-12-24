@@ -80,6 +80,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 72 | Phase 3 is built from the plan in `SCREENS.md`. | The user said to continue on 2026-12-24, after being asked to approve it | User |
 | 73 | Search forgives one slip in words of 4 or 5 letters and two in longer ones. Every word typed has to match. | Short words have too many neighbours | Our call |
 | 74 | A habit linked to a goal gets its life area from the goal, so the form hides the area. | Two colours for one thing would confuse | Our call |
+| 75 | An existing task saves every change by itself. Only a new task has a button. | Nothing to confirm, nothing to lose | Our call |
+| 76 | A ticked task keeps its place and its words for about 2.5 seconds, then leaves the list. | A list that jumps while you tap causes wrong taps | Our call |
+| 77 | An earlier day on Today shows the tasks done on it, not those missed. Missed ones are overdue today. | One place for what still has to be done | Our call |
+| 78 | Tasks are dragged with `@dnd-kit/core` 6.3.1. A finger holds for a quarter of a second first. | The list must still scroll. The newer version of the library is not finished | Our call |
+| 79 | A copied goal keeps the order of everything in it, by writing the order down. | Everything in a copy is made in one moment, so its age can't order it | Our call |
 
 ## To recheck before release
 
