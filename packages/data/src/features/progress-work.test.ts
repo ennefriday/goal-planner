@@ -182,6 +182,15 @@ describe('goals', () => {
     expect(await over('2027-02-02', 'month')).toEqual([{ title: 'Run', moved: 0 }])
   })
 
+  it('takes a moment that lies ahead, on a device whose clock is behind, as today', async () => {
+    const { data, store } = world
+    const id = await data.goals.create({ title: 'Run' })
+    // The server's clock is a day ahead of this device's.
+    await store.db.state.update('sync', { offset: 86_400_000 })
+    await data.goals.setStatus(id, 'completed')
+    expect((await over(TODAY, 'week'))[0]?.completedOn).toBe(TODAY)
+  })
+
   it('keeps an archived goal in the periods in which it was used', async () => {
     const { goals } = world.data
     on('2026-10-05')
