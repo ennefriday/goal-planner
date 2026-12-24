@@ -36,7 +36,8 @@ export function Step({
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!settling) onNext?.()
+    // `settling` keeps a second tap away from the buttons. Enter in a field was meant for this step.
+    onNext?.()
   }
   return (
     <form
