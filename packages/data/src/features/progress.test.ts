@@ -253,6 +253,18 @@ it('sorts what was done by the area of the item, or of its goal', async () => {
   expect((await data.progress.done(of('2026-12-08', 'week'))).total).toBe(4)
 })
 
+it('counts what has no area under Others', async () => {
+  const { data, store } = world
+  const others = crypto.randomUUID()
+  await store.write((writer) =>
+    writer.save('categories', others, { name: 'Others', color: 'others', isDefault: true }),
+  )
+  await task('Something', '2026-12-08')
+  await task('Something else', '2026-12-08', { categoryId: others })
+  const { areas } = await data.progress.areas(of('2026-12-08', 'week'))
+  expect(areas.map(({ area, value }) => [area?.name, value])).toEqual([['Others', 2]])
+})
+
 it('says the same from memory as from the database', async () => {
   const { data } = world
   const read = await habit('Read')

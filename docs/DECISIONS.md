@@ -126,6 +126,16 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 118 | More than two days back the calendar shows only routines that were finished. | Routines don't keep their old days | Our call |
 | 119 | A task can be dragged only to today or later. Any other date goes through its sheet. | A day that has passed would make it overdue | Our call |
 | 120 | Habits in the calendar are lines like tasks, not tiles. | In one mixed list a tap always does the same | Our call |
+| 121 | The year wall folds into two lines on a phone, and three on a very small one. | The whole year shows without scrolling sideways | Our call |
+| 122 | Life areas too small to read share a tile called "3 more", which opens a list. | Every name on the wall can be read | Our call |
+| 123 | What has no area counts under Others on Progress. | The forms put it there too | Our call |
+| 124 | Progress compares only with a week, month or year that lies wholly after the first day of use. | Less would flatter | Our call |
+| 125 | A weekly or monthly habit counts where its week or month ends. Monthly ones are left out of the week view. | None is counted twice or lost | Our call |
+| 126 | Goal lines use the progress that was saved each day. When it drops because steps were added, the line says so. | A drop without a reason looks like a mistake | Our call |
+| 127 | "On time" uses the due date a task has now. | Earlier dates are not kept | Our call |
+| 128 | The weekly review shows from 17:00 on the last day of the week until two days later. On Today it goes once it is finished or put away, and on Progress it stays. | Late ticks count for as long | Our call |
+| 129 | With 3 or fewer things done and nothing completed, the review names them and counts nothing. | A quiet week should not feel like a bad mark | Our call |
+| 130 | The best habit of a week was done at least twice and at least half as often as planned. | Less is not worth naming | Our call |
 
 ## To recheck before release
 

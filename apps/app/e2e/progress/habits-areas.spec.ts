@@ -77,7 +77,7 @@ test('each life area is as large as its share', async ({ page, openApp }) => {
   await openApp(page, habits, '/progress?on=2026-12-16')
   await readAll(page)
   const tiles = block(page, 'Life areas').getByRole('listitem')
-  await expect(tiles).toHaveText([/Spiritual.*6|6.*Spiritual/, /3/, /No area/])
+  await expect(tiles).toHaveText([/Spiritual.*6|6.*Spiritual/, /3/, /Others/])
   const sizes = await tiles.evaluateAll((all) =>
     all.map((tile) => {
       const { width, height } = tile.getBoundingClientRect()
@@ -103,8 +103,8 @@ test('areas too small to read share a tile that lists them', async ({
   await readAll(page)
   const more = areas.getByRole('button', { name: /more/ })
   const count = Number((await more.innerText()).match(/(\d+) more/)?.[1])
-  // Nothing is lost: ten areas, one of their own and "No area".
-  expect((await areas.getByRole('listitem').count()) - 1 + count).toBe(12)
+  // Nothing is lost: ten areas, and one of their own.
+  expect((await areas.getByRole('listitem').count()) - 1 + count).toBe(11)
   await more.click()
   const sheet = page.getByRole('dialog', { name: `${count} more areas` })
   await expect(sheet.getByRole('listitem')).toHaveCount(count)

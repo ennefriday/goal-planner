@@ -33,6 +33,7 @@ import { CheckIn } from '../check-in/check-in'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
 import { NextHint } from '../onboarding/next-hint'
+import { ReviewOnToday } from '../review/card'
 import { Screen } from '../shell/screen'
 import { lately, useLatelyRound } from '../tasks/lately'
 import { useTaskTicks } from '../tasks/ticks'
@@ -197,6 +198,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
           {day === today && (anything || plan.checkIn) && (
             <CheckIn plan={plan} onWriting={setWriting} />
           )}
+          {day === today && <ReviewOnToday plan={plan} busy={writing} />}
           <Glide by={ids}>
             {total > 0 ? (
               <div className="flex flex-col gap-8 pb-20 desk:pb-0">

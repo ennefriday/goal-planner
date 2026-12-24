@@ -51,8 +51,8 @@ const activeOptions = (to: string) => ({ exact: to === '/', includeSearch: false
 export function Nav() {
   const [open, setOpen] = useState(false)
   const path = useRouterState({ select: ({ location }) => location.pathname })
-  // Running a routine and the welcome take the whole screen, with their own way out.
-  if (/^\/(routines\/.|welcome)/.test(path)) return null
+  // Running a routine, the look back at a week and the welcome take the whole screen, with their own way out.
+  if (/^\/(routines\/.|review|welcome)/.test(path)) return null
   const isInMore = MORE.some(({ to }) => path.startsWith(to))
   return (
     <>
