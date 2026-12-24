@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, habitId, settled, TODAY, test } from '../habits/open'
 import { rowsOf } from '../phone'
 import { goTo } from '../signed-in'
-import { type SeedBadge, saveBadges } from './open'
+import { type SeedBadge, saveBadges, whenSynced } from './open'
 
 const SOME: SeedBadge[] = [
   { key: 'first_habit', day: '2026-11-02', name: 'Pray' },
@@ -58,8 +58,9 @@ test('a badge from another device fills its tile while the screen is open', asyn
   await openApp(page, [], '/progress')
   await expect(badge(page, 'First goal')).toHaveAccessibleName('First goal, not earned yet')
   saveBadges(server, me, [{ key: 'first_goal', name: 'Sing' }])
-  await page.evaluate(() => dispatchEvent(new Event('online')))
-  await expect(badge(page, 'First goal')).toHaveAccessibleName('First goal, earned')
+  await whenSynced(page, () =>
+    expect(badge(page, 'First goal')).toHaveAccessibleName('First goal, earned', { timeout: 2000 }),
+  )
   await expect(page.getByText('1 of 15 badges')).toBeVisible()
 })
 
@@ -73,10 +74,10 @@ test('a badge keeps the name of a habit that was deleted', async ({
   const id = habitId(1)
   await openApp(page, [{ id, name: 'Skip rope', done: [1] }], '/progress')
   server.save(me, 'habits', { deleted_at: new Date().toISOString() }, id)
-  await page.evaluate(() => dispatchEvent(new Event('online')))
-  await expect
-    .poll(async () => (await rowsOf(page, 'habits')).map((row) => Boolean(row.deletedAt)))
-    .toEqual([true])
+  await whenSynced(page, async () => {
+    const habits = await rowsOf(page, 'habits')
+    expect(habits.map(({ deletedAt }) => Boolean(deletedAt))).toEqual([true])
+  })
   await badge(page, '30 days').click()
   await expect(page.getByRole('dialog')).toContainText('A 30 day streak with “Skip rope”.')
 })
@@ -88,6 +89,7 @@ test.describe('offline', () => {
   test('opens without a connection', async ({ page, context, openApp, server, me }) => {
     saveBadges(server, me, SOME)
     await openApp(page)
+    await page.waitForLoadState('networkidle')
     await context.setOffline(true)
     await goTo(page, 'Progress')
     await expect(page.getByText('4 of 15 badges')).toBeVisible()

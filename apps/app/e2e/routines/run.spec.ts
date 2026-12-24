@@ -295,6 +295,8 @@ test.describe('offline', () => {
 
   test('runs without a connection', async ({ page, context, openRoutines }) => {
     await openRoutines(page, [{ name: 'Morning', steps: [1, 'Stretch'] }], { habits: [read] })
+    // The next screen's file comes ahead of the tap, a moment after this one.
+    await page.waitForLoadState('networkidle')
     await context.setOffline(true)
     await run(page, 'Morning')
     await press(page, 'Done')
