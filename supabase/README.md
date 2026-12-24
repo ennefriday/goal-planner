@@ -104,6 +104,59 @@ The first call by a new user makes the profile and the ten life areas. This is n
 - `purge_trash()`: for the Worker, daily. Returns `{ "users", "failed", "more" }`. Call again while `more`
   is true. Report `failed` if it is not 0.
 
+## Push
+
+What the app sends is kept only until it is due. The plan is in `docs/NOTIFICATIONS.md`, and what a phone receives is in
+`apps/worker/README.md`. None of this is synced, and nothing here can be read back.
+
+**For the signed-in user:**
+
+| Function | Job |
+|---|---|
+| `save_push_plan(device uuid, platform text, token text, items jsonb)` | Replaces this device's list. An empty list keeps the device, so it still hears what was done elsewhere |
+| `drop_push_plan(device uuid)` | Removes the device. For signing out |
+| `tell_devices(device uuid, done jsonb)` | Something was done on `device`. Returns how many other phones will hear it |
+
+```json
+{ "device": "uuid, made on the device", "platform": "android", "token": "from Firebase",
+  "items": [{ "id": 123456, "at": "2027-01-02T06:00:00.000Z", "title": "Run", "body": "", "category": "reminders",
+              "buttons": "reminder",
+              "slots": [{ "type": "habit", "id": "uuid", "day": "2027-01-02", "time": "06:00" }] }] }
+```
+
+- `platform` is `android` or `web`. `token` has at most 4,096 characters. It belongs to one device of one account: saving
+  it takes it away from any other.
+- `buttons` may be left out, and so may a slot's `id`. Everything else is needed, except that `body` may be empty.
+- At most 200 items and 200 KB. A title is cut at 200 characters, a body at 1,000 and `slots` at 30. Unknown fields are
+  left out.
+- An item whose moment has passed is left out, unless it was still waiting to be sent.
+- `done` holds at most 100 slots with `type` and at least one of `id` and `day`: `[{ "type": "habit", "id": "uuid",
+  "day": "2027-01-02" }]`. What is left out matches anything, so without `time` it means every reminder of that day.
+  Matching reminders also leave the lists of all other devices. An item goes when all of its slots are done.
+- `device` may be one that never saved a plan, such as a Windows computer.
+- An account keeps ten devices. The one that was away the longest makes room.
+
+| Error | Meaning |
+|---|---|
+| `not_signed_in`, `account_gone` | As above |
+| `bad_device`, `bad_items`, `too_large` | Nothing was saved. Sending the same again won't help |
+| `too_often` (HTTP 429) | More than 60 saves or 300 tellings in an hour, over all devices. Try again later |
+
+**For the Worker**, with the publishable key and its own secret. A wrong secret always gets `not_allowed`:
+
+| Function | Job |
+|---|---|
+| `take_pushes(secret, max_pushes, platforms)` | What is due now, 40 unless asked and at most 200. `platforms` is `{android}` unless asked |
+| `report_pushes(secret, results)` | What came of it |
+
+- What was taken is not handed out again until it is reported, or two minutes have passed. After failures it takes 4, 8
+  and then 16 minutes.
+- What was due more than four hours ago is dropped. So is what was done elsewhere, four hours after it was told.
+- The exact format is written above each function in `migrations/20261224190000_push.sql`.
+
+**For the owner**, only in the SQL editor: `select private.new_push_secret();` shows a new secret once, and ends the old
+one.
+
 Realtime: listen to `user_sync`. It carries only the change number.
 
 ## Changing the database

@@ -8,20 +8,25 @@ const LIFETIME = 4 * 3600
 const MOST_BYTES = 4000
 const MOST_TITLE = 400
 
-export interface Message {
-  token: string
+/** Firebase is moving from registration tokens to installation ids, and wants to be told which one it gets. */
+type Target = { token: string } | { fid: string }
+
+export type Message = Target & {
   data: Record<string, string>
   android: { priority: 'HIGH' | 'NORMAL'; ttl: string }
 }
 
 type Device = Pick<Job, 'user' | 'token'>
 
-export function showMessage({ user, token }: Device, item: Item): Message {
+const targetOf = ({ token }: Device): Target =>
+  /^[\w-]{22}$/.test(token) ? { fid: token } : { token }
+
+export function showMessage(device: Device, item: Item): Message {
   const { id, at, title, body, category, buttons, slots } = item
   const data = {
     v: VERSION,
     kind: 'show',
-    user,
+    user: device.user,
     id: String(id),
     at,
     title: cut(title, MOST_TITLE),
@@ -33,13 +38,13 @@ export function showMessage({ user, token }: Device, item: Item): Message {
   data.body = cut(body, MOST_BYTES - sizeOf(data))
   const left = Math.floor((Date.parse(at) - Date.now()) / 1000) + LIFETIME
   const ttl = Math.min(Math.max(left, 1), LIFETIME)
-  return { token, data, android: { priority: 'HIGH', ttl: `${ttl}s` } }
+  return { ...targetOf(device), data, android: { priority: 'HIGH', ttl: `${ttl}s` } }
 }
 
 /** Shows nothing, so it must not ask for hurry: Google then takes the hurry from the ones that do show something. */
-export function clearMessage({ user, token }: Device, slots: Slot[]): Message {
-  const data = { v: VERSION, kind: 'clear', user, slots: JSON.stringify(slots) }
-  return { token, data, android: { priority: 'NORMAL', ttl: `${LIFETIME}s` } }
+export function clearMessage(device: Device, slots: Slot[]): Message {
+  const data = { v: VERSION, kind: 'clear', user: device.user, slots: JSON.stringify(slots) }
+  return { ...targetOf(device), data, android: { priority: 'NORMAL', ttl: `${LIFETIME}s` } }
 }
 
 const encoder = new TextEncoder()

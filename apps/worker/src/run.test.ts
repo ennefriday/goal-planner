@@ -98,6 +98,12 @@ it.each<[string, () => Answer, object, object]>([
     { gone: 1, INVALID_TOKEN: 1 },
   ],
   [
+    'an installation id that is none',
+    () => invalid({ details: [{ fieldViolations: [{ field: 'message.fid' }] }] }),
+    { gone: true },
+    { gone: 1, INVALID_TOKEN: 1 },
+  ],
+  [
     'a message Firebase will never take',
     () => invalid({}),
     { gone: false, retry: false },

@@ -90,7 +90,7 @@ export class Outside {
 
   private answer({ url, body }: Call) {
     if (url === TOKEN_URL) return this.google()
-    if (url === SEND_URL) return this.firebase(JSON.parse(body).message.token, body)
+    if (url === SEND_URL) return this.firebase(JSON.parse(body).message.token ?? '', body)
     if (url.startsWith('https://db.test/rest/v1/rpc/')) {
       return this.database(url.split('/').at(-1) ?? '', JSON.parse(body))
     }

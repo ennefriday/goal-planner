@@ -4,7 +4,7 @@
 
 The app reads and writes to a database on the device, so it is instant and works offline. A sync
 engine sends changes to Supabase and brings back changes from the user's other devices. Supabase
-keeps each user's data private. A small Cloudflare Worker does jobs that need secret keys.
+keeps each user's data private. A small Cloudflare Worker does jobs that need secret keys. It never gets Supabase's.
 
 ```
 Screen → storage layer → Dexie (on device) → outbox → Supabase
@@ -22,7 +22,7 @@ apps/
     android/      Capacitor project
     src-tauri/    Windows project
   site/           Astro landing page
-  worker/         Cloudflare Worker (Hono)
+  worker/         Cloudflare Worker: sends push. It wakes by the clock and has no web address
 packages/
   domain/         Pure logic: dates, schedules, streaks, progress, badges. No React, no storage.
   data/           Storage layer: Dexie, sync, search, and the hooks screens use
