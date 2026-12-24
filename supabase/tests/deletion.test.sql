@@ -188,6 +188,28 @@ select is(pg_temp.parent('activity', 'act 2'), 'gone', 'Entry: its title is gone
 select is(pg_temp.parent('journal_entry_tags', 'et 2'), 'gone', 'Tag: gone from its entries');
 select is(pg_temp.parent('journal_entries', 'entry 2'), '', 'Tag: the entry stays');
 
+-- A tag taken off an entry can come back at any time, although its row's id is always the same
+select tests.push(pg_temp.child('tags', 'tag 3'), pg_temp.child('tags', 'tag 4'),
+  tests.change('journal_entries', 'entry 3', '{"day": "2026-09-01"}', '100 days'),
+  tests.change('journal_entry_tags', 'et 3', pg_temp.link('entry_id', 'entry 3') || pg_temp.link('tag_id', 'tag 3'), '100 days'),
+  tests.change('journal_entry_tags', 'et 4', pg_temp.link('entry_id', 'entry 3') || pg_temp.link('tag_id', 'tag 4'), '100 days'),
+  pg_temp.trash('journal_entry_tags', 'et 3'), pg_temp.trash('journal_entry_tags', 'et 4'));
+select is(pg_temp.days_pass(60), '{"more": false, "users": 0, "failed": 0}',
+  'Tag taken off: nothing to purge while the entry and the tag exist, so the daily job doesn''t come back for it');
+select is(tests.push(tests.change('journal_entry_tags', 'et 3', '{"deleted_at": null}', '1 day')) -> 'results' -> 0 ->> 'status',
+  'applied', 'Tag taken off: long after, it can be put back');
+select is(tests.row('journal_entry_tags', 'et 3') ->> 'deleted_at', null, 'Tag taken off: and is there again');
+select tests.push(tests.change(tbl, name, '{"deleted_at": "2026-12-23T00:00:00Z"}', '10 minutes'))
+  from (values ('journal_entry_tags', 'et 3'), ('tags', 'tag 3')) v (tbl, name);
+select pg_temp.days_pass(20);
+select is(pg_temp.parent('journal_entry_tags', 'et 3'), '', 'Tag taken off: also kept while the tag is only in the trash');
+select pg_temp.days_pass(20);
+select is(pg_temp.parent('journal_entry_tags', 'et 3'), 'gone', 'Tag taken off: gone when the tag is gone');
+select is(pg_temp.parent('journal_entry_tags', 'et 4'), '', 'Tag taken off: another tag of that entry is not touched');
+select tests.push(pg_temp.trash('journal_entries', 'entry 3'));
+select pg_temp.days_pass(30);
+select is(pg_temp.parent('journal_entry_tags', 'et 4'), 'gone', 'Tag taken off: gone when the entry is gone');
+
 select tests.push(tests.change('categories', 'area', '{"name": "Music", "icon": "music", "color": "mental"}', '100 days'),
   tests.change('goals', 'g2', pg_temp.link('category_id', 'area'), '95 days'),
   tests.change('tasks', 'in area', pg_temp.link('category_id', 'area') || '{"title": "Task"}', '95 days'),
