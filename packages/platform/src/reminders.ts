@@ -1,10 +1,24 @@
 /** The one file that touches notifications. Screens and the app only use what is exported here. */
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import type { ReminderSlot } from '@goalwren/domain'
+import {
+  NOTIFY_TYPES,
+  type NotifyType,
+  notifyTypeOf,
+  type ReminderSlot,
+  readSlots,
+} from '@goalwren/domain'
 
-const CHANNEL = 'reminders'
-/** The buttons for one habit, and for a routine or the general reminder. Those stand for several, so no Done. */
+/** What Android's settings list, each with its own switch and sound. An id must never change, or the choice is lost. */
+const CHANNELS: Record<NotifyType, { id: string; name: string }> = {
+  habits: { id: 'reminders', name: 'Habits and routines' },
+  tasks: { id: 'tasks', name: 'Tasks' },
+  morning: { id: 'morning', name: 'Morning' },
+  deadlines: { id: 'deadlines', name: 'Deadlines' },
+  evening: { id: 'evening', name: 'Evening check-in' },
+  review: { id: 'review', name: 'Weekly review' },
+}
+/** The buttons for one habit or task, and for what stands for several things or opens a screen. That has no Done. */
 const ONE = 'reminder'
 const SEVERAL = 'reminder-several'
 /** Android's IMPORTANCE_HIGH: makes a sound and drops down over the screen. */
@@ -18,6 +32,8 @@ export type ReminderAccess = {
   notifications: 'on' | 'ask' | 'off'
   /** Without this, reminders still arrive but may be late. */
   exact: boolean
+  /** The types whose own switch is off in the phone's settings. */
+  silenced: NotifyType[]
 }
 
 export type Reminder = {
@@ -26,8 +42,8 @@ export type Reminder = {
   title: string
   body: string
   at: Date
-  /** What it reminds about. Null for the test in Settings. */
-  slot: ReminderSlot | null
+  /** What it reminds about. Nothing for the test in Settings. */
+  slots: readonly ReminderSlot[]
 }
 
 export type ScheduleOutcome =
@@ -35,9 +51,14 @@ export type ScheduleOutcome =
 
 export type ReminderAction = Reminder & { action: 'done' | 'snooze' | 'open' }
 
-type Extra = { at: string; slot: ReminderSlot | null; exact: boolean }
+type Extra = { at: string; slots: readonly ReminderSlot[]; exact: boolean; channel: string }
 
-const UNSUPPORTED: ReminderAccess = { supported: false, notifications: 'off', exact: false }
+const UNSUPPORTED: ReminderAccess = {
+  supported: false,
+  notifications: 'off',
+  exact: false,
+  silenced: [],
+}
 
 export function remindersSupported() {
   return Capacitor.getPlatform() === 'android'
@@ -50,10 +71,11 @@ export async function reminderAccess(): Promise<ReminderAccess> {
     LocalNotifications.checkExactNotificationSetting(),
     LocalNotifications.listChannels(),
   ])
-  // The user can switch off just this channel, which silences every reminder.
-  const muted = channels.some((channel) => channel.id === CHANNEL && channel.importance === 0)
-  const notifications = muted || display === 'denied' ? 'off' : display === 'granted' ? 'on' : 'ask'
-  return { supported: true, notifications, exact: exact_alarm === 'granted' }
+  const muted = new Set(channels.flatMap(({ id, importance }) => (importance === 0 ? [id] : [])))
+  const silenced = NOTIFY_TYPES.filter((type) => muted.has(CHANNELS[type].id))
+  const isOff = display === 'denied' || silenced.length === NOTIFY_TYPES.length
+  const notifications = isOff ? 'off' : display === 'granted' ? 'on' : 'ask'
+  return { supported: true, notifications, exact: exact_alarm === 'granted', silenced }
 }
 
 export async function askForReminders() {
@@ -69,12 +91,9 @@ export async function openExactAlarmSettings() {
 
 /** Safe to repeat: scheduling an id again replaces it. */
 async function prepare() {
-  await LocalNotifications.createChannel({
-    id: CHANNEL,
-    name: 'Reminders',
-    importance: HIGH,
-    vibration: true,
-  })
+  for (const type of NOTIFY_TYPES) {
+    await LocalNotifications.createChannel({ ...CHANNELS[type], importance: HIGH, vibration: true })
+  }
   const snooze = { id: 'snooze', title: `Snooze ${SNOOZE_MINUTES} min` }
   await LocalNotifications.registerActionTypes({
     types: [
@@ -84,20 +103,47 @@ async function prepare() {
   })
 }
 
-async function send(reminders: Reminder[], exact: boolean) {
+/**
+ * One that stands for several types goes where it is still heard. The test, and the last one before the reminders stop,
+ * are about all of them.
+ */
+function channelOf({ slots }: Reminder, silenced: readonly NotifyType[]): string {
+  const own = slots.flatMap((slot) => notifyTypeOf(slot) ?? [])
+  const types = own.length > 0 ? own : NOTIFY_TYPES
+  const type = types.find((each) => !silenced.includes(each)) ?? types[0] ?? 'habits'
+  return CHANNELS[type].id
+}
+
+function buttonsOf({ slots }: Reminder): string | undefined {
+  const [first, ...others] = slots
+  if (!first) return ONE
+  if (first.type === 'paused') return undefined
+  return others.length === 0 && canBeDone(first) ? ONE : SEVERAL
+}
+
+/** Can it be ticked from its notification? */
+export const canBeDone = ({ type }: ReminderSlot): boolean => type === 'habit' || type === 'task'
+
+async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) {
   await prepare()
   await LocalNotifications.schedule({
-    notifications: reminders.map(({ id, title, body, at, slot }) => ({
-      id,
-      title,
-      body,
-      channelId: CHANNEL,
-      actionTypeId: slot?.habitId === null ? SEVERAL : ONE,
-      extra: { at: at.toISOString(), slot, exact } satisfies Extra,
-      schedule: { at, allowWhileIdle: true },
-      // Asking for exact time without the permission would open phone settings by surprise.
-      isExactNotification: exact,
-    })),
+    notifications: reminders.map((reminder) => {
+      const { id, title, body, at, slots } = reminder
+      const channel = channelOf(reminder, silenced)
+      return {
+        id,
+        title,
+        body,
+        // Without this, Android cuts the text off after one line, also when the user opens it up.
+        largeBody: body,
+        channelId: channel,
+        actionTypeId: buttonsOf(reminder),
+        extra: { at: at.toISOString(), slots, exact, channel } satisfies Extra,
+        schedule: { at, allowWhileIdle: true },
+        // Asking for exact time without the permission would open phone settings by surprise.
+        isExactNotification: exact,
+      }
+    }),
   })
 }
 
@@ -108,7 +154,7 @@ export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutc
   try {
     const access = await reminderAccess()
     if (access.notifications !== 'on') return { ok: false, reason: 'off' }
-    await send([reminder], access.exact)
+    await send([reminder], access)
     return { ok: true, exact: access.exact }
   } catch (error) {
     console.error('Reminders', error)
@@ -126,18 +172,24 @@ let setSinceStart = false
  * Makes the phone's reminders match the plan, changing only what differs. Reminders on the screen that
  * `isNeeded` no longer wants are taken away. The test reminder is left alone.
  */
-export async function applyReminders(plan: Reminder[], isNeeded: (slot: ReminderSlot) => boolean) {
+export async function applyReminders(
+  plan: Reminder[],
+  isNeeded: (slots: readonly ReminderSlot[]) => boolean,
+) {
   if (!remindersSupported()) return
   // The plugin's list also holds reminders that have come and were not swiped away.
   const { notifications } = await LocalNotifications.getPending()
   const known = notifications.flatMap((notification) => {
     const reminder = toReminder(notification)
-    return reminder?.slot ? [{ ...reminder, exact: notification.extra.exact }] : []
+    if (!reminder || reminder.slots.length === 0) return []
+    const { exact, channel } = notification.extra as Partial<Extra>
+    return [{ reminder, exact, channel }]
   })
   const now = new Date()
   const wanted = new Set(plan.map((reminder) => reminder.id))
-  const dropped = known.filter(({ id, at }) => at > now && !wanted.has(id))
-  const answered = known.filter(({ at, slot }) => at <= now && slot && !isNeeded(slot))
+  const reminders = known.map(({ reminder }) => reminder)
+  const dropped = reminders.filter(({ id, at }) => at > now && !wanted.has(id))
+  const answered = reminders.filter(({ at, slots }) => at <= now && !isNeeded(slots))
   // An inexact alarm may still be on its way after its time, so the answered ones are cancelled as well.
   const cancelled = [...dropped, ...answered].map(({ id }) => ({ id }))
   if (cancelled.length > 0) await LocalNotifications.cancel({ notifications: cancelled })
@@ -147,19 +199,24 @@ export async function applyReminders(plan: Reminder[], isNeeded: (slot: Reminder
 
   const access = await reminderAccess()
   if (access.notifications !== 'on') return
-  const before = new Map(known.map(({ exact, ...reminder }) => [reminder.id, { reminder, exact }]))
+  const before = new Map(known.map((each) => [each.reminder.id, each]))
   const isSet = (reminder: Reminder) => {
     const old = before.get(reminder.id)
-    return setSinceStart && old?.exact === access.exact && textOf(old.reminder) === textOf(reminder)
+    return (
+      setSinceStart &&
+      old?.exact === access.exact &&
+      old.channel === channelOf(reminder, access.silenced) &&
+      textOf(old.reminder) === textOf(reminder)
+    )
   }
   const changed = plan.filter((reminder) => reminder.at > new Date() && !isSet(reminder))
-  if (changed.length > 0) await send(changed, access.exact)
+  if (changed.length > 0) await send(changed, access)
   setSinceStart = true
 }
 
-/** For comparing: everything the user can notice, and the slot in a fixed order. */
-const textOf = ({ title, body, at, slot }: Reminder) =>
-  JSON.stringify([title, body, at, slot?.habitId, slot?.routineId, slot?.day, slot?.time])
+/** For comparing: everything the user can notice, and the slots in a fixed order. */
+const textOf = ({ title, body, at, slots }: Reminder) =>
+  JSON.stringify([title, body, at, slots.map(({ type, id, day, time }) => [type, id, day, time])])
 
 /** Removes every reminder, set or on the screen. For signing out. */
 export async function clearReminders() {
@@ -174,10 +231,11 @@ function toReminder(source: {
   body: string
   extra?: unknown
 }): Reminder | undefined {
-  const { at, slot = null } = (source.extra ?? {}) as Partial<Extra>
+  // Older versions of the app kept one `slot`.
+  const { at, slots, slot } = (source.extra ?? {}) as Partial<Extra> & { slot?: unknown }
   if (typeof at !== 'string') return undefined
   const { id, title, body } = source
-  return { id, title, body, at: new Date(at), slot }
+  return { id, title, body, at: new Date(at), slots: readSlots(slots ?? slot) }
 }
 
 /**

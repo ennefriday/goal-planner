@@ -12,7 +12,7 @@ import {
   Skeleton,
 } from '@goalwren/ui/components'
 import { ArrowDownUp, Check, Plus } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { GoalsSwitch } from '../goals/goals-switch'
 import { remember, remembered } from '../remember'
 import { SearchButton } from '../search/search-button'
@@ -26,8 +26,15 @@ import { useTaskSheet } from './use-task-sheet'
 
 const MOVED_KEY = 'goalwren.tasks.moved'
 
+type TaskBoardProps = {
+  /** A task to open at once. */
+  asked?: string | undefined
+  /** It is open now, so coming back must not open it again. */
+  onAsked: () => void
+}
+
 /** Every task, by date. */
-export function TaskBoard() {
+export function TaskBoard({ asked, onAsked }: TaskBoardProps) {
   const today = useToday()
   const round = useLatelyRound()
   const [tries, setTries] = useState(0)
@@ -43,6 +50,13 @@ export function TaskBoard() {
   // Has the user found out that a task can be dragged? Then the hint goes away for good.
   const [moved, setMoved] = useState(() => remembered(MOVED_KEY) !== null)
   const { add, open, sheet } = useTaskSheet()
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each task that is asked for
+  useEffect(() => {
+    if (!asked) return
+    onAsked()
+    open(asked)
+  }, [asked, open])
 
   const onMoved = useCallback(() => {
     remember(MOVED_KEY, 'yes')

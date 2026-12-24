@@ -2,7 +2,7 @@ import { buttonClass, EmptyState, ErrorState, Toaster } from '@goalwren/ui/compo
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 import { Rewards } from '../badges/rewards'
 import { WelcomeFirst } from '../onboarding/welcome-first'
-import { HabitReminders } from '../reminders/habit-reminders'
+import { Reminders } from '../reminders/reminders'
 import { SignedIn } from '../session/signed-in'
 import { Nav } from '../shell/nav'
 import { Screen } from '../shell/screen'
@@ -17,7 +17,7 @@ function Root() {
   return (
     <>
       <SignedIn>
-        <HabitReminders />
+        <Reminders />
         <WelcomeFirst>
           <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] desk:pb-0 desk:pl-60">
             <Outlet />

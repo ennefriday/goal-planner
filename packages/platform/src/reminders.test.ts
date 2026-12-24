@@ -1,3 +1,4 @@
+import type { ReminderSlot } from '@goalwren/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyReminders,
@@ -32,13 +33,21 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => platform.nam
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }))
 
 const soon = () => new Date(Date.now() + 60_000)
-const slot = { habitId: 'h1', day: '2026-12-23', time: '06:00' }
+const slot: ReminderSlot = { type: 'habit', id: 'h1', day: '2026-12-23', time: '06:00' }
+const about = (type: ReminderSlot['type'], id?: string): ReminderSlot => ({
+  type,
+  ...(id && { id }),
+  day: '2026-12-23',
+  time: '08:00',
+})
+const silenced = (...ids: string[]) =>
+  plugin.listChannels.mockResolvedValue({ channels: ids.map((id) => ({ id, importance: 0 })) })
 const reminder = (at = soon(), change: Partial<Reminder> = {}): Reminder => ({
   id: 7,
   title: 'Read',
   body: 'Ten pages',
   at,
-  slot,
+  slots: [slot],
   ...change,
 })
 const sent = () => plugin.schedule.mock.calls[0]?.[0].notifications[0]
@@ -53,7 +62,12 @@ beforeEach(() => {
 
 describe('access', () => {
   it('reports what is allowed', async () => {
-    expect(await reminderAccess()).toEqual({ supported: true, notifications: 'on', exact: true })
+    expect(await reminderAccess()).toEqual({
+      supported: true,
+      notifications: 'on',
+      exact: true,
+      silenced: [],
+    })
   })
 
   it.each([
@@ -65,8 +79,13 @@ describe('access', () => {
     expect((await reminderAccess()).notifications).toBe(expected)
   })
 
-  it('is off when the user silenced the Reminders channel', async () => {
-    plugin.listChannels.mockResolvedValue({ channels: [{ id: 'reminders', importance: 0 }] })
+  it('names the types that the user silenced on the phone, and is off once that is all of them', async () => {
+    silenced('reminders', 'morning')
+    expect(await reminderAccess()).toMatchObject({
+      notifications: 'on',
+      silenced: ['habits', 'morning'],
+    })
+    silenced('reminders', 'tasks', 'morning', 'deadlines', 'evening', 'review')
     expect((await reminderAccess()).notifications).toBe('off')
   })
 
@@ -84,11 +103,11 @@ describe('access', () => {
 })
 
 describe('scheduling', () => {
-  it('sends an exact reminder on the Reminders channel', async () => {
+  it('sends an exact reminder about a habit on the channel that was always there', async () => {
     const at = soon()
     expect(await scheduleReminder(reminder(at))).toEqual({ ok: true, exact: true })
     expect(plugin.createChannel).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'reminders', name: 'Reminders', importance: 4 }),
+      expect.objectContaining({ id: 'reminders', name: 'Habits and routines', importance: 4 }),
     )
     expect(sent()).toMatchObject({
       channelId: 'reminders',
@@ -96,19 +115,62 @@ describe('scheduling', () => {
       isExactNotification: true,
       schedule: { at, allowWhileIdle: true },
       id: 7,
-      extra: { at: at.toISOString(), slot, exact: true },
+      largeBody: 'Ten pages',
+      extra: { at: at.toISOString(), slots: [slot], exact: true, channel: 'reminders' },
     })
   })
 
-  it('offers Done for one habit, but not for the general reminder', async () => {
-    await scheduleReminder(reminder())
+  it.each([
+    ['a habit', [slot], ['done', 'snooze']],
+    ['a task', [about('task', 't1')], ['done', 'snooze']],
+    ['the test', [], ['done', 'snooze']],
+    ['several habits', [slot, about('habit', 'h2')], ['snooze']],
+    ['a routine', [about('routine', 'r1')], ['snooze']],
+    ['the general one', [about('general')], ['snooze']],
+    ['the evening', [about('general'), about('evening')], ['snooze']],
+    ['the last one', [about('paused')], undefined],
+  ])('gives %s the right buttons', async (_, slots, expected) => {
+    await scheduleReminder(reminder(soon(), { slots }))
     const types = plugin.registerActionTypes.mock.calls[0]?.[0].types
-    const buttons = (id: string) =>
-      types.find((type: { id: string }) => type.id === id).actions.map((a: { id: string }) => a.id)
-    expect(buttons(sent().actionTypeId)).toEqual(['done', 'snooze'])
-    plugin.schedule.mockClear()
-    await scheduleReminder(reminder(soon(), { slot: { ...slot, habitId: null } }))
-    expect(buttons(sent().actionTypeId)).toEqual(['snooze'])
+    const type = types.find(({ id }: { id: string }) => id === sent().actionTypeId)
+    expect(type?.actions.map(({ id }: { id: string }) => id)).toEqual(expected)
+  })
+
+  it('has a channel for each type, and uses the one it is about', async () => {
+    const channelOf = async (...slots: ReminderSlot[]) => {
+      plugin.schedule.mockClear()
+      await scheduleReminder(reminder(soon(), { slots }))
+      return sent().channelId
+    }
+    expect(await channelOf(about('routine', 'r1'))).toBe('reminders')
+    expect(await channelOf(about('task', 't1'))).toBe('tasks')
+    expect(await channelOf(about('morning'), about('goal', 'g1'))).toBe('morning')
+    expect(await channelOf(about('milestone', 'm1'))).toBe('deadlines')
+    expect(await channelOf(about('evening'))).toBe('evening')
+    expect(await channelOf(about('review'))).toBe('review')
+    const names = plugin.createChannel.mock.calls.slice(0, 6).map(([{ name }]) => name)
+    expect(names).toEqual([
+      'Habits and routines',
+      'Tasks',
+      'Morning',
+      'Deadlines',
+      'Evening check-in',
+      'Weekly review',
+    ])
+  })
+
+  it('takes the next channel when the first is silenced, so nothing else is lost with it', async () => {
+    silenced('reminders')
+    const channelOf = async (...slots: ReminderSlot[]) => {
+      plugin.schedule.mockClear()
+      await scheduleReminder(reminder(soon(), { slots }))
+      return sent().channelId
+    }
+    expect(await channelOf(about('general'), about('evening'))).toBe('evening')
+    expect(await channelOf(about('paused'))).toBe('tasks')
+    expect(await channelOf()).toBe('tasks')
+    // This one is what the user silenced.
+    expect(await channelOf(slot)).toBe('reminders')
   })
 
   it('falls back to inexact when exact time is refused', async () => {
@@ -192,7 +254,7 @@ describe('applying a plan', () => {
   })
 
   it('cancels what is no longer planned, and leaves the test reminder', async () => {
-    await scheduleReminder(reminder(minutes(5), { id: 99, slot: null }))
+    await scheduleReminder(reminder(minutes(5), { id: 99, slots: [] }))
     await apply([later(1), later(2)], needed)
     await apply([later(2)], needed)
     expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 1 }] })
@@ -218,12 +280,12 @@ describe('applying a plan', () => {
   })
 
   it('takes away a reminder on the screen once its habit is done, also one still on its way', async () => {
-    const read = { ...slot, habitId: 'read' }
-    await apply([later(1), { ...later(2), slot: read }], needed)
+    const read = { ...slot, id: 'read' }
+    await apply([later(1), { ...later(2), slots: [read] }], needed)
     vi.setSystemTime(minutes(3))
     await apply([], needed)
     expect([...records.keys()]).toEqual([1, 2])
-    await apply([], (each) => each.habitId === 'read')
+    await apply([], ([each]) => each?.id === 'read')
     expect(plugin.cancel).toHaveBeenLastCalledWith({ notifications: [{ id: 1 }] })
     expect(plugin.removeDeliveredNotificationsById).toHaveBeenCalledWith({ ids: [1] })
     expect([...records.keys()]).toEqual([2])
@@ -236,6 +298,39 @@ describe('applying a plan', () => {
     expect(records.size).toBe(0)
     expect(scheduled()).toEqual([1])
     expect(plugin.requestPermissions).not.toHaveBeenCalled()
+  })
+
+  it('sets one again on another channel once its own is silenced', async () => {
+    const evening = [{ ...later(1), slots: [about('general'), about('evening')] }]
+    await apply(evening, needed)
+    silenced('reminders')
+    await apply(evening, needed)
+    const channels = plugin.schedule.mock.calls.map(
+      ([
+        {
+          notifications: [one],
+        },
+      ]) => one.channelId,
+    )
+    expect(channels).toEqual(['reminders', 'evening'])
+  })
+
+  it('knows the reminders that an older version of the app left on the phone', async () => {
+    const old = (id: number, count: number, of: object) => {
+      const extra = { at: minutes(count).toISOString(), exact: true, slot: of }
+      records.set(id, { id, title: 'Pray', body: '', extra, isExactNotification: true })
+    }
+    const time = { day: '2026-12-23', time: '06:00' }
+    old(1, -5, { habitId: 'h1', ...time })
+    old(2, -5, { habitId: null, routineId: 'r1', ...time })
+    old(3, 5, { habitId: null, ...time })
+    const asked = vi.fn((slots: readonly ReminderSlot[]) => slots[0]?.type === 'routine')
+    await apply([], asked)
+    expect(asked.mock.calls.map(([slots]) => slots)).toEqual([
+      [{ type: 'habit', id: 'h1', ...time }],
+      [{ type: 'routine', id: 'r1', ...time }],
+    ])
+    expect([...records.keys()]).toEqual([2])
   })
 
   it('leaves out what became due while it worked', async () => {
@@ -266,7 +361,7 @@ describe('actions', () => {
         id: 7,
         title: 'Read',
         body: 'Ten pages',
-        extra: { at: at.toISOString(), slot },
+        extra: { at: at.toISOString(), slots: [slot] },
       },
     })
     expect(heard).toHaveBeenCalledWith({ ...reminder(at), action })

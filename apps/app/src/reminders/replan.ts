@@ -1,4 +1,4 @@
-/** Keeps the phone's reminders in step with the habits. One pass at a time, and quick changes share a pass. */
+/** Keeps the phone's reminders in step with what is stored. One pass at a time, and quick changes share a pass. */
 import {
   isReminderNeeded,
   planReminders,
@@ -13,6 +13,7 @@ import {
   type ReminderAccess,
   reminderAccess,
 } from '@goalwren/platform/reminders'
+import { useLookedAt } from '../review/looked-at'
 import { readNote, saveNote } from './phone-store'
 import { currentSnoozes, forgetTaps } from './taps'
 import { forgetTests } from './test-log'
@@ -49,10 +50,10 @@ async function pass() {
     now: new Date(),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     snoozes: currentSnoozes(),
+    reviewed: useLookedAt.getState().start,
   }
-  await applyReminders(planReminders(current, moment).map(toReminder), (slot) =>
-    isReminderNeeded(current, moment, slot),
-  )
+  const plan = planReminders(current, moment).map((planned) => toReminder(planned))
+  await applyReminders(plan, (slots) => isReminderNeeded(current, moment, slots))
 }
 
 export function startPlanning() {
@@ -93,7 +94,7 @@ export async function allowExactTime(): Promise<ReminderAccess> {
 }
 
 /**
- * For the habit form: call it after a habit with a set time is saved. The phone asks to allow notifications the
+ * For the forms: call it after something with a time to remind at is saved. The phone asks to allow notifications the
  * first time only. After that, Settings is the place.
  */
 export async function offerReminders() {
