@@ -61,7 +61,7 @@ export function UpLink({ parent, name, area }: UpLinkProps) {
       className="pressable -mx-2 flex min-h-11 w-fit min-w-0 items-center gap-2 rounded-md px-2 font-semibold"
     >
       {look ? (
-        <AreaIcon area={look.area} size="sm" />
+        <AreaIcon area={look.area} icon={look.areaIcon} size="sm" />
       ) : (
         <PlanIcon aria-hidden className="size-5 shrink-0" strokeWidth={2} />
       )}

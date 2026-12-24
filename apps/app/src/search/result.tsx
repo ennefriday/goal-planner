@@ -52,7 +52,7 @@ export function Marks({ parts }: { parts: Marked[] }) {
 }
 
 function Words({ found }: { found: Found }) {
-  const { area, areaName } = areaOf(found.area)
+  const { area, areaName, areaIcon } = areaOf(found.area)
   const about = [found.goal, found.archived && 'Archived'].filter(Boolean).join(' · ')
   return (
     <>
@@ -60,7 +60,7 @@ function Words({ found }: { found: Found }) {
         data-area={area}
         className="grid size-10 shrink-0 place-items-center rounded-sm bg-area-tint text-ink"
       >
-        <AreaIcon area={area} label={areaName} size="sm" />
+        <AreaIcon area={area} icon={areaIcon} label={areaName} size="sm" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cx('break-words font-semibold', !found.extract && !about && 'py-2')}>

@@ -1,14 +1,36 @@
 import {
+  Bike,
+  BookOpen,
   Brain,
   Briefcase,
+  Camera,
+  Code,
+  Coffee,
+  Dumbbell,
   Flame,
   GraduationCap,
+  Hammer,
+  Heart,
   HeartPulse,
+  House,
+  Languages,
+  Leaf,
   type LucideIcon,
+  Moon,
+  Music,
+  Palette,
+  PawPrint,
+  PenLine,
+  Plane,
   Shapes,
+  Sprout,
+  Star,
   Store,
+  Sun,
+  Trophy,
   User,
   Users,
+  Utensils,
   Wallet,
 } from 'lucide-react'
 import type { Area } from '../areas'
@@ -27,15 +49,53 @@ export const AREA_ICONS: Record<Area, LucideIcon> = {
   others: Shapes,
 }
 
+/** What an area of one's own can wear, by the name the storage layer keeps. */
+export const AREA_ICON_CHOICES: Record<string, LucideIcon> = {
+  'heart-pulse': HeartPulse,
+  'graduation-cap': GraduationCap,
+  briefcase: Briefcase,
+  store: Store,
+  wallet: Wallet,
+  users: Users,
+  flame: Flame,
+  brain: Brain,
+  user: User,
+  shapes: Shapes,
+  heart: Heart,
+  'book-open': BookOpen,
+  'pen-line': PenLine,
+  languages: Languages,
+  code: Code,
+  music: Music,
+  palette: Palette,
+  camera: Camera,
+  dumbbell: Dumbbell,
+  bike: Bike,
+  plane: Plane,
+  house: House,
+  hammer: Hammer,
+  utensils: Utensils,
+  coffee: Coffee,
+  'paw-print': PawPrint,
+  sprout: Sprout,
+  leaf: Leaf,
+  sun: Sun,
+  moon: Moon,
+  star: Star,
+  trophy: Trophy,
+}
+
 type AreaIconProps = {
   area: Area
+  /** The area's own icon. Without one, or with one this version doesn't know, the colour's. */
+  icon?: string
   /** Read aloud. Leave it out when the area's name is written beside the icon. */
   label?: string
   size?: 'sm' | 'md'
 }
 
-export function AreaIcon({ area, label, size = 'md' }: AreaIconProps) {
-  const Icon = AREA_ICONS[area]
+export function AreaIcon({ area, icon, label, size = 'md' }: AreaIconProps) {
+  const Icon = AREA_ICON_CHOICES[icon ?? ''] ?? AREA_ICONS[area]
   return (
     <Icon
       role={label ? 'img' : undefined}
@@ -48,7 +108,11 @@ export function AreaIcon({ area, label, size = 'md' }: AreaIconProps) {
 }
 
 /** The icon on its area's solid colour. The name must be written beside it. */
-export function AreaBadge({ area, size = 'md' }: Pick<AreaIconProps, 'area' | 'size'>) {
+export function AreaBadge({
+  area,
+  icon,
+  size = 'md',
+}: Pick<AreaIconProps, 'area' | 'icon' | 'size'>) {
   return (
     <span
       aria-hidden
@@ -58,7 +122,7 @@ export function AreaBadge({ area, size = 'md' }: Pick<AreaIconProps, 'area' | 's
         size === 'sm' ? 'size-7' : 'size-10',
       )}
     >
-      <AreaIcon area={area} size={size === 'sm' ? 'sm' : 'md'} />
+      <AreaIcon area={area} icon={icon} size={size === 'sm' ? 'sm' : 'md'} />
     </span>
   )
 }
