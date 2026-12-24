@@ -13,6 +13,7 @@ Google, and can wait.
 | SHA-1 fingerprint of the Android app | Android signing key and its passwords |
 | | Supabase **secret** key (`sb_secret_…` or `service_role`) |
 | | Supabase database password |
+| | Resend API key |
 
 If one of the right-hand values ever gets out, say in chat which one, without the value. Each can be replaced.
 
@@ -29,6 +30,17 @@ If one of the right-hand values ever gets out, say in chat which one, without th
 
 Changing this account's Google password later cancels the app password. Then make a new one and paste it into
 Supabase again.
+
+### Or Resend, while only you use Goalwren
+
+This replaces steps 1 and 2. Without a domain, Resend only sends to the email address of its own account, so
+nobody else can sign up yet. For other people, use Gmail or add a domain to Resend.
+
+1. Create a [Resend](https://resend.com) account with the email you will use in Goalwren.
+2. Under **API Keys**, create a key that can only send emails. It goes only into Supabase, never into chat.
+3. In Supabase's **SMTP Settings** (see step 2 below), use sender `onboarding@resend.dev`, name `Goalwren`, host
+   `smtp.resend.com`, port `465`, username `resend`, and the API key as the password.
+4. Go on with step 3.
 
 ### 2. Let Supabase send through it
 
@@ -54,46 +66,17 @@ Supabase then allows 30 emails an hour. That is enough for now. It can be raised
 
 ### 3. The two email texts
 
-Goalwren's emails hold a code to type, not a link.
+Goalwren's emails hold a code to type, not a link, and end with Goalwren's signature: its four tiles, its name
+and one line about it. The signature needs no pictures, so it shows everywhere.
 
-In **Authentication**, **Emails**, **Templates**, change these two and save each. Paste the message into the
-source view, not the preview. Leave `{{ .Token }}` exactly as it is: Supabase puts the code there.
+In **Authentication**, **Emails**, **Templates**, change these two and save each. Replace the whole message with
+the whole file, in the source view, not the preview. Leave `{{ .Token }}` exactly as it is: Supabase puts the
+code there.
 
-**Confirm sign up**
-
-Subject:
-
-```
-Your Goalwren code
-```
-
-Message:
-
-```html
-<h2>Confirm your email</h2>
-<p>Type this code in Goalwren to finish creating your account:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
-<p>It works once, for one hour.</p>
-<p>If you didn't ask for this, you can ignore this email.</p>
-```
-
-**Reset password**
-
-Subject:
-
-```
-Your code to reset your Goalwren password
-```
-
-Message:
-
-```html
-<h2>Reset your password</h2>
-<p>Type this code in Goalwren, then choose a new password:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
-<p>It works once, for one hour.</p>
-<p>If you didn't ask for this, you can ignore this email. Your password stays the same.</p>
-```
+| Template | Subject | Message |
+|---|---|---|
+| **Confirm sign up** | `Your Goalwren code` | [`emails/confirm-sign-up.html`](emails/confirm-sign-up.html) |
+| **Reset password** | `Your code to reset your Goalwren password` | [`emails/reset-password.html`](emails/reset-password.html) |
 
 ### 4. Three settings
 
