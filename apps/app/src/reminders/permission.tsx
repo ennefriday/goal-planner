@@ -61,7 +61,7 @@ export const isFine = (access?: ReminderAccess) => access?.notifications === 'on
 
 type StatusProps = { icon: LucideIcon; text: string; children?: ReactNode; action?: ReactNode }
 
-function Status({ icon: Icon, text, children, action }: StatusProps) {
+export function Status({ icon: Icon, text, children, action }: StatusProps) {
   return (
     <div className="flex animate-unfold flex-col gap-4 border-line border-t py-4">
       <div role="status" className="flex gap-3">

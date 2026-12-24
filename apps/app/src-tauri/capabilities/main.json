@@ -1,7 +1,17 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The app window may not call anything on the computer yet.",
+  "description": "Everything the app window may ask of the computer. Each one is named, and there are no sets.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "core:window:allow-set-theme",
+    "allow-reminders-allowed",
+    "allow-reminders-kept",
+    "allow-reminders-change",
+    "allow-reminders-clear",
+    "allow-reminders-follow",
+    "allow-reminders-settings",
+    "allow-update-look",
+    "allow-update-restart"
+  ]
 }
