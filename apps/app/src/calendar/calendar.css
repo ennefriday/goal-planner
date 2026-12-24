@@ -1,0 +1,105 @@
+/* The days of the calendar. A day that has passed fills with ink by the share of its habits that were done, in four
+   steps (docs/ANALYTICS.md). The layer only fades, so a tick shows at once and moves nothing. */
+.calendar-day {
+  --shade: 0;
+  isolation: isolate;
+  background: var(--surface);
+  transition:
+    scale var(--time-tick) var(--ease-out),
+    translate var(--time-tick) var(--ease-out),
+    opacity var(--time-tick) var(--ease-out);
+
+  &::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--ink);
+    content: "";
+    opacity: var(--shade);
+    transition: opacity var(--time-reward) var(--ease-out);
+  }
+
+  /* Nothing was planned, which is not the same as none done. */
+  &[data-shade="blank"] {
+    background: none;
+    color: var(--muted);
+  }
+  &[data-shade="0"] {
+    --shade: 0.12;
+  }
+  &[data-shade="1"] {
+    --shade: 0.32;
+  }
+  &[data-shade="2"] {
+    --shade: 0.64;
+  }
+  &[data-shade="3"] {
+    --shade: 1;
+  }
+  &[data-shade="2"],
+  &[data-shade="3"] {
+    color: var(--bg);
+  }
+
+  /* While a task is on its way: where it would land grows, and days that have passed step back. */
+  &[data-look="target"] {
+    z-index: 1;
+    scale: 1.1;
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  &[data-look="closed"] {
+    opacity: 0.35;
+  }
+}
+
+/* The number of the chosen day sits in a disc that pops up under it. */
+.calendar-chosen::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  content: "";
+  animation: calendar-pop var(--time-pop) var(--ease-pop);
+}
+.calendar-chosen {
+  color: var(--bg);
+}
+:is([data-shade="2"], [data-shade="3"]) > .calendar-chosen {
+  color: var(--ink);
+
+  &::before {
+    background: var(--bg);
+  }
+}
+
+/* Another month or week comes in from the side it lies on. A finger pulls the days along by `--drag`. */
+.calendar-days {
+  translate: var(--drag, 0px);
+  transition: translate var(--time-sheet) var(--ease-out);
+  animation: calendar-turn var(--time-sheet) var(--ease-out);
+
+  [data-swiping] > & {
+    transition: none;
+  }
+}
+
+.calendar-lift {
+  transform-origin: 50% 130%;
+  animation: calendar-pop var(--time-pop) var(--ease-pop);
+}
+
+@keyframes calendar-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes calendar-turn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 0));
+  }
+}

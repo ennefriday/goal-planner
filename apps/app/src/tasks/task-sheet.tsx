@@ -1,5 +1,6 @@
 import type { TaskDetails } from '@goalwren/data'
 import { useLive } from '@goalwren/data/react'
+import type { Day } from '@goalwren/domain'
 import { EmptyState, ErrorState, Sheet } from '@goalwren/ui/components'
 import { useState } from 'react'
 import { NewTask } from './new-task'
@@ -12,11 +13,13 @@ type TaskSheetProps = {
   id?: string
   /** What a new task belongs to at first. */
   parent?: { type: 'goals' | 'plans' | 'milestones'; id: string } | null
+  /** The day a new task is due at first. */
+  date?: Day
 }
 
 /** Adds a task, or shows one. Give it a new `key` each time it opens. */
-export function TaskSheet({ id, parent, ...sheet }: TaskSheetProps) {
-  return id ? <StoredTask id={id} {...sheet} /> : <NewTask parent={parent} {...sheet} />
+export function TaskSheet({ id, parent, date, ...sheet }: TaskSheetProps) {
+  return id ? <StoredTask id={id} {...sheet} /> : <NewTask parent={parent} date={date} {...sheet} />
 }
 
 type StoredTaskProps = Pick<TaskSheetProps, 'open' | 'onClose'> & { id: string }
