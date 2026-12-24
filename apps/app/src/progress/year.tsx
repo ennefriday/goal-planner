@@ -1,5 +1,5 @@
 import type { YearWall } from '@goalwren/data'
-import { AreaIcon, cx, Sheet, Skeleton } from '@goalwren/ui/components'
+import { AreaIcon, cx, Sheet } from '@goalwren/ui/components'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Check, ChevronDown, LayoutGrid } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
@@ -19,7 +19,7 @@ export function YearBlock({ span, today }: BlockProps) {
       counted="Each shade is how much of a day’s planned habits was done: none, up to half, more than half or all. A dot is a day with nothing planned."
       read={(data) => data.progress.year(span, habit)}
       deps={[year, today, habit]}
-      wait={<Skeleton shape="tile" />}
+      height={24}
       empty={({ habits }) =>
         habits.length === 0 &&
         (year === 'recent' || span.end >= today

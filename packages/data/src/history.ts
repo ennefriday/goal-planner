@@ -6,6 +6,7 @@ import {
   LATE_DAYS,
   occasionsOf,
   type Pause,
+  type Period,
   type Schedule,
   type ScheduleVersion,
   unitOf,
@@ -167,17 +168,23 @@ export { LATE_DAYS }
 export class LogBook {
   private key = ''
   private older: Promise<Row<'habit_logs'>[]> = Promise.resolve([])
+  /** `older` once it is here. */
+  private known: Row<'habit_logs'>[] | null = null
 
   constructor(private readonly db: Database) {}
 
   async all(today: Day): Promise<Row<'habit_logs'>[]> {
-    const { habit_logs, state } = this.db
-    const sync = await state.get('sync')
+    const { habit_logs } = this.db
     const from = addDays(today, -LATE_DAYS)
-    const key = [from, sync?.rev, sync?.settled].join()
-    const readOlder = () => habit_logs.where('day').below(from).toArray()
+    const key = await this.keyOf(from)
+    const readOlder = async () => {
+      const rows = await habit_logs.where('day').below(from).toArray()
+      if (this.key === key) this.known = rows
+      return rows
+    }
     if (key !== this.key) {
       this.key = key
+      this.known = null
       this.older = readOlder()
     }
     const recent = await habit_logs.where('day').aboveOrEqual(from).toArray()
@@ -187,6 +194,23 @@ export class LogBook {
       return readOlder()
     })
     return [...older, ...recent]
+  }
+
+  /** The logs of some days. They come from memory when it has them, and are else read without the rest. */
+  async between(today: Day, { start, end }: Period): Promise<Row<'habit_logs'>[]> {
+    const from = addDays(today, -LATE_DAYS)
+    const older = (await this.keyOf(from)) === this.key ? this.known : null
+    const first = older && start < from ? from : start
+    const read = this.db.habit_logs.where('day').between(first, end, true, true)
+    // Dexie answers a range that ends before it begins with nothing.
+    const rows = await read.toArray()
+    return older ? [...older.filter(({ day }) => start <= day && day <= end), ...rows] : rows
+  }
+
+  /** Changes whenever the older days may have. */
+  private async keyOf(from: Day): Promise<string> {
+    const sync = await this.db.state.get('sync')
+    return [from, sync?.rev, sync?.settled].join()
   }
 }
 

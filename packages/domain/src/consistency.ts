@@ -49,8 +49,8 @@ function sumOf(occasions: readonly Occasion[]): Kept {
   return { done, asked }
 }
 
-/** No week or month is longer, also when the schedule changed part-way through it. */
-const LONGEST = 31
+/** In days. No week or month is longer, also when the schedule changed part-way through it. */
+export const LONGEST_OCCASION = 31
 
 /**
  * The same inside a calendar week, month or year. Weekly and monthly habits use whole weeks and months, each in the
@@ -58,7 +58,7 @@ const LONGEST = 31
  */
 export function keptIn(habit: HabitHistory, { unit, start, end }: Span, today: Day): Kept {
   // What ended before is of no use here, and a habit can be years old.
-  const from = addDays(start, -LONGEST)
+  const from = addDays(start, -LONGEST_OCCASION)
   const recent = habit.firstDay < from ? { ...habit, firstDay: from } : habit
   return sumOf(
     occasionsOf(recent, end < today ? addDays(end, 1) : today).filter((occasion) => {

@@ -1,8 +1,8 @@
 import type { AreaShare } from '@goalwren/data'
 import { numberWords, type WallTile, wallOf } from '@goalwren/domain'
-import { AreaIcon, cx, Roll, Sheet, Skeleton } from '@goalwren/ui/components'
+import { AreaIcon, cx, Roll, Sheet } from '@goalwren/ui/components'
 import { ChevronRight } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { memo, type ReactNode, useState } from 'react'
 import { areaOf } from '../habits/area'
 import { LiveBlock } from './block'
 import { type BlockProps, nothingIn } from './blocks'
@@ -19,7 +19,7 @@ export function AreasBlock({ span, today }: BlockProps) {
       counted="The same things as in Done, by the area of each one or of its goal."
       read={(data) => data.progress.areas(span)}
       deps={[span.start, span.unit, today]}
-      wait={<Skeleton shape="tile" />}
+      height={20}
       empty={(value) =>
         value.areas.length === 0 && nothingIn(value, 'What you do colours this wall.')
       }
@@ -60,7 +60,7 @@ function roomyWall(
   return walls.find(({ shared }) => shared <= enough) ?? { wall: [], height: 20 * rem }
 }
 
-function Wall({ areas }: { areas: AreaShare[] }) {
+const Wall = memo(function Wall({ areas }: { areas: AreaShare[] }) {
   const [measure, width] = useWidth()
   const [listed, setListed] = useState(false)
   const [probe, wide] = useWidth()
@@ -130,7 +130,7 @@ function Wall({ areas }: { areas: AreaShare[] }) {
       )}
     </div>
   )
-}
+})
 
 type AreaTileProps = {
   tile: WallTile<AreaShare>
