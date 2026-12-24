@@ -18,6 +18,7 @@ import {
 } from '@goalwren/ui/components'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { BadgesBlock } from '../badges/section'
 import { Screen } from '../shell/screen'
 import { AreasBlock } from './areas'
@@ -31,6 +32,20 @@ const UNITS: { value: SpanUnit; label: string }[] = [
   { value: 'month', label: 'Month' },
   { value: 'year', label: 'Year' },
 ]
+
+/** In milliseconds. By then the first numbers are on the screen, also on a slow phone. */
+const FIRST_THINGS = 1000
+
+/** Years of history take a second to read, so that is done before someone asks for another year. */
+function ReadAhead() {
+  const [isTime, setIsTime] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setIsTime(true), FIRST_THINGS)
+    return () => clearTimeout(timer)
+  }, [])
+  useLive(async (data) => isTime && data.progress.readAhead(), [isTime])
+  return null
+}
 
 /** What was done, counted as docs/ANALYTICS.md says. One switch sets the time for all of it. */
 export function ProgressPage() {
@@ -108,6 +123,7 @@ export function ProgressPage() {
             <YearBlock {...block} />
             <HabitsBlock {...block} />
             <AreasBlock {...block} />
+            <ReadAhead />
           </>
         ) : (
           <EmptyState>Your history is still on its way to this device.</EmptyState>

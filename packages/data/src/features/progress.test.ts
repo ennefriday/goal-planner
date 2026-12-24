@@ -272,8 +272,7 @@ it('says the same from memory as from the database', async () => {
     )
   }
   const fresh = await all()
-  // Streaks need every day there is, and leave them in memory.
-  await data.progress.streaks()
+  await data.progress.readAhead()
   expect(await all()).toEqual(fresh)
   await data.habits.tick(read, '2026-12-19')
   expect((await data.progress.done(of('2026-12-20', 'week'))).total).toBe(4)
