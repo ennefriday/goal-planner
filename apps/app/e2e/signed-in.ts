@@ -19,6 +19,18 @@ export async function signIn(page: Page, server: FakeSupabase, user: User): Prom
 
 /** The app talks to a server in memory, and nobody is signed in. */
 export const signedOutTest = base.extend<{ server: FakeSupabase }>({
+  page: async ({ page }, use) => {
+    const goBack = page.goBack.bind(page)
+    // A sheet that has just opened takes over Back a frame later. A test is faster than that, a person isn't.
+    page.goBack = async (options) => {
+      await page.evaluate(
+        () =>
+          new Promise((done) => requestAnimationFrame(() => setTimeout(() => setTimeout(done)))),
+      )
+      return goBack(options)
+    }
+    await use(page)
+  },
   server: [
     async ({ page }, use) => {
       const server = new FakeSupabase()
