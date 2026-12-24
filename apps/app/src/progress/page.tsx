@@ -9,6 +9,7 @@ import {
   stepSpan,
 } from '@goalwren/domain'
 import {
+  EmptyState,
   ErrorState,
   IconButton,
   Loading,
@@ -19,6 +20,8 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { BadgesBlock } from '../badges/section'
 import { Screen } from '../shell/screen'
+import type { BlockProps } from './blocks'
+import { DoneBlock } from './done'
 
 const UNITS: { value: SpanUnit; label: string }[] = [
   { value: 'week', label: 'Week' },
@@ -30,6 +33,7 @@ const UNITS: { value: SpanUnit; label: string }[] = [
 export function ProgressPage() {
   const today = useToday()
   const { value: profile, error } = useLive((data) => data.profile.get(), [])
+  const { value: ready } = useLive((data) => data.progress.ready(), [])
   const { unit = 'week', on } = useSearch({ from: '/progress' })
   const navigate = useNavigate({ from: '/progress' })
   if (error) {
@@ -41,7 +45,7 @@ export function ProgressPage() {
       </Screen>
     )
   }
-  if (!today || !profile) {
+  if (!today || !profile || ready === undefined) {
     return (
       <Screen title="Progress" waiting>
         <Loading>
@@ -63,6 +67,7 @@ export function ProgressPage() {
     const next: Span = stepSpan(span, by, weekStart)
     show({ unit, on: next.start <= today && today <= next.end ? today : next.start })
   }
+  const block: BlockProps = { span, today, weekStart }
   return (
     <Screen title="Progress">
       <div className="flex max-w-md flex-col gap-3 pb-8">
@@ -88,6 +93,11 @@ export function ProgressPage() {
         </div>
       </div>
       <div className="flex flex-col gap-12">
+        {ready ? (
+          <DoneBlock {...block} />
+        ) : (
+          <EmptyState>Your history is still on its way to this device.</EmptyState>
+        )}
         <BadgesBlock />
       </div>
     </Screen>

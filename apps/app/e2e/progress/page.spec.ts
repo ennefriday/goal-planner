@@ -1,4 +1,4 @@
-import { expect, test } from './signed-in'
+import { expect, test } from '../signed-in'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime('2026-12-24T09:00:00Z')
