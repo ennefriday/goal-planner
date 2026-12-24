@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { daysAgo, expect, habitId, onToday, openForm, restart, test } from './open'
+import { daysAgo, expect, habitId, onToday, openForm, restart, settled, test } from './open'
 
 const read = { id: habitId(1), name: 'Read', area: 'mental', age: 10, done: [1, 2, 3] }
 const shows = (page: Page, text: string) =>
@@ -216,4 +216,21 @@ test('says so when habits can’t be read, and tries again', async ({ page, open
   await page.evaluate(() => dispatchEvent(new Event('mend')))
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(onToday(page, 'Read')).toBeVisible()
+})
+
+test('the date and what is done stand on one line', async ({ page, openApp }) => {
+  await openApp(page, [{ id: habitId(1), name: 'Read' }])
+  await settled(page)
+  const foot = (text: RegExp) =>
+    page
+      .getByRole('main')
+      .getByText(text)
+      .first()
+      .evaluate((node) => {
+        const words = [...node.childNodes].filter(({ nodeType }) => nodeType === Node.TEXT_NODE)
+        const all = document.createRange()
+        all.selectNodeContents(words.at(-1) ?? node)
+        return Math.round(all.getBoundingClientRect().bottom)
+      })
+  expect(await foot(/^0 of 1 done$/)).toBe(await foot(/^\w+,? 23 Dec$/))
 })
