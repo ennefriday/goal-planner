@@ -45,7 +45,8 @@ export function remindFor(
   const { dueDate, dueTime, remind } = after
   const earlier = isEarlier(remind)
   if (earlier && !(dueDate && dueTime)) return { remind: null }
-  if (change.remind !== undefined || (!earlier && remind !== 'chosen')) return {}
+  const isGiven = change.remind !== undefined || change.reminderAt !== undefined
+  if (isGiven || (!earlier && remind !== 'chosen')) return {}
 
   const moved = before.dueDate && dueDate ? daysBetween(before.dueDate, dueDate) : 0
   if (moved === 0 && (dueTime === before.dueTime || !earlier)) return {}

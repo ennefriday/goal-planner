@@ -1,127 +1,64 @@
-import {
-  type ReminderAccess,
-  reminderAccess,
-  remindersSupported,
-} from '@goalwren/platform/reminders'
-import { Button, ErrorState, Loading, Skeleton } from '@goalwren/ui/components'
-import { BellOff, BellRing, Clock, type LucideIcon } from 'lucide-react'
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { remindersSupported } from '@goalwren/platform/reminders'
+import { ErrorState, Loading, Skeleton, Switch } from '@goalwren/ui/components'
+import { Bell } from 'lucide-react'
 import { ReminderHelp } from './help'
-import { allowExactTime, allowReminders } from './replan'
-import { ReminderSettingsForm } from './settings-form'
+import { isFine, Permission } from './permission'
+import { QuietHoursSetting } from './quiet-hours'
 import { TestReminders } from './test-reminders'
+import { Types } from './types'
+import { usePhoneAccess } from './use-access'
+import { useNotifySettings } from './use-notify-settings'
 
-export function RemindersSection() {
-  return remindersSupported() ? (
-    <OnThisPhone />
-  ) : (
-    <p className="text-pretty text-muted">For now, reminders come only from the Android app.</p>
-  )
-}
+/** What the user hears from Goalwren. The settings follow them to every device, also where nothing can come. */
+export function NotificationsPage() {
+  const { settings, error, update, setQuiet } = useNotifySettings()
+  const phone = usePhoneAccess()
+  const onPhone = remindersSupported()
 
-function OnThisPhone() {
-  const [access, setAccess] = useState<ReminderAccess>()
-  const [failed, setFailed] = useState(false)
-
-  const run = useCallback(async (step: () => Promise<ReminderAccess>) => {
-    try {
-      setAccess(await step())
-      setFailed(false)
-    } catch (error) {
-      console.error('Reminders', error)
-      setFailed(true)
-    }
-  }, [])
-
-  // The user may change permissions in phone settings, then come back.
-  useEffect(() => {
-    const look = () => {
-      if (document.visibilityState === 'visible') run(reminderAccess)
-    }
-    look()
-    document.addEventListener('visibilitychange', look)
-    return () => document.removeEventListener('visibilitychange', look)
-  }, [run])
-
-  if (failed) {
+  if (error) {
     return (
-      <ErrorState title="Couldn’t check reminders" onRetry={() => run(reminderAccess)}>
-        Your settings are safe.
-      </ErrorState>
+      <ErrorState
+        title="Couldn’t open these settings"
+        onRetry={() => location.reload()}
+        retryLabel="Reload"
+      />
     )
   }
-  if (!access) {
+  if (!settings || (onPhone && !phone.access && !phone.failed)) {
     return (
-      <Loading label="Checking reminders">
+      <Loading label="Opening your notifications">
         <Skeleton shape="row" />
       </Loading>
     )
   }
+  const { enabled, quiet } = settings
+  const state = onPhone
+    ? enabled && isFine(phone.access) && !phone.failed && 'On, at the exact time'
+    : 'They come on your Android phone'
   return (
-    <ReminderSettingsForm permission={<Permission access={access} run={run} />}>
-      {access.notifications === 'on' && <TestReminders onFailed={() => run(reminderAccess)} />}
-      <ReminderHelp />
-    </ReminderSettingsForm>
-  )
-}
-
-type PermissionProps = {
-  access: ReminderAccess
-  run: (step: () => Promise<ReminderAccess>) => Promise<void>
-}
-
-/** What this phone allows, and the one next step when that isn't enough. */
-function Permission({ access, run }: PermissionProps) {
-  if (access.notifications === 'ask') {
-    return (
-      <Status
-        icon={BellOff}
-        text="Notifications aren’t allowed yet."
-        action={
-          <Button wide onClick={() => run(allowReminders)}>
-            Allow notifications
-          </Button>
-        }
-      />
-    )
-  }
-  if (access.notifications === 'off') {
-    return (
-      <Status icon={BellOff} text="Blocked on this phone.">
-        Open the phone’s Settings, then Apps, Goalwren, Notifications. Switch on notifications, and
-        “Reminders” in the list below. Then come back here.
-      </Status>
-    )
-  }
-  if (access.exact) return <Status icon={BellRing} text="On, at the exact time." />
-  return (
-    <Status
-      icon={Clock}
-      text="On, but they can be up to an hour late."
-      action={
-        <Button wide onClick={() => run(allowExactTime)}>
-          Allow exact time
-        </Button>
-      }
-    >
-      Android needs your permission to remind you on the minute.
-    </Status>
-  )
-}
-
-type StatusProps = { icon: LucideIcon; text: string; children?: ReactNode; action?: ReactNode }
-
-function Status({ icon: Icon, text, children, action }: StatusProps) {
-  return (
-    <div className="flex flex-col gap-4 rounded-lg bg-surface p-4">
-      <div role="status" className="flex gap-3">
-        <Icon aria-hidden className="size-6 shrink-0" />
-        <div className="min-w-0">
-          <p className="font-semibold">{text}</p>
-          {children && <p className="pt-1 text-label text-muted">{children}</p>}
-        </div>
+    <div className="flex flex-col gap-6">
+      <div className="rounded-lg bg-surface px-pad-md py-1.5">
+        <Switch
+          icon={Bell}
+          label="All notifications"
+          help={state || undefined}
+          checked={enabled}
+          onChange={(on) => update('all', { enabled: on })}
+        />
+        {onPhone && enabled && <Permission {...phone} />}
       </div>
-      {action}
+      {enabled && (
+        <div className="flex animate-unfold flex-col gap-8">
+          <Types settings={settings} update={update} />
+          <QuietHoursSetting quiet={quiet} setQuiet={setQuiet} />
+          {onPhone && (
+            <div className="border-line border-b">
+              {phone.access?.notifications === 'on' && <TestReminders onFailed={phone.look} />}
+              <ReminderHelp />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -71,6 +71,7 @@ describe('a changed date or time', () => {
   it('keeps what is chosen in the same change', () => {
     const undo = { dueDate: '2026-12-20', remind: 'chosen', reminderAt: EVENING } as const
     expect(next(task, undo)).toEqual({})
+    expect(next(chosen, { dueDate: '2026-12-30', reminderAt: EVENING })).toEqual({})
   })
 })
 
