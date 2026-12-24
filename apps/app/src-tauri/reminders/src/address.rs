@@ -27,7 +27,7 @@ pub struct Tap {
 
 const KEY_LENGTH: usize = 32;
 
-/// 128 random bits, in small hexadecimal letters.
+/// Random, in small hexadecimal letters. The page makes it.
 pub fn is_key(text: &str) -> bool {
     text.len() == KEY_LENGTH && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
