@@ -1,8 +1,8 @@
 import { milestoneProgress } from '@goalwren/domain'
-import { check, type Input, milestoneInput, milestonePatch } from '../input'
+import { check, type Input, itemOrder, milestoneInput, milestonePatch } from '../input'
 import { parentColumns, type Store } from '../store'
 import type { Row } from '../tables'
-import { bySort, live } from '../tree'
+import { bySort, live, type Place, placer } from '../tree'
 import { award } from './badges'
 import { trashItem } from './trash'
 
@@ -13,6 +13,11 @@ export interface MilestoneSummary {
   milestone: Milestone
   /** From 0 to 100. */
   progress: number
+}
+
+export interface MilestoneDetails extends MilestoneSummary, Place {
+  /** The plan it is in, unless it sits right under a goal or alone. */
+  plan: Row<'plans'> | null
 }
 
 export function milestones(store: Store) {
@@ -37,9 +42,21 @@ export function milestones(store: Store) {
       store.write(async (writer) => {
         const { parent, ...fields } = check(milestonePatch, patch)
         await writer.need('milestones', id)
+        // In its new place it comes last, not wherever its old number would put it.
         const columns =
-          parent === undefined ? {} : await parentColumns(writer, PARENT_COLUMNS, parent)
-        await writer.save('milestones', id, { ...fields, ...columns })
+          parent === undefined
+            ? {}
+            : { sort: null, ...(await parentColumns(writer, PARENT_COLUMNS, parent)) }
+        await writer.save('milestones', id, { ...columns, ...fields })
+      }),
+
+    /** The user's own order within a plan or goal, first to last. */
+    setOrder: (ids: Input<typeof itemOrder>): Promise<void> =>
+      store.write(async (writer) => {
+        for (const [sort, id] of check(itemOrder, ids).entries()) {
+          await writer.need('milestones', id)
+          await writer.save('milestones', id, { sort })
+        }
       }),
 
     setStatus: (id: string, status: Milestone['status']): Promise<void> =>
@@ -71,9 +88,16 @@ export function milestones(store: Store) {
       return Promise.all(live(rows).sort(bySort).map(summarise))
     },
 
-    get: async (id: string): Promise<MilestoneSummary | null> => {
+    get: async (id: string): Promise<MilestoneDetails | null> => {
       const milestone = await db.milestones.get(id)
-      return milestone && !milestone.deletedAt ? summarise(milestone) : null
+      if (!milestone || milestone.deletedAt) return null
+      const place = await placer(db)
+      const plan = milestone.planId ? await db.plans.get(milestone.planId) : undefined
+      return {
+        ...(await summarise(milestone)),
+        ...(await place(milestone)),
+        plan: plan && !plan.deletedAt ? plan : null,
+      }
     },
   }
 }
