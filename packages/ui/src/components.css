@@ -69,6 +69,36 @@
   }
 }
 
+/*
+ * The small button on a tile or row that does what press and hold does. With a mouse it appears on hover,
+ * with a keyboard on focus. On a touch screen only screen readers find it.
+ */
+@utility item-more {
+  position: absolute;
+  opacity: 0;
+
+  &:focus-visible,
+  .item:hover & {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    &:not(:focus-visible) {
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}
+
+/* Keeps a row's words clear of that button. */
+@utility item-room {
+  @media (hover: hover) {
+    margin-right: 2.25rem;
+  }
+}
+
 @theme {
   --animate-fade-in: fade-in var(--time-sheet) var(--ease-out);
   --animate-fade-out: fade-out var(--time-tick) var(--ease-out) forwards;

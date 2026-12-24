@@ -88,6 +88,10 @@ function pausesOf(habit: Habit, pauses: Row<'habit_pauses'>[]): Pause[] {
   return habit.status === 'active' ? pauses.filter((pause) => pause.endsOn) : pauses
 }
 
+/** The pause a habit is in, or that starts tomorrow. */
+export const pauseNow = (pauses: readonly Pause[], today: Day): Pause | null =>
+  pauses.find((pause) => pause.endsOn === null || pause.endsOn >= today) ?? null
+
 export async function habitRows(
   db: Database,
   habit: Habit,

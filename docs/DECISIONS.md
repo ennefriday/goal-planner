@@ -70,6 +70,12 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 62 | Supabase's library is loaded after the app has opened. | Opening offline must not wait for it | Our call |
 | 63 | Resend without a domain sends the sign-in emails while the user is the only one. Before others join: a domain, or Gmail. | Quick to set up. It only reaches the user's own address | User |
 | 64 | Every email ends with Goalwren's signature: tiles, name, one line. | Recognisable, and it needs no pictures | User |
+| 65 | A pause until a date keeps the habit's status active. Only the pause row has the end date. | It ends by itself on every device, also on older versions of the app, without anyone changing a status | Our call |
+| 66 | A "3 times a week" habit that has had its three counts as done on Today. | A rest day shouldn't stand in the way of "All done today" | Our call |
+| 67 | A tap on a habit that has reached its amount keeps adding. | Starting over would throw away the day's count. Press and hold corrects it | Our call |
+| 68 | A tick habit can't become a counting habit later, or the other way round. | Its past days have no amounts. A new habit is clearer | Our call |
+| 69 | Ending and archiving happen at once, with Undo. Only deleting asks first, and offers to archive instead. | Both can be reversed at any time. Deleting can't after 30 days | Our call |
+| 70 | The user can add a life area while adding a habit: a name and one of the ten colours with its icon. | There is no other screen for it yet | Our call |
 
 ## To recheck before release
 

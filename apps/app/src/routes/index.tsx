@@ -1,25 +1,20 @@
-import { EmptyState, iconButtonClass } from '@goalwren/ui/components'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { Settings } from 'lucide-react'
-import { Screen } from '../shell/screen'
+import { createFileRoute } from '@tanstack/react-router'
+import { Today } from '../today/today'
 
-export const Route = createFileRoute('/')({ component: Today })
+export const Route = createFileRoute('/')({
+  component: TodayRoute,
+  // In the address, so that coming back from a habit shows the same day.
+  validateSearch: (search): { day?: string } =>
+    typeof search.day === 'string' ? { day: search.day } : {},
+})
 
-function Today() {
+function TodayRoute() {
+  const { day } = Route.useSearch()
+  const navigate = Route.useNavigate()
   return (
-    <Screen
-      title="Today"
-      action={
-        <Link
-          to="/settings"
-          aria-label="Settings"
-          className={`${iconButtonClass} -mr-2.5 desk:hidden`}
-        >
-          <Settings aria-hidden size={24} strokeWidth={2} />
-        </Link>
-      }
-    >
-      <EmptyState>Your habits and tasks for today will be here.</EmptyState>
-    </Screen>
+    <Today
+      asked={day}
+      onDay={(next) => navigate({ search: next ? { day: next } : {}, replace: true })}
+    />
   )
 }

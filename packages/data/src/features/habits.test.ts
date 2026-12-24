@@ -1,5 +1,6 @@
 import { addDays, type Day } from '@goalwren/domain'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { InputError } from '../input'
 import { offlineData } from '../testing/harness'
 
 // 2026-12-21 is a Monday. Lagos is one hour ahead of UTC.
@@ -203,6 +204,153 @@ describe('changing the schedule', () => {
       [MONDAY, 'monday'],
       ['2026-12-30', 'sunday'],
     ])
+  })
+})
+
+describe('updating', () => {
+  it('saves fields, schedule and times together', async () => {
+    const { data, store } = world
+    const id = await data.habits.create({
+      name: 'Read',
+      schedule: daily,
+      times: [{ time: '06:00' }],
+    })
+    go(addDays(MONDAY, 1))
+    await data.habits.update(id, {
+      name: 'Read more',
+      schedule: { type: 'weekly', timesPerPeriod: 3 },
+      times: [{ time: '18:00' }],
+    })
+    expect(await get(id)).toMatchObject({
+      habit: { name: 'Read more' },
+      schedule: { type: 'weekly', timesPerPeriod: 3 },
+      times: [{ time: '18:00' }],
+    })
+    expect(await store.db.habit_schedules.count()).toBe(2)
+  })
+
+  it('saves nothing when one part is wrong', async () => {
+    const { data } = world
+    const id = await data.habits.create({ name: 'Read', schedule: daily })
+    const wrong = data.habits.update(id, { name: 'Write', times: [{ time: 'noon' }] })
+    await expect(wrong).rejects.toMatchObject({ fields: { 'times.0.time': 'Choose a time' } })
+    expect((await get(id)).habit.name).toBe('Read')
+  })
+
+  it('leaves the schedule alone when only the name changes', async () => {
+    const { data, store } = world
+    const id = await data.habits.create({ name: 'Read', schedule: daily })
+    go(addDays(MONDAY, 1))
+    await data.habits.update(id, { name: 'Write' })
+    expect(await store.db.habit_schedules.count()).toBe(1)
+  })
+
+  it('a time that two devices added is one time, and the next edit tidies it up', async () => {
+    const { data, store } = world
+    const six = { time: '06:00' }
+    const id = await data.habits.create({ name: 'Read', schedule: daily, times: [six] })
+    await store.write((w) => w.create('habit_times', { habitId: id, ...six }))
+    expect((await get(id)).times).toEqual([{ time: '06:00', followUps: null }])
+    await data.habits.update(id, { times: [six, { time: '18:00' }] })
+    const left = (await store.db.habit_times.toArray()).filter((row) => !row.deletedAt)
+    expect(left.map((row) => row.time).sort()).toEqual(['06:00', '18:00'])
+  })
+
+  it('keeps the order the user chose, with new habits last', async () => {
+    const { data } = world
+    const create = (name: string) => data.habits.create({ name, schedule: daily })
+    const [a, b, c] = [await create('A'), await create('B'), await create('C')]
+    await data.habits.setOrder([c, a, b])
+    await create('D')
+    const names = (await data.habits.list()).map(({ habit }) => habit.name)
+    expect(names).toEqual(['C', 'A', 'B', 'D'])
+    expect((await data.day(MONDAY)).habits.map(({ habit }) => habit.name)).toEqual(names)
+  })
+})
+
+describe('the last seven days', () => {
+  it('come with the list, oldest first', async () => {
+    const { data } = world
+    const id = await data.habits.create({ name: 'Read', schedule: daily })
+    await data.habits.tick(id)
+    go(addDays(MONDAY, 2))
+    const [read] = await data.habits.list()
+    expect(read?.week.map(({ mark }) => mark)).toEqual([
+      'none',
+      'none',
+      'none',
+      'none',
+      'done',
+      'missed',
+      'open',
+    ])
+    expect(read?.week.at(-1)?.day).toBe('2026-12-23')
+  })
+})
+
+describe('pausing until a day', () => {
+  let id: string
+  beforeEach(async () => {
+    id = await world.data.habits.create({ name: 'Read', schedule: daily })
+  })
+  const state = async () => (await world.data.day(await world.data.today())).habits[0]?.state
+
+  it('rests up to that day, then goes on by itself with its streak', async () => {
+    const { data } = world
+    await data.habits.tick(id)
+    await data.habits.pause(id, addDays(MONDAY, 3))
+    expect(await get(id)).toMatchObject({
+      status: 'paused',
+      pause: { startsOn: '2026-12-22', endsOn: '2026-12-24' },
+    })
+    expect(await state()).toBe('done')
+    go(addDays(MONDAY, 3))
+    expect(await state()).toBe('paused')
+    await expect(data.habits.tick(id)).rejects.toThrow('paused')
+    go(addDays(MONDAY, 4))
+    expect(await state()).toBe('open')
+    expect(await get(id)).toMatchObject({ status: 'active', pause: null })
+    await data.habits.tick(id)
+    expect((await get(id)).streak?.current).toBe(2)
+  })
+
+  it('can be resumed early, before it starts or in the middle', async () => {
+    const { data, store } = world
+    await data.habits.pause(id, addDays(MONDAY, 6))
+    await data.habits.resume(id)
+    expect((await get(id)).pause).toBeNull()
+    await data.habits.pause(id, addDays(MONDAY, 6))
+    go(addDays(MONDAY, 2))
+    await data.habits.resume(id)
+    expect(await get(id)).toMatchObject({ status: 'active', pause: null })
+    expect(await state()).toBe('open')
+    const left = (await store.db.habit_pauses.toArray()).filter((pause) => !pause.deletedAt)
+    expect(left).toMatchObject([{ startsOn: MONDAY, endsOn: '2026-12-22' }])
+  })
+
+  it('is replaced by the next pause, and cut short when the habit ends', async () => {
+    const { data } = world
+    await data.habits.pause(id, addDays(MONDAY, 6))
+    await data.habits.pause(id)
+    expect((await get(id)).pause).toEqual(expect.objectContaining({ endsOn: null }))
+    await data.habits.resume(id)
+    await data.habits.pause(id, addDays(MONDAY, 6))
+    go(addDays(MONDAY, 1))
+    await data.habits.end(id)
+    expect(await get(id)).toMatchObject({ status: 'ended', pause: null })
+    await data.habits.reopen(id)
+    expect((await get(id)).status).toBe('active')
+  })
+
+  it.each(['2026-12-20', 'soon', ''])('refuses %s', async (until) => {
+    await expect(world.data.habits.pause(id, until)).rejects.toBeInstanceOf(InputError)
+    expect((await get(id)).status).toBe('active')
+  })
+
+  it('resuming a habit that is not paused does nothing', async () => {
+    const before = await world.store.db.outbox.count()
+    await world.data.habits.resume(id)
+    expect(await world.store.db.outbox.count()).toBe(before)
   })
 })
 

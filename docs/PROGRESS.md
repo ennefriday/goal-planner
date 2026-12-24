@@ -23,6 +23,7 @@ Phase 0: foundation.
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Being built. The user said to continue on 2026-12-23 |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
+| Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
 | Android signing key | Needs the user |
 | Tests on a real phone: reminder with the app closed, Google sign-in | Needs the user |

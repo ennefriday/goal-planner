@@ -192,6 +192,12 @@ export const habitPatch = some({
   unit: note(40),
   sort,
 })
+/** What an existing habit can change. A tick habit stays one, so its `kind` is not here. */
+export const habitChange = z.extend(habitPatch, {
+  schedule: z.optional(schedule),
+  targetAmount: z.optional(target),
+  times: z.optional(habitTimes),
+})
 export const habitInput = z
   .extend(habitPatch, {
     name: name(200),
@@ -210,6 +216,7 @@ export const scheduleChange = z.object({
   schedule: z.optional(schedule),
   targetAmount: z.optional(target),
 })
+export const habitOrder = z.array(id)
 export const loggedAmount = amount.check(z.minimum(0, 'Enter 0 or more'))
 
 export const routinePatch = some({
