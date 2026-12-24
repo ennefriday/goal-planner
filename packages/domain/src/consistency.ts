@@ -1,13 +1,15 @@
-import { addDays, type Day } from './day'
+import { addDays, type Day, type Period } from './day'
 import { wholePercent } from './percent'
 import {
   type HabitHistory,
+  isScheduledOn,
   lastDayOf,
   type Occasion,
   occasionsOf,
   unitOf,
   versionOn,
 } from './schedule'
+import type { Span } from './span'
 
 /**
  * The percentage of what was scheduled that got done, over the given number of days ending yesterday.
@@ -27,13 +29,62 @@ export function consistencyOf(habit: HabitHistory, days: 7 | 30 | 90, today: Day
     counted = ended.filter((o) => o.unit === 'month').slice(-1)
   }
 
+  const { done, asked } = sumOf(counted)
+  return asked === 0 ? null : wholePercent(done / asked)
+}
+
+/** What a habit asked for, and how much of that was done. */
+export interface Kept {
+  done: number
+  asked: number
+}
+
+function sumOf(occasions: readonly Occasion[]): Kept {
   let done = 0
   let asked = 0
-  for (const occasion of counted) {
+  for (const occasion of occasions) {
     done += Math.min(occasion.done, occasion.target)
     asked += timesAsked(occasion)
   }
-  return asked === 0 ? null : wholePercent(done / asked)
+  return { done, asked }
+}
+
+/** No week or month is longer, also when the schedule changed part-way through it. */
+const LONGEST = 31
+
+/**
+ * The same inside a calendar week, month or year. Weekly and monthly habits use whole weeks and months, each in the
+ * time it ended in, so none is counted twice or lost. A month doesn't fit in a week.
+ */
+export function keptIn(habit: HabitHistory, { unit, start, end }: Span, today: Day): Kept {
+  // What ended before is of no use here, and a habit can be years old.
+  const from = addDays(start, -LONGEST)
+  const recent = habit.firstDay < from ? { ...habit, firstDay: from } : habit
+  return sumOf(
+    occasionsOf(recent, end < today ? addDays(end, 1) : today).filter((occasion) => {
+      if (unit === 'week' && occasion.unit === 'month') return false
+      return start <= occasion.end && occasion.end <= end && occasion.end < today
+    }),
+  )
+}
+
+/** With less than this, one missed day would be half of everything. */
+const ENOUGH = 3
+
+/** The percentage of all that was asked, or null while it is too little to say anything. */
+export function consistencyIn(kept: readonly Kept[]): number | null {
+  const done = kept.reduce((sum, each) => sum + each.done, 0)
+  const asked = kept.reduce((sum, each) => sum + each.asked, 0)
+  return asked < ENOUGH ? null : wholePercent(done / asked)
+}
+
+/** Was it planned or done on any day of a period? A habit is only shown in the times it was part of. */
+export function isUsedIn(habit: HabitHistory, { start, end }: Period, today: Day): boolean {
+  if (habit.logs.some(({ day, done }) => done && start <= day && day <= end)) return true
+  const last = end < today ? end : today
+  let day = habit.firstDay > start ? habit.firstDay : start
+  for (; day <= last; day = addDays(day, 1)) if (isScheduledOn(habit, day)) return true
+  return false
 }
 
 /**
