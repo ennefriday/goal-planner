@@ -1,6 +1,6 @@
 # Setting up push
 
-For the owner. No coding needed. Part 1 takes about 15 minutes, and Part 2 about 20.
+For the owner. No coding needed. Part 1 takes about 15 minutes, Part 2 about 20, and Part 3 about 5.
 
 Push is what lets a server send a notification while Goalwren is closed. Everyday reminders on your Android phone
 don't need it.
@@ -12,6 +12,7 @@ don't need it.
 | `google-services.json` | The Firebase **service account key** (a JSON file with `private_key` in it) |
 | The Firebase project ID | Supabase **secret** key (`sb_secret_…`) |
 | The Cloudflare account ID | The Cloudflare API token |
+| The web app's `firebaseConfig` and the web push **key pair** from Part 3 | |
 | | The Worker's secret (`PUSH_SECRET`) |
 
 Google says that `google-services.json` holds
@@ -134,6 +135,7 @@ minute.
 | `Supabase does not accept PUSH_SECRET.` | Do steps 4 and 5 again. The new secret ends the old one |
 | `Supabase has no push functions yet.` | The database has not been updated yet. Say so in chat |
 | `FCM_SERVICE_ACCOUNT is not the JSON file from Firebase.` | Not the whole file was pasted, or it was `google-services.json`. Do step 6 again |
+| `Done.` with `THIRD_PARTY_AUTH_ERROR` | Only iPhones are affected: the web push certificate was deleted or replaced. Say so in chat |
 | `Google does not accept FCM_SERVICE_ACCOUNT.` or `Firebase does not accept FCM_SERVICE_ACCOUNT.` | The key was deleted, or is from another project. Do step 6 again |
 | Nothing at all after ten minutes | Say so in chat |
 
@@ -142,7 +144,34 @@ last proof is the first notification on your phone: "Try it" in `docs/NOTIFICATI
 
 You can copy any of these lines into chat. They never hold names, texts or keys.
 
-### If a key ever gets out
+## Part 3: reminders on an iPhone
+
+About 5 minutes. The Worker and its keys stay as they are. All that is missing are two **public** values, and both are fine
+to send in chat.
+
+### 1. Firebase: add a web app
+
+1. Open [console.firebase.google.com](https://console.firebase.google.com) and your project `goalwren`.
+2. Open the gear, **Project settings**, **General**, and scroll to **Your apps**.
+3. Choose **Add app**, then **Web**. Its sign is `</>`.
+4. Nickname: `Goalwren web`. Leave **Firebase Hosting** off, because the app is on Cloudflare. Press **Register app**.
+5. **You should see** some code with `const firebaseConfig = {` in it. Copy everything from that `{` to its `}`. Then press
+   **Continue to console**. You find it again later under **Your apps**.
+
+### 2. Firebase: a web push certificate
+
+1. Still in **Project settings**, open the tab **Cloud Messaging**.
+2. Scroll to **Web configuration**, **Web Push certificates**, and press **Generate key pair**.
+3. **You should see** one long text of 87 letters and numbers under **Key pair**, starting with `B`. Copy it. That is the
+   public half. Leave the private one where it is: nobody needs it.
+4. Never delete this certificate. Every iPhone would stop getting reminders until Goalwren is opened on it again.
+
+### 3. Send both in chat
+
+They go into one place in the code (`packages/platform/src/config.ts`). After the next update of `main`, the web version
+offers reminders on an iPhone. Then do the test in `docs/DEVICES.md`, "Try it on an iPhone".
+
+## If a key ever gets out
 
 | Key | What to do |
 |---|---|
@@ -155,7 +184,11 @@ themselves could not be opened. Not confirmed: the question about a `workers.dev
 accounts and zones in step 2, the word **Observability** in step 7, and the way to old Firebase keys. If something looks
 different, say in chat what you see.
 
-Sources: [GitHub and Cloudflare](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
+Part 3 was checked the same way on the same day: the web push certificate in Firebase's guide, the names around **Add app**
+only from memory of the console.
+
+Sources: [web push certificate](https://firebase.google.com/docs/cloud-messaging/js/client),
+[GitHub and Cloudflare](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
 [account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/),
 [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/),
 [GitHub secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),

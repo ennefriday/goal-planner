@@ -21,8 +21,12 @@ export interface WebPushKeys {
   certificate: string
 }
 
-/** While it is null, reminders come only on Android, and the app says so. */
-export const WEB_PUSH: WebPushKeys | null = JSON.parse(import.meta.env.VITE_WEB_PUSH || 'null')
+/** Goalwren's own values go here. While it is null, reminders come only on Android, and the app says so. */
+const OUR_WEB_PUSH: WebPushKeys | null = null
+
+export const WEB_PUSH: WebPushKeys | null = import.meta.env.VITE_WEB_PUSH
+  ? JSON.parse(import.meta.env.VITE_WEB_PUSH)
+  : OUR_WEB_PUSH
 
 /**
  * Where the Android app is downloaded. While it is empty, a phone with Android opens the web version without being

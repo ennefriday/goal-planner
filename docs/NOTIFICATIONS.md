@@ -207,7 +207,7 @@ It does two things that a phone can't do alone. There is nothing to choose, and 
 1. **Reminders after more than a week away.** The phone sets seven days itself and leaves days 8 to 21 with the server.
 2. **Ticked on another device:** the phone takes its reminder away within about a minute.
 
-The server part is also ready for timed reminders on the iPhone web version. The rest of that comes with Phase 8.
+An iPhone can't set a reminder itself, so there the server sends all of them: see "On an iPhone" below.
 
 ```
 app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every minute → Firebase → our Android service shows it
@@ -256,6 +256,24 @@ app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every 
 - The service calls parts of `@capacitor/local-notifications` that are public but not promised. Tests run it with the
   real plugin on an imitated Android, and another one fails as soon as an update changes those files.
 
+### On an iPhone
+
+- The server has everything for 21 days, from the first minute on, with the same plan, words and quiet hours. Nothing is
+  set on the phone, so each reminder needs an internet connection.
+- **The list is saved a few seconds after each change**, and at once as the app is put away. After 15 times in an hour it
+  waits two minutes between them, so an iPhone never sends more than 45 an hour of the 60 that the server takes. It also
+  goes once a day without a change, to move the end on. Without a connection it goes when there is one again.
+- 199 notifications fit in a list. Someone with 30 a day is covered for a week, and then "Reminders are paused" comes.
+- **Buttons:** iPhones show none for a web app, so there is no Done and no Snooze. A tap opens the right place.
+- **Each push must show something**, or the iPhone takes push away from the app. So nothing is ever sent just to take a
+  reminder back. What is on the screen and no longer needed goes when Goalwren opens.
+- The service worker checks that the account is signed in. That is kept in a small database of its own (`goalwren-push`),
+  and signing out removes it first, also without a connection. If a push still comes for someone who left, nothing shows
+  and the phone gives its address back.
+- The question for permission only comes from a tap on "Remind me at …" in the welcome or on "Allow notifications" in
+  Settings. The iPhone would ignore any other.
+- **Known gap:** ticked on the iPhone without a connection, or while the list is on its way, a reminder may still come.
+
 ### Signing out
 
 The phone forgets the account first, which works offline, and ignores every push from then on. Then the row on the server
@@ -264,11 +282,15 @@ arrives. Deleting the account does the same.
 
 ### Firebase
 
-- We use only Cloud Messaging. There is no Firebase plugin from Capacitor, because it doesn't handle data messages while
+- We use only Cloud Messaging, on iPhones too. There is no Firebase plugin from Capacitor, because it doesn't handle data messages while
   the app is closed. Analytics isn't in the app, and a test makes sure. Data collection is switched off in the manifest.
 - A phone's address is its **installation id**. Google is replacing registration tokens with it: they still work, are
   deprecated since June 2026, and will be removed at a date not yet named
   ([guide](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids)). The Worker can send to both.
+- On an iPhone, Firebase's own web library gets the address (`@firebase/messaging`, checked in the source of 0.13.4). It
+  tells Google only once a week, and overlooks a new subscription in between. So we make it do so once a day, and whenever
+  the subscription changed. It is in the web version only, and is fetched once notifications are allowed. Its service worker
+  isn't used, because it shows nothing while the app is open.
 - Firebase hears of a phone only once someone has signed in and allowed notifications.
 - A push that can't be delivered within four hours is dropped. An address that Firebase calls invalid is removed, and
   comes back with the next save.
