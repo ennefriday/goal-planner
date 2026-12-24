@@ -22,6 +22,7 @@ export type { MilestoneNode, PlanNode, StepNodes, StepParent, StepTask } from '.
 export type { TaskDetails, TaskGroups, TaskSummary } from './features/tasks'
 export type { DayPlan, HabitOnDay, TaskOnDay } from './features/today'
 export type { TrashItem, TrashTable } from './features/trash'
+export type { Welcome, WelcomeDue, WelcomeWords } from './features/welcome'
 export { type EntryText, startWriting, type Writing, type WritingState } from './features/writing'
 export type { Habit } from './history'
 export { InputError } from './input'
