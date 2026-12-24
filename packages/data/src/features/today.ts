@@ -1,4 +1,5 @@
 import {
+  addDays,
   compareTasks,
   type Day,
   isPausedOn,
@@ -40,12 +41,14 @@ export interface DayPlan {
   habits: HabitOnDay[]
   /** False when no habit is running or paused, so there is nothing that could be planned. */
   anyHabits: boolean
-  /** Overdue ones first, then the day's, then others that were done on it. */
+  /** The morning's choices first, then overdue ones, the day's, and others that were done on it. */
   tasks: TaskOnDay[]
   /** False when there is no running habit and no unfinished task at all, on any day. */
   anything: boolean
   routines: RoutineOnDay[]
   checkIn: Row<'check_ins'> | null
+  /** What the evening before wanted to do better. */
+  improve: string | null
 }
 
 /** Set times first, in order. Then the user's own order. */
@@ -74,7 +77,10 @@ export async function dayPlan(
     onDay.map(async (item) => ({ ...item, ...(await place(item.habit)) })),
   )
 
-  const checkIn = (await db.check_ins.where('day').equals(day).first()) ?? null
+  const before = addDays(day, -1)
+  const checkIns = await db.check_ins.where('day').between(before, day, true, true).toArray()
+  const checkIn = checkIns.find((row) => row.day === day) ?? null
+  const improve = checkIns.find((row) => row.day === before)?.improve ?? null
   const dayTasks = await tasksOn(store, day, today, checkIn?.topTaskIds ?? [], [...keep])
   const counts = await checklistCounts(
     db,
@@ -104,7 +110,7 @@ export async function dayPlan(
   const anyHabits = active.some((habit) => habit.status !== 'ended')
   const openTask = db.tasks.filter((task) => task.status === 'todo' && !task.deletedAt)
   const anything = anyHabits || tasks.length > 0 || (await openTask.first()) !== undefined
-  return { day, habits, anyHabits, tasks, anything, routines, checkIn }
+  return { day, habits, anyHabits, tasks, anything, routines, checkIn, improve }
 }
 
 function habitOn(
@@ -157,9 +163,12 @@ async function tasksOn(
   ])
   const all = [...due, ...done, ...top, ...kept].filter((task) => task !== undefined)
   const unique = [...new Map(all.map((task) => [task.id, task])).values()]
-  // By due date, not by state, so that a tick moves nothing.
-  const rank = ({ dueDate }: Row<'tasks'>) =>
-    dueDate === null || dueDate > day ? 2 : dueDate === day ? 1 : 0
+  // By choice and due date, not by state, so that a tick moves nothing.
+  const rank = ({ id, dueDate }: Row<'tasks'>) => {
+    const chosen = topTaskIds.indexOf(id)
+    if (chosen >= 0) return chosen - topTaskIds.length
+    return dueDate === null || dueDate > day ? 2 : dueDate === day ? 1 : 0
+  }
   return live(unique)
     .filter((task) => task.status !== 'cancelled')
     .sort((a, b) => rank(a) - rank(b) || compareTasks(a, b))
