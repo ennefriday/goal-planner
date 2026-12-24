@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { fixedId } from '../../../../packages/data/src/ids'
 import { whenSynced } from '../badges/open'
 import { goTo } from '../signed-in'
-import { block, daysAgo, expect, habitId, saveLife, settled, TODAY, test } from './open'
+import { block, daysAgo, expect, habitId, readAll, saveLife, settled, TODAY, test } from './open'
 
 // Today is Wednesday 23 December.
 const READ = { id: habitId(1), name: 'Read', area: 'education', age: 60 }
@@ -15,6 +15,7 @@ test('says what will fill each part while there is nothing', async ({ page, open
   await expect(block(page, 'Done')).toContainText('What you finish shows up here.')
   await expect(block(page, 'The year')).toContainText('Each day you do your habits fills a tile')
   await expect(block(page, 'Habits')).toContainText('Your habits show up here.')
+  await readAll(page)
   await expect(block(page, 'Life areas')).toContainText('What you do colours this wall.')
   // No empty chart, and nothing to explain.
   await expect(page.getByRole('radio', { name: /done$/ })).toHaveCount(0)

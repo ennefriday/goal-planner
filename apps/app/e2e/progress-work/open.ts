@@ -115,4 +115,8 @@ export async function openProgress(page: Page, unit: 'week' | 'month' | 'year' =
 /** One part of Progress, by its heading. */
 export const block = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
 
+/** Makes the screen as tall as all of Progress. A block reads its numbers only once it is near. */
+export const seeAll = (page: Page) =>
+  page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 9000 })
+
 export const test = goals

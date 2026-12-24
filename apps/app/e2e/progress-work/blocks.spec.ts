@@ -9,8 +9,11 @@ import {
   openProgress,
   saveMoods,
   saveTasks,
+  seeAll,
   test,
 } from './open'
+
+test.beforeEach(({ page }) => seeAll(page))
 
 const goalNames = (page: Page) =>
   block(page, 'Goals').getByRole('list', { name: 'Goals in progress' }).getByRole('link')
