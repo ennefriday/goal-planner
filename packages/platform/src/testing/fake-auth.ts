@@ -39,6 +39,8 @@ export class FakeAuth {
   tokenLife = HOUR
   private readonly codes = new Map<string, { kind: 'new' | 'reset'; user: User }>()
   private readonly refresh = new Map<string, User>()
+  /** The newest token that came in place of an older one. */
+  private readonly newer = new Map<string, string>()
   private readonly access = new Map<string, { user: User; until: number }>()
   private count = 0
   private failures: FakeAnswer[] = []
@@ -165,10 +167,15 @@ export class FakeAuth {
       return user.confirmed ? ok(this.session(user)) : fail(400, 'email_not_confirmed')
     }
     if (grant === 'refresh_token') {
-      const owner = this.refresh.get(body.refresh_token ?? '')
+      // As on Supabase, a token still works after its answer got lost, until the token that replaced it is used.
+      const given = body.refresh_token ?? ''
+      const current = this.newer.get(given) ?? given
+      const owner = this.refresh.get(current)
       if (!owner) return fail(400, 'refresh_token_not_found')
-      this.refresh.delete(body.refresh_token ?? '')
-      return ok(this.session(owner))
+      this.refresh.delete(current)
+      const session = this.session(owner)
+      this.newer.set(given, session.refresh_token)
+      return ok(session)
     }
     // Google: the tests use the user's id as the code or token that Google would give.
     const google = this.users.find(({ id }) => id === (body.auth_code ?? body.id_token))
