@@ -12,7 +12,8 @@ export const GROUP_NAMES: Record<TaskGroup, string> = {
 export const PRIORITIES = ['None', 'Low', 'Medium', 'High'] as const
 
 /** "yesterday" inside a sentence. Names of days keep their capital. */
-const inside = (words: string) => (/^(Today|Yesterday)$/.test(words) ? words.toLowerCase() : words)
+export const inside = (words: string) =>
+  /^(Today|Yesterday|Tomorrow)$/.test(words) ? words.toLowerCase() : words
 
 /**
  * When a task is due, was due or was finished. `under` is the heading above it, which isn't said twice. Under a

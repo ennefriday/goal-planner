@@ -2,6 +2,7 @@ import { cx, Sheet } from '@goalwren/ui/components'
 import { Link, useRouterState } from '@tanstack/react-router'
 import {
   CalendarCheck,
+  CalendarDays,
   ChartColumn,
   Ellipsis,
   Flag,
@@ -15,7 +16,15 @@ import { type ReactNode, useState } from 'react'
 import './nav-icon.css'
 
 type Place = {
-  to: '/' | '/goals' | '/habits' | '/routines' | '/journal' | '/progress' | '/settings'
+  to:
+    | '/'
+    | '/goals'
+    | '/habits'
+    | '/routines'
+    | '/calendar'
+    | '/journal'
+    | '/progress'
+    | '/settings'
   label: string
   Icon: LucideIcon
   /** Behind "More" on a phone. The sidebar has room for it. */
@@ -26,6 +35,7 @@ export const PLACES: Place[] = [
   { to: '/goals', label: 'Goals', Icon: Flag },
   { to: '/habits', label: 'Habits', Icon: Repeat },
   { to: '/routines', label: 'Routines', Icon: ListChecks, inMore: true },
+  { to: '/calendar', label: 'Calendar', Icon: CalendarDays, inMore: true },
   { to: '/journal', label: 'Journal', Icon: NotebookPen },
   { to: '/progress', label: 'Progress', Icon: ChartColumn, inMore: true },
   { to: '/settings', label: 'Settings', Icon: Settings, inMore: true },
