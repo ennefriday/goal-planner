@@ -10,7 +10,7 @@ const PAGES = [
   ['account', 'Account'],
   ['look', 'Look'],
   ['day', 'Your day'],
-  ['reminders', 'Reminders'],
+  ['reminders', 'Notifications'],
   ['lock', 'Journal lock'],
   ['areas', 'Areas'],
   ['data', 'Your data'],
@@ -113,6 +113,7 @@ test('the list says what is set now, and what needs a look', async ({ page, serv
   if (!isWide(page)) await page.goto('/settings')
   await expect(pageLink(page, 'Look')).toContainText('Dark')
   await expect(pageLink(page, 'Your day')).toContainText('Ends at midnight')
+  await expect(pageLink(page, 'Notifications')).toContainText('On')
   await expect(pageLink(page, 'Journal lock')).toContainText('Off')
   await expect(pageLink(page, 'About')).toContainText('0.1.0')
 

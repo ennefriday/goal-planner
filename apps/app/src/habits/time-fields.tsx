@@ -1,6 +1,7 @@
 import type { HabitTime } from '@goalwren/data'
 import { Button, FieldError, IconButton, TextField } from '@goalwren/ui/components'
 import { Plus, X } from 'lucide-react'
+import { useQuietWords } from '../reminders/quiet-words'
 import { nextTime } from './form'
 
 type TimeFieldsProps = {
@@ -13,6 +14,7 @@ type TimeFieldsProps = {
 
 /** None, one or several times of day. */
 export function TimeFields({ times, onChange, errors, single }: TimeFieldsProps) {
+  const quietWords = useQuietWords()
   return (
     <div className="flex flex-col items-start gap-4">
       {times.map((item, index) => (
@@ -26,6 +28,7 @@ export function TimeFields({ times, onChange, errors, single }: TimeFieldsProps)
               onChange={(event) =>
                 onChange(times.with(index, { ...item, time: event.target.value }))
               }
+              help={quietWords(item.time)}
               error={errors[`times.${index}.time`]}
             />
           </div>
