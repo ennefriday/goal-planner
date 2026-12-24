@@ -25,6 +25,23 @@ it('a new account starts with its profile and ten life areas', async () => {
   expect(await phone.data.profile.get()).toMatchObject({ theme: 'system', weekStart: 'monday' })
 })
 
+it('the areas of a welcome that began without a connection are the ones the server makes', async () => {
+  const other = await realServer.newUser()
+  const device = await TestDevice.start(realServer, other)
+  device.online = false
+  await device.data.welcome.startAnyway()
+  await device.data.welcome.saveGoal('run', 'health', 'habit')
+  await device.data.welcome.finish()
+  device.online = true
+  await device.settle()
+  expect(device.sync.status().problems).toEqual([])
+  const areas = await device.data.categories.list()
+  expect(areas).toHaveLength(10)
+  expect(areas.every(({ isDefault }) => isDefault)).toBe(true)
+  expect((await device.data.goals.list())[0]?.area).toMatchObject({ color: 'health' })
+  await expectSame(realServer, other, [device])
+})
+
 it('after 30 days in the trash a goal is gone, and its tasks and habits live on', async () => {
   const { data } = phone
   const [area] = await data.categories.list()

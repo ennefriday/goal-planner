@@ -1,11 +1,16 @@
-import { useSyncStatus } from '@goalwren/data/react'
+import { useData, useSyncStatus } from '@goalwren/data/react'
 import { Button, ProgressBar } from '@goalwren/ui/components'
+import { showProblem } from '../problem'
 import { useSession } from './context'
 import { SessionNotice } from './notice'
 
-/** Shown once on a new device, until Today can be shown. */
+/**
+ * Shown once on a new device, until Today can be shown. An account that was made just now has nothing to wait for,
+ * so it can start without a connection.
+ */
 export function GettingReady() {
-  const { sync, ended, signOut } = useSession()
+  const { account, sync, ended, signOut } = useSession()
+  const { welcome } = useData()
   const { phase, failing, download } = useSyncStatus(sync)
   const offline = phase === 'offline'
   const stuck = offline || failing || ended
@@ -20,7 +25,9 @@ export function GettingReady() {
       ) : (
         <p role="status" className="min-h-12 text-muted">
           {offline
-            ? 'No connection. This goes on by itself when you’re back online.'
+            ? account.isNew
+              ? 'No connection. You can start without one. Goalwren syncs when you’re back online.'
+              : 'No connection. This goes on by itself when you’re back online.'
             : failing
               ? 'This is taking a while. It goes on by itself.'
               : 'This happens once on each device.'}
@@ -32,9 +39,15 @@ export function GettingReady() {
             Try again
           </Button>
         )}
-        <Button wide variant="quiet" onClick={() => signOut({ discard: true })}>
-          Sign out
-        </Button>
+        {account.isNew && !ended ? (
+          <Button wide variant="quiet" onClick={() => welcome.startAnyway().catch(showProblem)}>
+            Start anyway
+          </Button>
+        ) : (
+          <Button wide variant="quiet" onClick={() => signOut({ discard: true })}>
+            Sign out
+          </Button>
+        )}
       </div>
     </main>
   )

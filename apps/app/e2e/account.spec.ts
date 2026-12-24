@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import type { FakeSupabase } from './fake-supabase'
 import { openPage } from './settings/open'
-import { expect, goTo, signIn, test } from './signed-in'
+import { expect, goTo, signIn, test, welcomed } from './signed-in'
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' })
@@ -145,7 +145,7 @@ test('signing out clears this device, and the next person starts with nothing', 
   ])
   expect(left).toEqual([[], null, null])
 
-  server.auth.addUser('other@example.com', 'other words')
+  welcomed(server, server.auth.addUser('other@example.com', 'other words'))
   await button(page, 'Use email').click()
   await page.getByLabel('Email').fill('other@example.com')
   await page.getByRole('textbox', { name: 'Password' }).fill('other words')

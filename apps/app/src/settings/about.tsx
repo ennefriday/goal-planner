@@ -1,5 +1,6 @@
 import { Disclosure } from '@goalwren/ui/components'
 import { useState } from 'react'
+import { SeeWelcomeAgain } from '../onboarding/again'
 
 const PRIVACY = [
   'Saved on this device first, so it works offline.',
@@ -68,8 +69,10 @@ export function About() {
           </li>
         ))}
       </ul>
-      {/* "See the welcome again" goes here (onboarding/again.tsx). */}
-      <Licences />
+      <div>
+        <SeeWelcomeAgain />
+        <Licences />
+      </div>
     </>
   )
 }

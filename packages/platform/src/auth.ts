@@ -21,6 +21,8 @@ const GIVE_UP_AFTER = 30_000
 export interface Account {
   id: string
   email: string
+  /** Made on this device, with a code from an email. So it began with nothing in it. */
+  isNew?: true
 }
 
 export interface AuthState {
@@ -60,7 +62,8 @@ export function onAuthState(callback: () => void): () => void {
 function readAccount(): Account | null {
   try {
     const saved = JSON.parse(localStorage.getItem(ACCOUNT) ?? 'null')
-    return saved?.id ? { id: saved.id, email: saved.email ?? '' } : null
+    if (!saved?.id) return null
+    return { id: saved.id, email: saved.email ?? '', ...(saved.isNew && { isNew: true }) }
   } catch {
     return null // storage is blocked, or not ours
   }
@@ -126,14 +129,18 @@ async function look(): Promise<void> {
 }
 
 /** Takes a session as this device's. False when it is someone else's: things of two people never mix. */
-function adopt({ user }: Session): boolean {
+function adopt({ user }: Session, isNew = false): boolean {
   const known = readAccount()
   if (known && known.id !== user.id) {
     void secureStorage.removeItem(SESSION)
     show({ ended: true })
     return false
   }
-  const account = { id: user.id, email: user.email ?? '' }
+  const account: Account = {
+    id: user.id,
+    email: user.email ?? '',
+    ...((isNew || known?.isNew) && { isNew: true }),
+  }
   try {
     localStorage.setItem(ACCOUNT, JSON.stringify(account))
   } catch {
@@ -179,7 +186,7 @@ type Step = (auth: SupabaseClient['auth']) => Promise<{
   error: unknown
 }>
 
-async function attempt(step: Step): Promise<AuthProblem | null> {
+async function attempt(step: Step, isNew = false): Promise<AuthProblem | null> {
   let auth: SupabaseClient['auth']
   try {
     ;({ auth } = await connect())
@@ -189,7 +196,7 @@ async function attempt(step: Step): Promise<AuthProblem | null> {
   try {
     const { data, error } = await step(auth)
     if (error) return problemOf(error)
-    return data?.session && !adopt(data.session) ? 'other_account' : null
+    return data?.session && !adopt(data.session, isNew) ? 'other_account' : null
   } catch (error) {
     console.error('Sign-in', error)
     return 'unknown'
@@ -220,7 +227,7 @@ export async function createAccount(email: string, password: string): Promise<Au
 
 /** Finishes creating an account. */
 export const confirmEmail = (email: string, token: string): Promise<AuthProblem | null> =>
-  attempt((auth) => auth.verifyOtp({ email, token, type: 'email' }))
+  attempt((auth) => auth.verifyOtp({ email, token, type: 'email' }), true)
 
 /** Never tells whether the address has an account. */
 export const sendCode = (reason: 'new' | 'reset', email: string): Promise<AuthProblem | null> =>
