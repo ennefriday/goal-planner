@@ -185,7 +185,8 @@ A small card at the top of Today. It is never in the way: one tap opens it, one 
   once, or after 1 or 5 minutes away.
 - A PIN of 4 to 6 digits, or the fingerprint on Android where there is one.
 - Locked, nothing of the journal shows: no entries, no search, no win or improve lines. Today and habits work as usual.
-- Wrong PIN: after five tries it waits, longer each time.
+- Closing the app always locks it. "Lock now" is at the top of the journal.
+- Wrong PIN: after five tries it waits, longer each time. The wait counts down while the app is open.
 - Forgot it: signing in again removes the lock. That needs a connection, and no entry is lost.
 - The lock is for each device. The PIN never leaves it and is kept only as a scrambled check. Settings says in one line
   that this protects the screen and is not full encryption.
