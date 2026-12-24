@@ -1,6 +1,6 @@
 # Screens
 
-Every screen with its states. Status: Phases 1 to 3 are built. Later phases are added when they start.
+Every screen with its states. Status: Phases 1 to 3 are built. Phase 4 is waiting for approval. Later phases are added when they start.
 
 ## Rules for every screen
 
@@ -150,6 +150,61 @@ another, and dragged into order. Finishing the checklist doesn't finish the task
 One search for goals, plans, milestones, tasks and habits, from the Goals screen. It works offline and ignores small
 typing mistakes.
 
+## Phase 4: check-in, journal and routines
+
+Waiting for approval.
+
+### Check-in
+
+A small card at the top of Today. It is never in the way: one tap opens it, one tap puts it away for the day.
+
+- **Morning** (until noon): "What matters today?" Shows yesterday's "improve" line, if there is one. Choose up to
+  three tasks from today's, overdue and undated ones, or type a new one. Chosen tasks move to the top of Today's
+  tasks and get a star.
+- **Evening** (from 5 pm): five faces for the mood. One tap on a face is already a complete check-in. Below it, both
+  optional: "One win" and "One thing to do better tomorrow". Then "Write more" starts a journal entry with the same mood.
+- After it is done the card becomes one quiet line, and a tap changes it. Between noon and 5 pm there is no card,
+  unless the morning one was started.
+- Earlier check-ins are read in the journal, on their day.
+- The user's own day counts: at 00:30, with a day that ends at 3:00, it is still yesterday evening.
+
+### Journal
+
+- The Journal tab: entries by day, newest first, with the first lines, mood, tags and goal. That day's check-in is
+  shown with them.
+- **New entry** opens the editor at once with the cursor in it. No form comes first.
+- **The editor:** optional title, then text with bold, italic, headings, lists, checklists and quotes. A small bar
+  above the keyboard. It saves by itself while typing, also offline, and says so quietly. An empty entry is not kept.
+- Mood, tags, goal, date and kind (Daily or Reflection) are behind one button, all optional.
+- **Search** by any word, with small mistakes and accents forgiven, and filters for tag, mood, kind and goal.
+- **Two versions:** when a text was changed on two devices, a line says so and shows both. Keep one or both.
+- Delete with Undo, then 30 days in the trash. In the trash a locked journal shows no text.
+- Empty: "Your thoughts, kept private." and "Write something".
+
+### Journal lock
+
+- Off by default, offered once after the third entry. In Settings: turn on, change PIN, turn off, and when it locks: at
+  once, or after 1 or 5 minutes away.
+- A PIN of 4 to 6 digits, or the fingerprint on Android where there is one.
+- Locked, nothing of the journal shows: no entries, no search, no win or improve lines. Today and habits work as usual.
+- Wrong PIN: after five tries it waits, longer each time.
+- Forgot it: signing in again removes the lock. That needs a connection, and no entry is lost.
+- The lock is for each device. The PIN never leaves it and is kept only as a scrambled check. Settings says in one line
+  that this protects the screen and is not full encryption.
+
+### Routines
+
+- The Habits tab gets a switch: **Habits** or **Routines**.
+- A routine card: name, time, number of steps, and "3 of 5" when started today.
+- **Building one:** a name, then its steps: pick existing habits, or type simple steps one after another. Drag to
+  reorder. Days, time and goal are optional. "Morning" and "Evening" are offered as starting points, and every step in
+  them can be changed.
+- **Running one:** full screen, one step at a time in large type, with Done, Skip and Back. A line shows how far it is.
+  Leaving keeps the place for that day. Finishing shows a short, calm ending.
+- A finished habit step ticks that habit. A habit ticked elsewhere shows as already done.
+- On Today a routine is one row with its progress, at its time. Its habits stay on Today too, and are counted once.
+- A routine with a time reminds once, and the habits inside it don't remind separately that day.
+
 ## Not in these phases
 
-Check-ins, journal and routines (Phase 4), onboarding (Phase 5).
+Onboarding, badges and full settings (Phase 5), calendar and charts (Phase 6).
