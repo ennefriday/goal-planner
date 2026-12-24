@@ -146,6 +146,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 138 | A notification for several types uses the next category when its first is silenced on the phone. | Silencing one type should not silence another | Our call |
 | 139 | Tasks of a goal on hold still remind. | Today still shows them | Our call |
 | 140 | Quiet hours: a check-in whose day is over is not asked for, and last night's habit still counts for last night. | What it says has to be true when it comes | Our call |
+| 141 | The list behind the bell is called News. A deadline is news from the start of the user's day. | One that comes in the night is new to someone who looked in the evening | Our call |
+| 142 | Before the list was ever opened, only today's and yesterday's things count as new. | An update should not greet everyone with a month of old things | Our call |
 
 ## To recheck before release
 

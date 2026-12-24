@@ -54,8 +54,9 @@ export function Screen({
           narrow && 'max-w-xl',
         )}
       >
-        <div className="flex min-h-11 desk:min-h-13 items-center justify-between gap-4">
-          <h1 className="min-w-0 text-balance break-words font-extrabold text-display leading-[1.1]">
+        <div className="flex min-h-11 desk:min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          {/* What is beside the title goes under it rather than break one of its words, as with very large text. */}
+          <h1 className="min-w-0 max-w-full flex-1 basis-[min-content] text-balance break-words font-extrabold text-display leading-[1.1]">
             {title}
           </h1>
           {action}

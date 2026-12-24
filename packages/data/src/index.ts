@@ -17,6 +17,7 @@ export {
 export type { EntryFilter, FindEntries, FoundEntry } from './features/journal-search'
 export type { LinkOption, LinkType } from './features/links'
 export type { MilestoneDetails, MilestoneSummary } from './features/milestones'
+export type { NewsItem } from './features/news'
 export type { PlanDetails, PlanSummary } from './features/plans'
 export type {
   AreaShare,

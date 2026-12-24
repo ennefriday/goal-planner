@@ -87,7 +87,7 @@ type BadgeSheetProps = {
 }
 
 /** What a badge was for and when it was earned, or how to earn it. */
-function BadgeSheet({ badge, earned, open, onClose }: BadgeSheetProps) {
+export function BadgeSheet({ badge, earned, open, onClose }: BadgeSheetProps) {
   const { icon: Icon, area } = LOOKS[badge]
   const { name, how, what } = badgeWords(badge, earned?.item)
   return (
