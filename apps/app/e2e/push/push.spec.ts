@@ -181,10 +181,9 @@ test.describe('ticked on another device', () => {
     const [call] = server.push.calls
     expect(call).toEqual({ name: 'tell_devices', args: { device: expect.any(String), done } })
     // The same id says that this device is in use, and what it is.
-    const own = server.data.account(me.id).rows
-    expect([...own.values()].map(({ row }) => row)).toContainEqual(
-      expect.objectContaining({ id: call?.args.device, platform: 'web' }),
-    )
+    await expect
+      .poll(() => rowsOf(page, 'devices'), { timeout: 10_000 })
+      .toContainEqual(expect.objectContaining({ id: call?.args.device, platform: 'web' }))
   })
 
   test('nobody is told when no phone was used lately', async ({ page, server, me }) => {
