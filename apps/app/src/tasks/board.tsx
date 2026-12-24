@@ -1,0 +1,115 @@
+import { useLive, useToday } from '@goalwren/data/react'
+import {
+  Button,
+  cx,
+  EmptyState,
+  ErrorState,
+  FloatingButton,
+  IconButton,
+  Loading,
+  Skeleton,
+} from '@goalwren/ui/components'
+import { ArrowDownUp, Check, Plus } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { GoalsSwitch } from '../goals/goals-switch'
+import { useKept } from '../kept'
+import { remember, remembered } from '../remember'
+import { Screen } from '../shell/screen'
+import { Finished } from './finished'
+import { Groups } from './groups'
+import { lately, stayLonger, useLatelyRound } from './lately'
+import { QuickAdd } from './quick-add'
+import { useTaskSheet } from './use-task-sheet'
+
+const MOVED_KEY = 'goalwren.tasks.moved'
+
+/** Every task, by date. */
+export function TaskBoard() {
+  const today = useToday()
+  const round = useLatelyRound()
+  const [tries, setTries] = useState(0)
+  const { value, error } = useLive((data) => data.tasks.groups(lately), [round, tries])
+  const groups = useKept(value)
+  const [ordering, setOrdering] = useState(false)
+  const [typing, setTyping] = useState(false)
+  // Has the user found out that a task can be dragged? Then the hint goes away for good.
+  const [moved, setMoved] = useState(() => remembered(MOVED_KEY) !== null)
+  const { add, open, sheet } = useTaskSheet()
+
+  const onMoved = useCallback(() => {
+    remember(MOVED_KEY, 'yes')
+    setMoved(true)
+  }, [])
+
+  const canOrder = groups?.some(({ items }) => items.length > 1) ?? false
+  const arrange = canOrder && ordering
+  const empty = groups?.every(({ items }) => items.length === 0)
+
+  return (
+    <>
+      <Screen
+        title="Tasks"
+        waiting={!error && !groups}
+        action={
+          groups && (
+            <div className="-mr-2.5 flex items-center gap-2 desk:mr-0">
+              {canOrder && (
+                <IconButton
+                  icon={arrange ? Check : ArrowDownUp}
+                  label={arrange ? 'Done with the order' : 'Change the order'}
+                  aria-pressed={arrange}
+                  onClick={() => setOrdering(!ordering)}
+                />
+              )}
+              <span className="hidden desk:block">
+                <Button icon={Plus} onClick={add}>
+                  Add task
+                </Button>
+              </span>
+            </div>
+          )
+        }
+      >
+        <GoalsSwitch at="tasks" />
+        {error ? (
+          <ErrorState title="Your tasks couldn’t open" onRetry={() => setTries(tries + 1)}>
+            Nothing is lost. They are still on this device.
+          </ErrorState>
+        ) : !groups || !today ? (
+          <Loading>
+            <div className="flex max-w-3xl flex-col gap-2.5">
+              <Skeleton shape="row" />
+              <Skeleton shape="row" />
+              <Skeleton shape="row" />
+            </div>
+          </Loading>
+        ) : (
+          <div
+            className="max-w-3xl pb-20 desk:pb-0"
+            onPointerMove={stayLonger}
+            onPointerDown={stayLonger}
+          >
+            <QuickAdd today={today} onTyping={setTyping} onOpen={open} />
+            {empty ? (
+              <EmptyState>Nothing to do right now. Type your next task above.</EmptyState>
+            ) : (
+              <Groups groups={groups} ordering={arrange} onOpen={open} onMoved={onMoved} />
+            )}
+            {canOrder && !moved && !arrange && (
+              <p className="pt-4 text-label text-muted [@media(hover:hover)]:hidden">
+                Hold a task to move it.
+              </p>
+            )}
+            <div className={cx(empty ? 'pt-6' : 'pt-8')}>
+              <Finished onOpen={open} />
+            </div>
+          </div>
+        )}
+      </Screen>
+      {groups && !arrange && !typing && (
+        <FloatingButton icon={Plus} label="Add task" onClick={add} />
+      )}
+      {sheet}
+    </>
+  )
+}

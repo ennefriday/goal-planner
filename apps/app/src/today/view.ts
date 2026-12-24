@@ -1,27 +1,12 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
+import { remember, remembered } from '../remember'
 
 export type View = 'tiles' | 'rows'
 /** More than this many tiles don't fit a phone screen well. */
 const MOST_TILES = 8
 const VIEW_KEY = 'goalwren.today.view'
 const HELD_KEY = 'goalwren.today.held'
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function keep(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // Storage is blocked. The choice still applies until the app closes.
-  }
-}
 
 type Choices = {
   /** Null until the user chooses. */
@@ -32,18 +17,18 @@ type Choices = {
   setHeld: () => void
 }
 
-const savedView = read(VIEW_KEY)
+const savedView = remembered(VIEW_KEY)
 
 /** What this device remembers about Today. */
 export const useChoices = create<Choices>((set) => ({
   view: savedView === 'tiles' || savedView === 'rows' ? savedView : null,
   setView: (view) => {
-    keep(VIEW_KEY, view)
+    remember(VIEW_KEY, view)
     set({ view })
   },
-  held: read(HELD_KEY) !== null,
+  held: remembered(HELD_KEY) !== null,
   setHeld: () => {
-    keep(HELD_KEY, 'yes')
+    remember(HELD_KEY, 'yes')
     set({ held: true })
   },
 }))
