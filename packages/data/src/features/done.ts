@@ -44,10 +44,14 @@ export async function doneIn(store: Store, { start, end }: Period): Promise<Done
       .filter(({ status }) => status === 'done')
       .map((item) => ({ kind: 'task' as const, day: item.completedDay ?? '', item })),
   ]
-  const all = await Promise.all(
-    found.map(async ({ kind, day, item }) =>
-      item ? [{ kind, day, id: item.id, ...(await place(item)) }] : [],
-    ),
+  // A habit was done on many days, and its place is the same on all of them.
+  const items = new Set(found.flatMap(({ item }) => (item ? [item] : [])))
+  const places = new Map(
+    await Promise.all([...items].map(async (item) => [item, await place(item)] as const)),
   )
-  return all.flat().sort((a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind))
+  const all = found.flatMap(({ kind, day, item }) => {
+    const at = item && places.get(item)
+    return at ? [{ kind, day, id: item.id, ...at }] : []
+  })
+  return all.sort((a, b) => a.day.localeCompare(b.day) || a.kind.localeCompare(b.kind))
 }
