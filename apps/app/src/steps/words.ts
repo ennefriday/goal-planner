@@ -127,17 +127,18 @@ export function planCount({ milestones, tasks }: Pick<PlanNode, 'milestones' | '
   return total > 0 ? `${done} of ${plural(total, 'task')} done` : ''
 }
 
+/** The spaces keep the words on one line. */
 export const PLAN_STATUS: Record<Plan['status'], string> = {
   draft: 'Draft',
   active: 'Active',
-  on_hold: 'On hold',
+  on_hold: 'On\u00a0hold',
   completed: 'Completed',
   cancelled: 'Cancelled',
 }
 
 export const MILESTONE_STATUS: Record<Milestone['status'], string> = {
-  not_started: 'Not started',
-  in_progress: 'In progress',
+  not_started: 'Not\u00a0started',
+  in_progress: 'In\u00a0progress',
   completed: 'Completed',
   cancelled: 'Cancelled',
 }

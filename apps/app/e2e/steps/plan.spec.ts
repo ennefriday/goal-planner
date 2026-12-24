@@ -140,6 +140,7 @@ test('keeps the order the user gives, around what is hidden', async ({ page, see
 
 test('changes status from the menu, with a way back', async ({ page, seed }) => {
   const plan = seed.plan('Read more', { status: 'draft' })
+  seed.tasks(['Choose a book'], { plan_id: plan })
   await visit(page, `/goals/plans/${plan}`)
   const status = page.getByRole('main').locator('header')
   await expect(status).toContainText('Draft')

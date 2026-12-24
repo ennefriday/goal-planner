@@ -31,7 +31,12 @@ import { StepList } from './step-list'
 import { Strategy } from './strategy'
 import { useSheets } from './use-sheets'
 import { useStepView, VIEWS } from './view'
-import { PLAN_STATUS, planCount, planDetail } from './words'
+import { planCount, planDetail } from './words'
+
+const RESTING: Partial<Record<PlanDetails['plan']['status'], string>> = {
+  draft: 'Still a draft',
+  on_hold: 'On hold',
+}
 
 /** One plan: how it is going, and everything in it. */
 export function PlanPage({ id }: { id: string }) {
@@ -72,7 +77,9 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
   const parent = goal && parentOfPlan(plan)
   const finished = isFinished(plan)
   const allDone = !finished && progress === 100
-  const next = allDone ? COMPLETE_PLAN : NEXT_FOR_PLAN[plan.status]
+  // An empty draft needs its first step before anything else.
+  const isEmptyDraft = plan.status === 'draft' && progress === null
+  const next = allDone ? COMPLETE_PLAN : !isEmptyDraft && NEXT_FOR_PLAN[plan.status]
   // With one milestone there is nothing to compare.
   const views = nodes.milestones.length > 1
 
@@ -119,7 +126,7 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
       <PageBody area={areaOf(area).area} aside={<Habits habits={habits} today={today} />}>
         {next && (
           <Notice
-            text={allDone ? 'Everything in this plan is done.' : PLAN_STATUS[plan.status]}
+            text={allDone ? 'Everything in this plan is done.' : RESTING[plan.status]}
             change={next}
             onChange={() => void setPlan(plan, next)}
           />

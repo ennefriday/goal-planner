@@ -49,6 +49,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await problems(page)).toEqual([])
     await page.keyboard.press('Escape')
     await choose(page, 'Delete')
+    await expect(page.getByRole('dialog', { name: 'Delete this plan?' })).toBeVisible()
     expect(await problems(page)).toEqual([])
     await closeSheet(page)
     await page.getByRole('button', { name: 'Edit' }).click()
@@ -105,6 +106,7 @@ for (const size of ['100%', '200%']) {
     await check()
     await page.keyboard.press('Escape')
     await choose(page, 'Delete')
+    await expect(page.getByRole('dialog', { name: 'Delete this plan?' })).toBeVisible()
     await check()
   })
 }
