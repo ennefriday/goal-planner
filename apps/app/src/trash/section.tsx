@@ -12,6 +12,7 @@ import {
   SquareCheck,
 } from 'lucide-react'
 import { useRef } from 'react'
+import { useJournalLock } from '../lock/use-journal-lock'
 
 const KINDS: Record<TrashTable, { name: string; Icon: LucideIcon }> = {
   goals: { name: 'Goal', Icon: Flag },
@@ -38,15 +39,21 @@ const detail = (item: TrashItem) =>
 /** Settings: what was deleted in the last 30 days. */
 export function TrashSection() {
   const { trash } = useData()
+  const { locked } = useJournalLock()
   const heading = useRef<HTMLHeadingElement>(null)
   const { value: items, error } = useLive((data) => data.trash.list(), [])
+
+  const nameOf = ({ table, name }: TrashItem) =>
+    (table === 'journal_entries' && locked ? '' : name) || KINDS[table].name
 
   const restore = async (item: TrashItem) => {
     try {
       await trash.restore(item.table, item.id)
       // The button that had the focus is gone.
       heading.current?.focus({ preventScroll: true })
-      toast(`Restored ${item.name || KINDS[item.table].name.toLowerCase()}`)
+      // Not an entry's title: the message can still be there when the journal locks.
+      const name = item.table !== 'journal_entries' && item.name
+      toast(`Restored ${name || KINDS[item.table].name.toLowerCase()}`)
     } catch (problem) {
       console.error('Trash', problem)
       toast('Couldn’t restore it. Try again.')
@@ -77,8 +84,8 @@ export function TrashSection() {
           <p className="text-muted">Deleted items stay here for 30 days.</p>
           <ul aria-label="Trash" className="rounded-lg bg-surface">
             {items.map((item) => {
-              const { name: kind, Icon } = KINDS[item.table]
-              const name = item.name || kind
+              const { Icon } = KINDS[item.table]
+              const name = nameOf(item)
               return (
                 <li
                   key={item.id}

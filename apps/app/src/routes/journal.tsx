@@ -1,13 +1,19 @@
-import { EmptyState } from '@goalwren/ui/components'
-import { createFileRoute } from '@tanstack/react-router'
-import { Screen } from '../shell/screen'
+import { Loading } from '@goalwren/ui/components'
+import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { LockScreen } from '../lock/lock-screen'
+import { useJournalLock, useKeepPrivate } from '../lock/use-journal-lock'
 
 export const Route = createFileRoute('/journal')({ component: Journal })
 
+/** Every screen of the journal is behind this door. */
 function Journal() {
+  const { phase } = useJournalLock()
+  useKeepPrivate()
+  if (phase === 'checking') return <Loading label="Opening your journal">{null}</Loading>
+  if (phase === 'locked') return <LockScreen />
   return (
-    <Screen title="Journal">
-      <EmptyState>Your entries will be here.</EmptyState>
-    </Screen>
+    <div data-private>
+      <Outlet />
+    </div>
   )
 }

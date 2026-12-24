@@ -19,6 +19,10 @@ import { Route as GoalsIndexRouteImport } from './routes/goals.index'
 import { Route as GoalsIdRouteImport } from './routes/goals.$id'
 import { Route as GoalsTasksRouteImport } from './routes/goals.tasks'
 import { Route as HabitsIdRouteImport } from './routes/habits.$id'
+import { Route as JournalIndexRouteImport } from './routes/journal.index'
+import { Route as JournalIdRouteImport } from './routes/journal.$id'
+import { Route as JournalNewRouteImport } from './routes/journal.new'
+import { Route as JournalSearchRouteImport } from './routes/journal.search'
 import { Route as GoalsMilestonesIdRouteImport } from './routes/goals.milestones.$id'
 import { Route as GoalsPlansIdRouteImport } from './routes/goals.plans.$id'
 
@@ -72,6 +76,26 @@ const HabitsIdRoute = HabitsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => HabitsRoute,
 } as any)
+const JournalIndexRoute = JournalIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => JournalRoute,
+} as any)
+const JournalIdRoute = JournalIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => JournalRoute,
+} as any)
+const JournalNewRoute = JournalNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => JournalRoute,
+} as any)
+const JournalSearchRoute = JournalSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => JournalRoute,
+} as any)
 const GoalsMilestonesIdRoute = GoalsMilestonesIdRouteImport.update({
   id: '/goals/milestones/$id',
   path: '/goals/milestones/$id',
@@ -86,28 +110,35 @@ const GoalsPlansIdRoute = GoalsPlansIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
-  '/journal': typeof JournalRoute
+  '/journal': typeof JournalRouteWithChildren
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
+  '/journal/$id': typeof JournalIdRoute
+  '/journal/new': typeof JournalNewRoute
+  '/journal/search': typeof JournalSearchRoute
   '/goals/': typeof GoalsIndexRoute
+  '/journal/': typeof JournalIndexRoute
   '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
   '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
-  '/journal': typeof JournalRoute
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
+  '/journal/$id': typeof JournalIdRoute
+  '/journal/new': typeof JournalNewRoute
+  '/journal/search': typeof JournalSearchRoute
   '/goals': typeof GoalsIndexRoute
+  '/journal': typeof JournalIndexRoute
   '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
   '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
@@ -115,14 +146,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/habits': typeof HabitsRouteWithChildren
-  '/journal': typeof JournalRoute
+  '/journal': typeof JournalRouteWithChildren
   '/progress': typeof ProgressRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/goals/$id': typeof GoalsIdRoute
   '/goals/tasks': typeof GoalsTasksRoute
   '/habits/$id': typeof HabitsIdRoute
+  '/journal/$id': typeof JournalIdRoute
+  '/journal/new': typeof JournalNewRoute
+  '/journal/search': typeof JournalSearchRoute
   '/goals/': typeof GoalsIndexRoute
+  '/journal/': typeof JournalIndexRoute
   '/goals/milestones/$id': typeof GoalsMilestonesIdRoute
   '/goals/plans/$id': typeof GoalsPlansIdRoute
 }
@@ -138,21 +173,28 @@ export interface FileRouteTypes {
     | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
+    | '/journal/$id'
+    | '/journal/new'
+    | '/journal/search'
     | '/goals/'
+    | '/journal/'
     | '/goals/milestones/$id'
     | '/goals/plans/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/habits'
-    | '/journal'
     | '/progress'
     | '/search'
     | '/settings'
     | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
+    | '/journal/$id'
+    | '/journal/new'
+    | '/journal/search'
     | '/goals'
+    | '/journal'
     | '/goals/milestones/$id'
     | '/goals/plans/$id'
   id:
@@ -166,7 +208,11 @@ export interface FileRouteTypes {
     | '/goals/$id'
     | '/goals/tasks'
     | '/habits/$id'
+    | '/journal/$id'
+    | '/journal/new'
+    | '/journal/search'
     | '/goals/'
+    | '/journal/'
     | '/goals/milestones/$id'
     | '/goals/plans/$id'
   fileRoutesById: FileRoutesById
@@ -174,7 +220,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HabitsRoute: typeof HabitsRouteWithChildren
-  JournalRoute: typeof JournalRoute
+  JournalRoute: typeof JournalRouteWithChildren
   ProgressRoute: typeof ProgressRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
@@ -257,6 +303,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HabitsIdRouteImport
       parentRoute: typeof HabitsRoute
     }
+    '/journal/': {
+      id: '/journal/'
+      path: '/'
+      fullPath: '/journal/'
+      preLoaderRoute: typeof JournalIndexRouteImport
+      parentRoute: typeof JournalRoute
+    }
+    '/journal/$id': {
+      id: '/journal/$id'
+      path: '/$id'
+      fullPath: '/journal/$id'
+      preLoaderRoute: typeof JournalIdRouteImport
+      parentRoute: typeof JournalRoute
+    }
+    '/journal/new': {
+      id: '/journal/new'
+      path: '/new'
+      fullPath: '/journal/new'
+      preLoaderRoute: typeof JournalNewRouteImport
+      parentRoute: typeof JournalRoute
+    }
+    '/journal/search': {
+      id: '/journal/search'
+      path: '/search'
+      fullPath: '/journal/search'
+      preLoaderRoute: typeof JournalSearchRouteImport
+      parentRoute: typeof JournalRoute
+    }
     '/goals/milestones/$id': {
       id: '/goals/milestones/$id'
       path: '/goals/milestones/$id'
@@ -285,10 +359,27 @@ const HabitsRouteChildren: HabitsRouteChildren = {
 const HabitsRouteWithChildren =
   HabitsRoute._addFileChildren(HabitsRouteChildren)
 
+interface JournalRouteChildren {
+  JournalIdRoute: typeof JournalIdRoute
+  JournalNewRoute: typeof JournalNewRoute
+  JournalSearchRoute: typeof JournalSearchRoute
+  JournalIndexRoute: typeof JournalIndexRoute
+}
+
+const JournalRouteChildren: JournalRouteChildren = {
+  JournalIdRoute: JournalIdRoute,
+  JournalNewRoute: JournalNewRoute,
+  JournalSearchRoute: JournalSearchRoute,
+  JournalIndexRoute: JournalIndexRoute,
+}
+
+const JournalRouteWithChildren =
+  JournalRoute._addFileChildren(JournalRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HabitsRoute: HabitsRouteWithChildren,
-  JournalRoute: JournalRoute,
+  JournalRoute: JournalRouteWithChildren,
   ProgressRoute: ProgressRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
