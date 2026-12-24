@@ -238,10 +238,10 @@ it('sorts what was done by the area of the item, or of its goal', async () => {
     categoryId: garden,
     parent: { type: 'goals', id: goal },
   })
+  await task('Too early', '2026-12-05', { categoryId: garden })
   await tick(walk, ['2026-12-07', '2026-12-08'])
   await task('Plant', '2026-12-08', { categoryId: garden })
   await task('Something', '2026-12-08')
-  await task('Too early', '2026-12-05', { categoryId: garden })
   await data.categories.trash(garden)
   const { areas } = await data.progress.areas(of('2026-12-08', 'week'))
   expect(areas.map(({ area, value }) => [area?.name ?? null, value])).toEqual([
