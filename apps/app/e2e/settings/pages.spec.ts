@@ -81,6 +81,8 @@ test('the back arrow returns to the list, and so does the phone’s back button'
   await page.goBack()
   await expect(page).toHaveURL('/')
 
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+
   // Arrived from outside: the arrow still opens the list.
   await page.goto('/settings/day')
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
