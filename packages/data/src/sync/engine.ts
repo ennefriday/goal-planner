@@ -5,6 +5,7 @@ import { type Incoming, saveIncoming } from '../incoming'
 import { confirm, discardRefused, type Failure, reject, retryFailed, takeBatch } from '../outbox'
 import type { Store } from '../store'
 import { nameOf, type TableName } from '../tables'
+import type { Change } from '../wire'
 import { type Transport, TransportError } from './transport'
 
 const SECOND = 1000
@@ -87,6 +88,8 @@ export interface Sync {
   status(): SyncStatus
   /** Calls back whenever `status` changes. Returns a function that stops. */
   subscribe(callback: () => void): () => void
+  /** Hands over what the server has just taken from this device, after each sync. Returns a function that stops. */
+  onSent(callback: (changes: readonly Change[]) => void): () => void
   /** Syncs now, also if the device thinks it is offline. Resolves when done, whether or not it worked. */
   now(): Promise<void>
   /** Sends the refused changes again. */
@@ -136,6 +139,15 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     download: null,
   }
   const listeners = new Set<() => void>()
+  let sent: Change[] = []
+  const sentListeners = new Set<(changes: readonly Change[]) => void>()
+  /** Nobody waits for what they do with it. */
+  const handOver = () => {
+    const changes = sent
+    sent = []
+    if (stopped || changes.length === 0) return
+    for (const listener of sentListeners) listener(changes)
+  }
   const show = (changes: Partial<SyncStatus>) => {
     if (stopped) return
     status = { ...status, ...changes }
@@ -190,6 +202,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
           : await reject(db, answer.failed, batch.fresh)
         // Without this, an answer that names none of our changes would be asked for again and again.
         if (settled === 0) throw new Error('The answer does not match what was sent')
+        if (answer.ok) sent.push(...batch.changes)
       } catch (error) {
         if (!(error instanceof TransportError) || error.problem !== 'refused') throw error
         // Something in the batch can't even be read. Halve it until that one change is alone.
@@ -324,6 +337,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       })
     })().finally(() => {
       running = null
+      handOver()
     })
     return running
   }
@@ -372,6 +386,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     stopSignals()
     stopListening()
     listeners.clear()
+    sentListeners.clear()
   }
 
   return {
@@ -379,6 +394,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     subscribe: (callback) => {
       listeners.add(callback)
       return () => listeners.delete(callback)
+    },
+    onSent: (callback) => {
+      sentListeners.add(callback)
+      return () => sentListeners.delete(callback)
     },
     now: async () => {
       await running

@@ -368,3 +368,42 @@ describe('another tab', () => {
     expect(here).not.toHaveBeenCalled()
   })
 })
+
+describe('handing over what was sent', () => {
+  it('happens after the sync, once, and also when only the download failed', async () => {
+    const sync = start()
+    const heard: unknown[] = []
+    const stop = sync.onSent((changes) => heard.push(changes.map(({ fields }) => fields.title)))
+    await addTask('One')
+    await addTask('Two')
+    const { pull } = transport
+    transport.pull = async (since, max) => {
+      expect(heard).toEqual([])
+      return pull(since, max)
+    }
+    await sync.now()
+    expect(heard).toEqual([['One', 'Two']])
+    await sync.now()
+    expect(heard).toHaveLength(1)
+
+    await addTask('Three')
+    transport.pull = fail('failed')
+    await sync.now()
+    expect(heard).toEqual([['One', 'Two'], ['Three']])
+    transport.pull = pull
+    stop()
+    await addTask('Four')
+    await sync.now()
+    expect(heard).toHaveLength(2)
+  })
+
+  it('says nothing of what the server refused', async () => {
+    const sync = start()
+    const heard = vi.fn()
+    sync.onSent(heard)
+    await store.write((writer) => writer.create('tasks', { title: '' }))
+    await sync.now()
+    expect(sync.status().problems).toHaveLength(1)
+    expect(heard).not.toHaveBeenCalled()
+  })
+})

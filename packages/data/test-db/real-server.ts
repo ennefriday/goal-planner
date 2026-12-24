@@ -31,7 +31,7 @@ async function asUser(user: string, run: (client: PoolClient) => Promise<unknown
 }
 
 /** The few parts of a supabase-js client that the transport uses, over plain Postgres. */
-function supabaseOver(user: string): SupabaseLike {
+export function supabaseOver(user: string): SupabaseLike {
   return {
     rpc: (name, args) =>
       asUser(user, async (client) => {

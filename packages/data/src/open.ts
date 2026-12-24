@@ -6,6 +6,7 @@ import { badges } from './features/badges'
 import { calendar } from './features/calendar'
 import { categories } from './features/categories'
 import { checkIns } from './features/check-ins'
+import { devices } from './features/devices'
 import { exporter } from './features/export'
 import { goals } from './features/goals'
 import { habits } from './features/habits'
@@ -23,6 +24,7 @@ import { review } from './features/review'
 import { routines } from './features/routines'
 import { search } from './features/search'
 import { steps } from './features/steps'
+import { stoppedBy } from './features/stopped'
 import { tasks } from './features/tasks'
 import { dayPlan } from './features/today'
 import { trash } from './features/trash'
@@ -30,6 +32,7 @@ import { welcome } from './features/welcome'
 import { type Device, Store } from './store'
 import { type Sync, type SyncOptions, startSync } from './sync/engine'
 import type { Transport } from './sync/transport'
+import type { Change } from './wire'
 
 export interface Watched<T> {
   subscribe(observer: { next: (value: T) => void; error?: (error: unknown) => void }): {
@@ -82,6 +85,9 @@ export function dataOf(store: Store) {
     day: (day: Day, keep?: Iterable<string>) => dayPlan(store, day, keep),
     /** Everything `planReminders` needs. */
     reminders: () => reminderFacts(store),
+    /** Which reminders are over because of what `sync.onSent` handed over. Another device may still have them. */
+    stoppedBy: (changes: readonly Change[]) => stoppedBy(store, changes),
+    devices: devices(store),
     calendar: calendar(store),
     goals: goals(store),
     plans: plans(store),
