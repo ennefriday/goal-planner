@@ -1,4 +1,4 @@
-import { Component, createRef, type ReactNode } from 'react'
+import { Component, createContext, createRef, type ReactNode } from 'react'
 import { cx } from './cx'
 import { EASE, isStill, TIMES } from './motion'
 import { followFinger, pauseUnderFinger } from './under-finger'
@@ -18,6 +18,8 @@ type Places = { root: DOMRect; items: Map<string, { node: HTMLElement; box: DOMR
 /** More new or gone items than this is another list, not a change to this one. */
 const A_FEW = 3
 
+const Around = createContext<Glide | null>(null)
+
 const running = new WeakMap<Element, Animation>()
 
 /**
@@ -25,7 +27,11 @@ const running = new WeakMap<Element, Animation>()
  * gap closes. With `data-glide-scope` on something around it, all of that takes part. The page itself changes at once: only a picture of it moves, with transforms, so nothing waits for it.
  */
 export class Glide extends Component<GlideProps> {
+  static override contextType = Around
+  declare context: Glide | null
   private box = createRef<HTMLDivElement>()
+  /** What `by` was when the page last changed. */
+  private shown = this.props.by
 
   override componentDidMount() {
     followFinger()
@@ -33,11 +39,21 @@ export class Glide extends Component<GlideProps> {
 
   override getSnapshotBeforeUpdate(last: GlideProps): Places | null {
     if (last.by === this.props.by || this.props.held || isStill()) return null
+    if (this.context?.isMoving()) return null
     return this.look()
   }
 
-  override componentDidUpdate(_last: GlideProps, _state: unknown, before: Places | null) {
+  override componentDidUpdate(last: GlideProps, _state: unknown, before: Places | null) {
+    if (this.props.held && !last.held) {
+      for (const { node } of this.look()?.items.values() ?? []) running.get(node)?.finish()
+    }
+    this.shown = this.props.by
     if (before) this.move(before)
+  }
+
+  /** Everything inside moves together with this one, so a list inside has nothing left to do. */
+  private isMoving(): boolean {
+    return this.shown !== this.props.by && !this.props.held
   }
 
   private root() {
@@ -112,7 +128,7 @@ export class Glide extends Component<GlideProps> {
     const { className, children } = this.props
     return (
       <div ref={this.box} className={cx('relative', className)}>
-        {children}
+        <Around value={this}>{children}</Around>
       </div>
     )
   }

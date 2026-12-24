@@ -14,7 +14,10 @@ export function Streak({ count, children }: StreakProps) {
   const [last, setLast] = useState({ count, grew: 0 })
   if (count !== last.count) setLast({ count, grew: last.grew + Number(count > last.count) })
   return (
-    <span className="whitespace-nowrap">
+    <span
+      // With large text in a narrow list there is no room for both on one line.
+      className="@max-[10rem]:whitespace-normal whitespace-nowrap"
+    >
       <Flame
         // A new key starts the flicker again.
         key={last.grew}

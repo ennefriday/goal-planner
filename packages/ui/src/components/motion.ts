@@ -14,12 +14,13 @@ export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 export function sinkAway(node: HTMLElement | null) {
   if (!node) return
   return () => {
-    if (isStill() || !node.isConnected) return
+    const around = node.parentElement
+    if (!around || isStill()) return
     const copy = node.cloneNode(true) as HTMLElement
     const { left, top, width } = node.getBoundingClientRect()
-    // Only once it is really gone: while developing, React also calls this for things that stay.
     queueMicrotask(() => {
-      if (node.isConnected) return
+      // Nothing took its place, and it is really gone: while developing, React also calls this for what stays.
+      if (node.isConnected || around.childElementCount > 0) return
       copy.inert = true
       copy.ariaHidden = 'true'
       for (const name of ['data-toast', 'data-reward']) copy.removeAttribute(name)

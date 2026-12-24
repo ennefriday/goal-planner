@@ -67,7 +67,9 @@ function respond({ target }: Event, selector: string) {
 
 /** Lets the icons of every button and link answer when they are used. Call it once, at the start of the app. */
 export function startIconMotion() {
-  addEventListener('click', (event) => respond(event, 'button'), { passive: true })
+  // On the way in: on the way out, the icon that was tapped may have been replaced already.
+  const early = { capture: true, passive: true }
+  addEventListener('click', (event) => respond(event, 'button'), early)
   // A link leaves the screen with its icon, so it moves while it is pressed.
-  addEventListener('pointerdown', (event) => respond(event, 'a'), { passive: true })
+  addEventListener('pointerdown', (event) => respond(event, 'a'), early)
 }
