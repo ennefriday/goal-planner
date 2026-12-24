@@ -68,6 +68,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 60 | On Windows the session stays in the app's own browser storage, not in Credential Manager. | Credential Manager hides nothing from other programs of the same user, and takes 2,560 bytes, less than a session | Our call |
 | 61 | Passwords need 8 characters and nothing else. | Length helps most, and it is the server's setting too | Our call |
 | 62 | Supabase's library is loaded after the app has opened. | Opening offline must not wait for it | Our call |
+| 63 | Resend without a domain sends the sign-in emails while the user is the only one. Before others join: a domain, or Gmail. | Quick to set up. It only reaches the user's own address | User |
+| 64 | Every email ends with Goalwren's signature: tiles, name, one line. | Recognisable, and it needs no pictures | User |
 
 ## To recheck before release
 
