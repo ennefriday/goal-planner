@@ -5,7 +5,7 @@ import { Capacitor } from '@capacitor/core'
  * app would close from every screen. Call it once, when the app starts.
  */
 export async function followBackButton(): Promise<void> {
-  if (Capacitor.getPlatform() !== 'android') return
+  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable('App')) return
   try {
     const { App } = await import('@capacitor/app')
     await App.addListener('backButton', ({ canGoBack }) => {
