@@ -323,8 +323,12 @@ Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATI
   for that visit. A tap opens the item, a badge in a sheet over the list. A deadline shows its latest moment only, none
   from before the item was made. With the journal locked, an entry is not named. Empty: "Nothing new."
 - **Asking:** the phone asks for permission the first time something would remind, never on opening the app.
-- **On Windows and in a browser** the settings are there, with one line that says they come on the Android phone.
-  Permission, the test and the help are only on the phone.
+- **In a browser** the settings are there, with one line that says they come on the Android phone. Permission, the test and
+  the help are only where reminders can be set.
+- **On Windows** a second switch in the panel, "Remind me on this computer", with one line under it: "Also while Goalwren is
+  closed", "Your phone already does" or "From your first reminder on". If Windows blocks them it says so, with a button to
+  Windows' settings. The test and the help are there while it is on.
+- **A new version** on Windows: one line in Settings, About and at the top of News, with "Restart now".
 
 ### Remind me, in the task sheet
 

@@ -73,6 +73,7 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/DEVICES.md` | iPhone web version and Windows: install, offline, reminders, updates, keyboard |
 | `docs/setup/sign-in.md` | What the owner sets up for sign-in: Gmail, Supabase, Google |
 | `docs/setup/push.md` | What the owner sets up for push: Firebase and Cloudflare |
+| `docs/setup/windows.md` | What the owner sets up for Windows updates: the signing key |
 | `docs/LANDING.md` | Landing page story, words, download flow |
 
 Written when their part starts: TESTING, SECURITY, RELEASE, MIGRATION-EXPO (all in `docs/`), and README.
