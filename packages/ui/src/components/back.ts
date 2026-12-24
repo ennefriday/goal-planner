@@ -14,19 +14,20 @@ let planned = false
 let moving = false
 let address = ''
 
-const depth = (): number => history.state?.[KEY] ?? 0
+/** How many entries of the browser's history the open layers added. Leaving a screen goes back past them. */
+export const addedEntries = (): number => history.state?.[KEY] ?? 0
 
 /** Makes the number of history entries match the number of open sheets. */
 function sync() {
   planned = false
   if (moving) return
-  const extra = depth() - layers.length
+  const extra = addedEntries() - layers.length
   address = location.href
   if (extra > 0) {
     moving = true
     history.go(-extra)
   }
-  for (let next = depth() + 1; next <= layers.length; next++) {
+  for (let next = addedEntries() + 1; next <= layers.length; next++) {
     // Called on the prototype because the router patches history.pushState, and it would reload the
     // screen behind the sheet.
     History.prototype.pushState.call(history, { ...history.state, [KEY]: next }, '')
@@ -42,10 +43,10 @@ function plan() {
 
 function onPop(event: PopStateEvent) {
   // The address is the same, so the router has nothing to do.
-  const ours = (moving || layers.length > depth()) && location.href === address
+  const ours = (moving || layers.length > addedEntries()) && location.href === address
   if (ours) event.stopImmediatePropagation()
   if (moving) moving = false
-  else for (const layer of layers.slice(depth()).reverse()) layer.close()
+  else for (const layer of layers.slice(addedEntries()).reverse()) layer.close()
   plan()
 }
 

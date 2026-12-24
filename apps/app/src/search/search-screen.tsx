@@ -21,6 +21,7 @@ const GROUPS: [FoundType, string][] = [
   ['milestones', 'Milestones'],
   ['tasks', 'Tasks'],
   ['habits', 'Habits'],
+  ['routines', 'Routines'],
 ]
 /** More of one kind than this is a sign to type more, not to scroll. */
 const MOST = 20
@@ -94,7 +95,7 @@ export function SearchScreen() {
         </ErrorState>
       ) : !words.trim() ? (
         <div className="pt-4">
-          <EmptyState>Find your goals, plans, milestones, tasks and habits.</EmptyState>
+          <EmptyState>Find your goals, plans, milestones, tasks, habits and routines.</EmptyState>
         </div>
       ) : !found ? (
         <Loading>

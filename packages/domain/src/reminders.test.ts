@@ -5,6 +5,7 @@ import {
   type ReminderFacts,
   type ReminderHabit,
   type ReminderMoment,
+  type ReminderRoutine,
 } from './reminders'
 import type { Schedule } from './schedule'
 
@@ -55,6 +56,7 @@ const habit = ({
 
 const facts = (habits: ReminderHabit[], change: Partial<ReminderFacts> = {}): ReminderFacts => ({
   habits,
+  routines: [],
   settings: { enabled: true, generalTime: '20:00', followUps: 2 },
   dayEndsAt: 0,
   ...change,
@@ -354,5 +356,116 @@ describe('is a reminder on screen still needed?', () => {
     const read = (done: string[]) => habit({ id: 'read', times: [], done })
     expect(needed([habit(), read([])], general)).toBe(true)
     expect(needed([habit(), read([TODAY])], general)).toBe(false)
+  })
+})
+
+describe('a routine with a time', () => {
+  type RoutineOptions = Omit<HabitOptions, 'times' | 'followUps' | 'pauses' | 'endedOn'> & {
+    time?: string
+    habitIds?: string[]
+    hasSimpleSteps?: boolean
+  }
+  const routine = ({
+    id = 'morning',
+    name = 'Morning',
+    time = '07:00',
+    habitIds = ['pray'],
+    hasSimpleSteps = true,
+    ...days
+  }: RoutineOptions = {}): ReminderRoutine => {
+    const { history } = habit(days)
+    return { id, name, history, time, habitIds, hasSimpleSteps }
+  }
+  const withRoutine = (
+    options: RoutineOptions = {},
+    habits = [habit()],
+    moment = EARLY,
+    change: Partial<ReminderFacts> = {},
+  ) => plan(habits, moment, { routines: [routine(options)], ...change })
+  const read = (reminders: ReturnType<typeof plan>, day = TODAY) =>
+    reminders
+      .filter((each) => each.day === day && each.kind !== 'follow_up')
+      .map((each) => `${each.time} ${each.names.join()}`)
+  const slot = { habitId: null, routineId: 'morning', day: TODAY, time: '07:00' }
+
+  it('reminds once at its time, with the usual follow-ups', () => {
+    const today = withRoutine().filter((each) => each.day === TODAY)
+    expect(today).toMatchObject([
+      { at: at('2026-12-23T06:00:00Z'), kind: 'first', ...slot, names: ['Morning'] },
+      { at: at('2026-12-23T06:15:00Z'), kind: 'follow_up', ...slot },
+      { at: at('2026-12-23T06:45:00Z'), kind: 'follow_up', ...slot },
+    ])
+  })
+
+  it('stands in for the habits inside it, on the days it is planned', () => {
+    // Weekdays only: 26 December is a Saturday.
+    const schedule: Schedule = { type: 'weekdays', weekdays: [1, 2, 3, 4, 5] }
+    const habits = [habit(), habit({ id: 'read', name: 'Read', times: ['08:00'] })]
+    const all = withRoutine({ schedule }, habits)
+    expect(read(all)).toEqual(['07:00 Morning', '08:00 Read'])
+    expect(read(all, '2026-12-26')).toEqual(['06:00 Pray', '08:00 Read'])
+  })
+
+  it('takes them out of the general reminder too', () => {
+    const habits = [habit({ times: [] }), habit({ id: 'read', name: 'Read', times: [] })]
+    expect(read(withRoutine({}, habits))).toEqual(['07:00 Morning', '20:00 Read'])
+    const general = { habitId: null, day: TODAY, time: '20:00' }
+    const only = facts([habit({ times: [] })], { routines: [routine()] })
+    expect(isReminderNeeded(only, EARLY, general)).toBe(false)
+  })
+
+  it('is silent once complete, and so is a habit that was skipped in it', () => {
+    const all = withRoutine({ done: [TODAY] })
+    expect(read(all)).toEqual([])
+    expect(read(all, '2026-12-24')).toEqual(['07:00 Morning'])
+    const done = facts([habit()], { routines: [routine({ done: [TODAY] })] })
+    expect(isReminderNeeded(done, EARLY, slot)).toBe(false)
+    expect(isReminderNeeded(facts([habit()], { routines: [routine()] }), EARLY, slot)).toBe(true)
+  })
+
+  it('leaves its habits to their own times once its week is full', () => {
+    const schedule: Schedule = { type: 'weekly', timesPerPeriod: 1 }
+    const all = withRoutine({ schedule, startsOn: '2026-12-21', done: ['2026-12-22'] })
+    expect(read(all)).toEqual(['06:00 Pray'])
+    // On the very day that filled the week, its habits have had their reminder.
+    expect(read(withRoutine({ schedule, startsOn: '2026-12-21', done: [TODAY] }))).toEqual([])
+    // 28 December begins a new week.
+    expect(read(all, '2026-12-28')).toEqual(['07:00 Morning'])
+  })
+
+  it('says nothing on a day when all its habits rest', () => {
+    const paused = habit({ pauses: [{ startsOn: TODAY, endsOn: TODAY }] })
+    const all = withRoutine({ hasSimpleSteps: false }, [paused])
+    expect(read(all)).toEqual([])
+    expect(read(all, '2026-12-24')).toEqual(['07:00 Morning'])
+  })
+
+  it('snoozes like a habit, and other slots at that time stay', () => {
+    const moment = { ...EARLY, snoozes: [{ ...slot, until: at('2026-12-23T06:10:00Z') }] }
+    const reading = habit({ id: 'read', name: 'Read', times: ['07:00'], followUps: 0 })
+    const today = withRoutine({}, [reading], moment).filter((each) => each.day === TODAY)
+    expect(today.map(({ kind, names }) => [kind, names[0]])).toEqual([
+      ['first', 'Read'],
+      ['snooze', 'Morning'],
+    ])
+  })
+
+  it('belongs to the day before when it comes before the day ends', () => {
+    const late = withRoutine({ time: '00:30' }, [], EARLY, { dayEndsAt: 180 })
+    expect(on(late)).toEqual(['23:30', '23:45', '00:15'])
+    const [first] = late.filter((each) => each.day === TODAY)
+    expect(first?.at).toEqual(at('2026-12-23T23:30:00Z'))
+  })
+
+  it('keeps its numbers from one plan to the next, apart from those of habits', () => {
+    const ids = (all: ReturnType<typeof plan>) => all.map((each) => each.id)
+    const all = withRoutine({}, [habit({ id: 'read', times: ['07:00'] })])
+    expect(ids(withRoutine({}, [habit({ id: 'read', times: ['07:00'] })]))).toEqual(ids(all))
+    expect(new Set(ids(all)).size).toBe(all.length)
+  })
+
+  it('is off with the main switch', () => {
+    const settings = { enabled: false, generalTime: '20:00', followUps: 2 }
+    expect(withRoutine({}, [habit()], EARLY, { settings })).toEqual([])
   })
 })
