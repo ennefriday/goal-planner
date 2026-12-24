@@ -114,6 +114,11 @@ export function progress(store: Store) {
     /** False while a new device is still downloading. Numbers from half of the history would be wrong. */
     ready: (): Promise<boolean> => hasAllHistory(store),
 
+    /** Takes every log into memory. Another month or year is then there at once. */
+    readAhead: async (): Promise<void> => {
+      await store.logs.all(await store.today())
+    },
+
     /** How much was done, and when. */
     done: async (span: Span): Promise<DoneSummary> => {
       const [today, weekStart] = await Promise.all([store.today(), weekStartNow()])
