@@ -34,6 +34,7 @@ A small mark under the title shows Offline, Syncing or Not syncing. It moves not
 - **Tap** ticks, tap again unticks. **Press and hold** opens the habit.
 - **Amount habits** show "3 of 8 glasses". A tap adds one, and the tile fills at the target. Hold to type a number.
 - Tiles, or rows when there are more than eight. The user can choose.
+- With a mouse or keyboard, a small button on each tile does what press and hold does. Right-click works too.
 - **Paused habits** are not shown here. They are on the Habits screen.
 
 | State | What shows |
@@ -51,7 +52,7 @@ One sheet. Only the name is needed. Everything else is closed until opened:
 2. **How often:** every day (default), chosen days, times a week, times a month, every few days
 3. **Time:** none (default), or one or more times. Each asks to allow reminders the first time only
 4. **Goal amount:** off (default), or a number and unit
-5. **Life area:** Others by default. From Phase 3 it can link to a goal instead, and suggests one
+5. **Life area:** Others by default, or a new one with a name and colour. From Phase 3 it can link to a goal instead, and suggests one
 
 Closing with unsaved changes asks first. Changing the schedule says when it starts: today, or tomorrow if
 today is already ticked.
@@ -60,6 +61,8 @@ today is already ticked.
 
 - All active habits with the last seven days as small squares, and the current streak.
 - Filters: Active, Paused, Ended, Archived.
+- The user's own order, changed with up and down buttons.
+- On a wide window an open habit sits beside the list.
 - Empty: "Start with one small habit."
 
 ### One habit

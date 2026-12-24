@@ -46,10 +46,22 @@ it('shows what is scheduled, with its state, area, time and streak', async () =>
       state: 'done',
       area: { color: 'health' },
       goal: { title: 'Get fit' },
-      period: { done: 1, target: 3 },
+      period: { unit: 'week', done: 1, target: 3 },
       streak: { unit: 'week' },
     },
   ])
+})
+
+it('tells a day off from having no habits at all', async () => {
+  const { data } = world
+  expect(await data.day(TODAY)).toMatchObject({ habits: [], anyHabits: false })
+  const id = await data.habits.create({
+    name: 'Rest',
+    schedule: { type: 'weekdays', weekdays: [0] },
+  })
+  expect(await data.day(TODAY)).toMatchObject({ habits: [], anyHabits: true })
+  await data.habits.end(id)
+  expect((await data.day(TODAY)).anyHabits).toBe(false)
 })
 
 it('shows tasks that are due, overdue, done today or chosen this morning', async () => {

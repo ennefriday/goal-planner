@@ -152,3 +152,12 @@ it('reads only the last weeks of a year of logs, and still knows this month', as
   const [first] = (await data.reminders()).habits
   expect(first?.history.logs[0]?.day).toBe('2026-11-25')
 })
+
+it('a pause until a day is silent up to that day, then reminds again', async () => {
+  const { data } = world
+  const id = await data.habits.create({ name: 'Pray', schedule: daily, times: [{ time: '06:00' }] })
+  await data.habits.pause(id, addDays(TODAY, 2))
+  const moment = { now: new Date(world.clock.now), timeZone: world.clock.timeZone, snoozes: [] }
+  const planned = planReminders(await data.reminders(), moment)
+  expect(planned[0]).toMatchObject({ day: addDays(TODAY, 3), time: '06:00', kind: 'first' })
+})

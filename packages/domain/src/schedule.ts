@@ -101,6 +101,15 @@ function fits(version: ScheduleVersion, day: Day): boolean {
   return true
 }
 
+/** The first day a habit asks for something, when it is added on a day. */
+export function firstDayOf(schedule: Schedule, addedOn: Day): Day {
+  let day = addedOn
+  if (schedule.type === 'weekdays' && schedule.weekdays.length > 0) {
+    while (!schedule.weekdays.includes(weekdayOf(day))) day = addDays(day, 1)
+  }
+  return day
+}
+
 /** One chance to keep a streak: a scheduled day, or a week or month with a target. */
 export interface Occasion {
   unit: StreakUnit

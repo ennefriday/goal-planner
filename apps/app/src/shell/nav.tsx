@@ -21,7 +21,7 @@ export function Nav() {
         <Link
           key={to}
           to={to}
-          activeOptions={{ exact: to === '/' }}
+          activeOptions={{ exact: to === '/', includeSearch: false }}
           className="flex h-16 flex-1 flex-col items-center justify-center gap-1 rounded-md font-semibold text-muted text-tab aria-[current=page]:text-ink desk:h-12 desk:flex-none desk:flex-row desk:justify-start desk:gap-3 desk:px-3 desk:text-body desk:aria-[current=page]:bg-bg"
         >
           <Icon aria-hidden size={22} strokeWidth={2} />

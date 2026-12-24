@@ -1,8 +1,9 @@
-import { ClockAlert, Pause } from 'lucide-react'
+import { ClockAlert, type LucideIcon, Pause, Plus } from 'lucide-react'
 import { Children, memo, type ReactNode } from 'react'
 import { AREA_NAMES, type Area } from '../areas'
 import { AreaIcon } from './area-icon'
 import { cx } from './cx'
+import { useHold } from './hold'
 import { TickMark } from './tick'
 
 export type ItemState = 'todo' | 'done' | 'overdue' | 'paused'
@@ -20,6 +21,10 @@ export type ItemProps = {
   state: ItemState
   /** Marks it done, or not done if it already is. A paused item can't be ticked. */
   onToggle: () => void
+  /** Each tap adds one, as in "3 of 8 glasses". The button then isn't something that is on or off. */
+  adds?: boolean
+  /** What press and hold does. Mouse, keyboard and screen reader get a small button for it. */
+  more?: { label: string; icon: LucideIcon; onSelect: () => void }
 }
 
 /** The button, its colours, and the solid layer that fades in when it is done. */
@@ -27,20 +32,29 @@ function ItemButton({
   area,
   state,
   onToggle,
+  adds,
+  more,
   className,
+  moreClassName,
   children,
-}: Pick<ItemProps, 'area' | 'state' | 'onToggle'> & { className: string; children: ReactNode }) {
+}: Pick<ItemProps, 'area' | 'state' | 'onToggle' | 'adds' | 'more'> & {
+  className: string
+  moreClassName: string
+  children: ReactNode
+}) {
   const paused = state === 'paused'
   const done = state === 'done'
-  return (
+  const hold = useHold(more?.onSelect)
+  const button = (
     <button
+      {...hold}
       type="button"
       data-area={area}
-      aria-pressed={done}
+      aria-pressed={adds ? undefined : done}
       aria-disabled={paused || undefined}
       onClick={paused ? undefined : onToggle}
       className={cx(
-        'pressable isolate w-full overflow-hidden text-left aria-disabled:cursor-default',
+        'pressable isolate w-full select-none overflow-hidden text-left [-webkit-touch-callout:none] aria-disabled:cursor-default',
         paused ? 'bg-surface text-muted' : 'bg-area-tint',
         done ? 'text-on-area' : !paused && 'text-ink',
         className,
@@ -54,7 +68,28 @@ function ItemButton({
         )}
       />
       {children}
+      {adds && done && <span className="sr-only">Done</span>}
     </button>
+  )
+  if (!more) return button
+  return (
+    <div className="item relative h-full">
+      {button}
+      <button
+        type="button"
+        data-area={area}
+        aria-label={more.label}
+        title={more.label}
+        onClick={more.onSelect}
+        className={cx(
+          'item-more pressable z-1 grid size-11 place-items-center rounded-md',
+          done ? 'text-on-area' : 'text-ink',
+          moreClassName,
+        )}
+      >
+        <more.icon aria-hidden className="size-5" strokeWidth={2.2} />
+      </button>
+    </div>
   )
 }
 
@@ -75,13 +110,25 @@ function Detail({ state, children }: { state: ItemState; children?: string }) {
   )
 }
 
-const Mark = ({ state }: { state: ItemState }) =>
+const Mark = ({ state, adds }: Pick<ItemProps, 'state' | 'adds'>) =>
   state === 'paused' ? (
     <span aria-hidden className="grid size-7 shrink-0 place-items-center">
       <Pause className="size-5" strokeWidth={2.4} />
     </span>
   ) : (
-    <TickMark done={state === 'done'} />
+    <span className="relative grid shrink-0 place-items-center">
+      <TickMark done={state === 'done'} />
+      {adds && (
+        <Plus
+          aria-hidden
+          className={cx(
+            'absolute size-4 transition-opacity duration-(--time-tick) ease-out',
+            state === 'done' && 'opacity-0',
+          )}
+          strokeWidth={3}
+        />
+      )}
+    </span>
   )
 
 /** One habit or task. The whole tile is the button: pale until done, then solid. */
@@ -93,12 +140,17 @@ export const Tile = memo(function Tile({
   time,
   state,
   onToggle,
+  adds,
+  more,
 }: ItemProps) {
   return (
     <ItemButton
       area={area}
       state={state}
       onToggle={onToggle}
+      adds={adds}
+      more={more}
+      moreClassName="top-2 right-11"
       className="flex h-full min-h-39.5 flex-col justify-between gap-3 rounded-lg p-pad-md"
     >
       {/* The name comes first for screen readers and sits last on screen. */}
@@ -111,7 +163,7 @@ export const Tile = memo(function Tile({
           <AreaIcon area={area} label={areaName} size="sm" />
           {time && <span className="min-w-0 break-words font-semibold text-label">{time}</span>}
         </span>
-        <Mark state={state} />
+        <Mark state={state} adds={adds} />
       </span>
     </ItemButton>
   )
@@ -126,6 +178,8 @@ export const Row = memo(function Row({
   time,
   state,
   onToggle,
+  adds,
+  more,
 }: ItemProps) {
   const line = [time, detail].filter(Boolean).join(' · ')
   return (
@@ -133,10 +187,18 @@ export const Row = memo(function Row({
       area={area}
       state={state}
       onToggle={onToggle}
+      adds={adds}
+      more={more}
+      moreClassName="inset-y-0 right-12 my-auto"
       className="grid min-h-14 grid-cols-[auto_1fr_auto] items-center gap-x-3 px-pad-md py-pad-sm -outline-offset-3"
     >
       {/* When text is large the words take a line of their own under the icon and the tick. */}
-      <span className="@max-[13rem]:order-4 order-2 @max-[13rem]:col-span-full min-w-0">
+      <span
+        className={cx(
+          '@max-[13rem]:order-4 order-2 @max-[13rem]:col-span-full min-w-0',
+          more && 'item-room',
+        )}
+      >
         <span className="line-clamp-2 break-words font-bold text-body leading-tight">{name}</span>
         <Detail state={state}>{line}</Detail>
       </span>
@@ -144,7 +206,7 @@ export const Row = memo(function Row({
         <AreaIcon area={area} label={areaName} />
       </span>
       <span className="@max-[13rem]:col-start-3 order-3">
-        <Mark state={state} />
+        <Mark state={state} adds={adds} />
       </span>
     </ItemButton>
   )

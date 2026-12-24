@@ -3,7 +3,7 @@ import { type ComponentProps, type ReactNode, useId, useState } from 'react'
 import { IconButton } from './button'
 import { cx } from './cx'
 
-type FieldText = {
+export type FieldText = {
   label: string
   /** One short line under the field. */
   help?: ReactNode
@@ -11,10 +11,10 @@ type FieldText = {
   error?: string
 }
 
-const BOX =
+export const BOX =
   'block w-full rounded-md border border-control bg-bg px-pad-md py-3 text-body text-ink caret-ink placeholder:text-muted placeholder:opacity-100 aria-invalid:border-ink aria-invalid:inset-ring-1 aria-invalid:inset-ring-ink disabled:bg-surface disabled:text-muted disabled:border-line'
 
-function useField(id: string | undefined, { help, error }: FieldText) {
+export function useField(id: string | undefined, { help, error }: FieldText) {
   const own = useId()
   const fieldId = id ?? own
   const noteId = `${fieldId}-note`
@@ -28,9 +28,19 @@ function useField(id: string | undefined, { help, error }: FieldText) {
   }
 }
 
+/** What is wrong, for a choice that isn't a text field. An alert is read out when it appears. */
+export function FieldError({ children }: { children: string }) {
+  return (
+    <p role="alert" className="flex gap-2 font-semibold text-ink text-label">
+      <CircleAlert aria-hidden className="size-[1.3em] shrink-0" strokeWidth={2.2} />
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  )
+}
+
 type FrameProps = FieldText & { id: string; noteId: string; children: ReactNode }
 
-function Frame({ id, noteId, label, help, error, children }: FrameProps) {
+export function Frame({ id, noteId, label, help, error, children }: FrameProps) {
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="font-semibold text-label">
@@ -38,15 +48,7 @@ function Frame({ id, noteId, label, help, error, children }: FrameProps) {
       </label>
       {children}
       <div id={noteId} className="text-label empty:hidden">
-        {error ? (
-          // An alert is read out when it appears.
-          <p role="alert" className="flex gap-2 font-semibold text-ink">
-            <CircleAlert aria-hidden className="size-[1.3em] shrink-0" strokeWidth={2.2} />
-            <span className="min-w-0 break-words">{error}</span>
-          </p>
-        ) : (
-          help && <p className="text-muted">{help}</p>
-        )}
+        {error ? <FieldError>{error}</FieldError> : help && <p className="text-muted">{help}</p>}
       </div>
     </div>
   )
