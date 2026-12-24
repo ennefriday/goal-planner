@@ -34,7 +34,7 @@ export function DateFields({ date, time, onChange, errors = {} }: DateFieldsProp
         onChange={(day) => onChange({ dueDate: day || null })}
       />
       <div className="flex flex-wrap items-end gap-x-2 gap-y-4">
-        <div className="min-w-0 flex-1 basis-40">
+        <div className="min-w-0 flex-1 basis-36">
           <Picker
             type="date"
             label="Date"
@@ -46,7 +46,7 @@ export function DateFields({ date, time, onChange, errors = {} }: DateFieldsProp
           />
         </div>
         {date && (
-          <div className="flex min-w-0 flex-1 basis-40 items-end">
+          <div className="flex min-w-0 flex-1 basis-46 items-end">
             <div className="min-w-0 flex-1">
               <Picker
                 type="time"
