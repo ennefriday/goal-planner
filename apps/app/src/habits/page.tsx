@@ -9,7 +9,9 @@ import {
   ErrorState,
   IconButton,
   Loading,
+  Roll,
   Skeleton,
+  Streak,
 } from '@goalwren/ui/components'
 import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, Flag, Link2, Pencil } from 'lucide-react'
@@ -121,7 +123,7 @@ function Habit({ details, today, weekStart }: HabitProps) {
           </div>
         )}
         <dl className="flex flex-wrap gap-x-4 gap-y-3 rounded-lg bg-area-tint p-pad-md">
-          <Figure name="Streak" value={streakCount(streak, 'current')} />
+          <Figure name="Streak" value={streakCount(streak, 'current')} streak={streak?.current} />
           <Figure name="Best" value={streakCount(streak, 'best')} />
           <Figure
             name="Last 30 days"
@@ -169,10 +171,14 @@ function BelongsLine({ details }: { details: HabitDetails }) {
   )
 }
 
-const Figure = ({ name, value }: { name: string; value: string }) => (
+type FigureProps = { name: string; value: string; streak?: number }
+
+const Figure = ({ name, value, streak }: FigureProps) => (
   <div className="flex min-w-fit flex-1 flex-col-reverse">
     <dt className="text-label">{name}</dt>
-    <dd className="font-extrabold text-title">{value}</dd>
+    <dd className="font-extrabold text-title">
+      {streak ? <Streak count={streak}>{value}</Streak> : <Roll>{value}</Roll>}
+    </dd>
   </div>
 )
 

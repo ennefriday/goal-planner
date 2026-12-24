@@ -104,6 +104,7 @@ test('it waits for typing, for a sheet, and for a message', async ({ page, openA
   await page.waitForTimeout(A_WHILE)
   await expect(card(page)).toHaveCount(0)
   await page.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('/goals/tasks')
   const field = page.getByRole('textbox', { name: 'Add a task' })
   await field.click()

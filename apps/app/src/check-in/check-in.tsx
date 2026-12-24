@@ -1,5 +1,6 @@
 import type { DayPlan } from '@goalwren/data'
 import { checkInCard } from '@goalwren/domain'
+import { Glide } from '@goalwren/ui/components'
 import { lazy, memo, Suspense, useEffect, useState } from 'react'
 import { useJournalLock } from '../lock/use-journal-lock'
 import { EveningCard } from './evening-card'
@@ -41,34 +42,36 @@ export const CheckIn = memo(function CheckIn({ plan, onWriting }: CheckInProps) 
 
   return (
     <>
-      {card && (
-        <section aria-label="Check-in" className="pb-6">
-          {morning ? (
-            <>
-              <MorningCard
-                tasks={tasks}
-                done={card.done}
-                improve={improve}
-                onOpen={() => setSheet((last) => ({ open: true, key: (last?.key ?? 0) + 1 }))}
-                onPutAway={() => putAway('morning')}
+      <Glide by={card ? `${card.half} ${card.done}` : ''}>
+        {card && (
+          <section aria-label="Check-in" data-glide="check-in" className="pb-6">
+            {morning ? (
+              <>
+                <MorningCard
+                  tasks={tasks}
+                  done={card.done}
+                  improve={improve}
+                  onOpen={() => setSheet((last) => ({ open: true, key: (last?.key ?? 0) + 1 }))}
+                  onPutAway={() => putAway('morning')}
+                />
+                <p role="status" className="text-label text-muted">
+                  {first && !sheet?.open && (
+                    <span className="block animate-fade-in pt-1">{WELCOME}</span>
+                  )}
+                </p>
+              </>
+            ) : (
+              <EveningCard
+                day={day}
+                checkIn={checkIn}
+                locked={locked}
+                onWriting={onWriting}
+                onPutAway={() => putAway('evening')}
               />
-              <p role="status" className="text-label text-muted">
-                {first && !sheet?.open && (
-                  <span className="block animate-fade-in pt-1">{WELCOME}</span>
-                )}
-              </p>
-            </>
-          ) : (
-            <EveningCard
-              day={day}
-              checkIn={checkIn}
-              locked={locked}
-              onWriting={onWriting}
-              onPutAway={() => putAway('evening')}
-            />
-          )}
-        </section>
-      )}
+            )}
+          </section>
+        )}
+      </Glide>
       {/* On its own, so that it stays open when the morning ends. */}
       {sheet && (
         <Suspense>

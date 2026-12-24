@@ -1,5 +1,6 @@
 import { startAuth } from '@goalwren/platform/auth'
 import { followBackButton } from '@goalwren/platform/back-button'
+import { startIconMotion } from '@goalwren/ui/components'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -25,6 +26,7 @@ declare module '@tanstack/react-router' {
 }
 
 startTheme()
+startIconMotion()
 startReminders()
 void startAuth()
 void followBackButton()

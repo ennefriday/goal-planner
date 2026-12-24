@@ -14,28 +14,30 @@ export const isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matc
 export function sinkAway(node: HTMLElement | null) {
   if (!node) return
   return () => {
-    const parent = node.parentElement
-    if (!parent || isStill() || !node.isConnected) return
+    if (isStill() || !node.isConnected) return
     const copy = node.cloneNode(true) as HTMLElement
-    copy.inert = true
-    copy.ariaHidden = 'true'
-    for (const name of ['data-toast', 'data-reward', 'id']) copy.removeAttribute(name)
     const { left, top, width } = node.getBoundingClientRect()
-    Object.assign(copy.style, {
-      position: 'fixed',
-      inset: `${top}px auto auto ${left}px`,
-      width: `${width}px`,
-      margin: '0',
-      animation: 'none',
-      pointerEvents: 'none',
-      zIndex: '9',
-    })
-    document.body.append(copy)
-    copy
-      .animate(
+    // Only once it is really gone: while developing, React also calls this for things that stay.
+    queueMicrotask(() => {
+      if (node.isConnected) return
+      copy.inert = true
+      copy.ariaHidden = 'true'
+      for (const name of ['data-toast', 'data-reward']) copy.removeAttribute(name)
+      Object.assign(copy.style, {
+        position: 'fixed',
+        inset: `${top}px auto auto ${left}px`,
+        width: `${width}px`,
+        margin: '0',
+        animation: 'none',
+        pointerEvents: 'none',
+        zIndex: '9',
+      })
+      document.body.append(copy)
+      const leaving = copy.animate(
         { opacity: 0, translate: '0 12px' },
         { duration: TIMES.tick, easing: EASE.out, fill: 'forwards' },
       )
-      .finished.finally(() => copy.remove())
+      leaving.onfinish = () => copy.remove()
+    })
   }
 }

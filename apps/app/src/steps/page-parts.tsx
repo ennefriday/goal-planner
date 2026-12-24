@@ -108,7 +108,8 @@ type PageBodyProps = { area: Area; aside: ReactNode; children: ReactNode }
 export const PageBody = ({ area, aside, children }: PageBodyProps) => (
   <div
     data-area={area}
-    className="flex flex-col gap-x-16 gap-y-8 pb-10 desk:flex-row desk:items-start"
+    data-glide-scope
+    className="relative flex flex-col gap-x-16 gap-y-8 pb-10 desk:flex-row desk:items-start"
   >
     <div className="flex min-w-0 max-w-2xl flex-1 flex-col gap-5">{children}</div>
     <div className="desk:w-80 empty:hidden">{aside}</div>
@@ -119,7 +120,7 @@ export function Habits({ habits, today }: { habits: HabitSummary[]; today: Day }
   const { value: profile } = useLive((data) => data.profile.get(), [])
   if (habits.length === 0) return null
   return (
-    <section className="flex flex-col gap-1">
+    <section data-glide="habits" className="flex flex-col gap-1">
       <h2 className="font-bold text-title">Habits</h2>
       <ul>
         {habits.map((item) => (

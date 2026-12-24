@@ -1,7 +1,7 @@
 import type { TaskSummary } from '@goalwren/data'
 import { useToday } from '@goalwren/data/react'
 import type { TaskGroup } from '@goalwren/domain'
-import { AreaIcon, cx } from '@goalwren/ui/components'
+import { AreaIcon, cx, Roll } from '@goalwren/ui/components'
 import { ClockAlert, Flag } from 'lucide-react'
 import { memo, type ReactNode } from 'react'
 import { areaOf } from '../habits/area'
@@ -99,7 +99,11 @@ function Facts({ item, done, showGoal, under }: FactsProps) {
           {when}
         </Fact>
       )}
-      {checklist.total > 0 && <Fact>{`${checklist.done} of ${checklist.total}`}</Fact>}
+      {checklist.total > 0 && (
+        <Fact>
+          <Roll>{`${checklist.done} of ${checklist.total}`}</Roll>
+        </Fact>
+      )}
       {open && Boolean(task.priority) && (
         <Fact whole>
           <Flag aria-hidden className="mr-1 inline size-3.5 align-[-0.15em]" strokeWidth={2.4} />

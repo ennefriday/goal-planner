@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { tapFeedback } from '@goalwren/platform/haptics'
-import { cx } from '@goalwren/ui/components'
+import { cx, Glide } from '@goalwren/ui/components'
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useWishes } from '../wishes'
 
@@ -115,20 +115,22 @@ export function SortableList<T>(props: SortableListProps<T>) {
       onDragCancel={() => setDragging(false)}
     >
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul aria-label={label} data-dragging={dragging || undefined} className="group/list">
-          {shown.map((item, index) => (
-            <Item
-              key={idOf(item)}
-              id={idOf(item)}
-              item={item}
-              index={index}
-              count={ids.length}
-              move={move}
-              byRow={liftBy === 'row'}
-              draw={children as (row: RowOf<unknown>) => ReactNode}
-            />
-          ))}
-        </ul>
+        <Glide by={`${dragging} ${ids}`} held={dragging}>
+          <ul aria-label={label} data-dragging={dragging || undefined} className="group/list">
+            {shown.map((item, index) => (
+              <Item
+                key={idOf(item)}
+                id={idOf(item)}
+                item={item}
+                index={index}
+                count={ids.length}
+                move={move}
+                byRow={liftBy === 'row'}
+                draw={children as (row: RowOf<unknown>) => ReactNode}
+              />
+            ))}
+          </ul>
+        </Glide>
       </SortableContext>
       <p role="status" className="sr-only">
         {said}
@@ -149,6 +151,7 @@ const Item = memo(function Item({ id, byRow, draw, ...row }: ItemProps) {
   return (
     <li
       ref={setNodeRef}
+      data-glide={id}
       {...(byRow && listeners)}
       style={{
         transform: transform ? `translate3d(0, ${transform.y}px, 0)` : undefined,
