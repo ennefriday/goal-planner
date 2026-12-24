@@ -2,11 +2,12 @@ import { useData } from '@goalwren/data/react'
 import { removeSharedFiles, saveFiles } from '@goalwren/platform/save-file'
 import { Button } from '@goalwren/ui/components'
 import { Check, Download, FileJson, FileText } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PinSheet } from '../lock/pin-sheet'
 import { useJournalLock } from '../lock/use-journal-lock'
 import { useSession } from '../session/context'
 import { Problem } from '../sign-in/frame'
+import { SubHeading } from './sub-heading'
 
 type Part = 'both' | 'data' | 'journal'
 type Done = { how: 'shared' | 'downloaded'; names: { data: string; journal: string } }
@@ -20,7 +21,6 @@ export function ExportSection() {
   const [failed, setFailed] = useState(false)
   const [done, setDone] = useState<Done>()
   const [pin, setPin] = useState<{ part: Part; open: boolean; key: number }>()
-  const heading = useRef<HTMLHeadingElement>(null)
 
   // What was shared stays in the cache until the user has moved on.
   useEffect(() => () => void removeSharedFiles(), [])
@@ -54,9 +54,7 @@ export function ExportSection() {
 
   return (
     <section aria-labelledby="export-title" className="flex flex-col gap-3">
-      <h3 id="export-title" ref={heading} className="font-bold text-title">
-        Export
-      </h3>
+      <SubHeading id="export-title">Export</SubHeading>
       <p className="text-pretty text-muted">Everything in one file, and your journal as text.</p>
       <Button wide icon={Download} loading={busy} onClick={() => start('both')}>
         Export
