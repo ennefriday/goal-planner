@@ -77,6 +77,7 @@ export function SearchScreen() {
           <TextField
             ref={field}
             type="search"
+            name="search"
             label="Name or note"
             enterKeyHint="search"
             value={words}
