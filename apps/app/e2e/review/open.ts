@@ -34,7 +34,7 @@ export const HABITS: SeedHabit[] = [
 ]
 
 /** A goal that was completed on Friday, and one with things due next week. */
-export const REACHED: typeof GOALS = [
+const REACHED: typeof GOALS = [
   { id: goalId(1), title: 'Paint the kitchen', area: 'financial', percent: 100 },
   {
     id: goalId(2),
@@ -71,4 +71,14 @@ export const button = (page: Page, name: string) => page.getByRole('button', { n
 export const title = (page: Page, name: string | RegExp) =>
   page.getByRole('heading', { level: 2, name })
 
-export const test = work
+/** `openFullWeek` opens Today on the 23rd with a whole week in it: five things to look back on. */
+export const test = work.extend<{ openFullWeek: () => Promise<void> }>({
+  openFullWeek: ({ page, openGoals, openApp, server, me }, use) =>
+    use(async () => {
+      saveFullWeek({ server, me })
+      await openGoals(page, REACHED)
+      const done = { status: 'completed', completed_at: '2026-12-25T10:00:00Z' }
+      server.save(me, 'goals', done, REACHED[0]?.id ?? '')
+      await openApp(page, HABITS)
+    }),
+})

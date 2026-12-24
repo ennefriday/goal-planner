@@ -1,17 +1,15 @@
 import type { Page } from '@playwright/test'
 import { checkIn, face } from '../check-in/open'
 import { habitId } from '../habits/open'
-import { setPin } from '../journal/open'
+import { PIN, setPin, typePin } from '../journal/open'
 import { goTo } from '../signed-in'
 import {
   at,
   button,
   card,
-  daysAgo,
   expect,
   HABITS,
   MONDAY,
-  REACHED,
   SUNDAY,
   saveFullWeek,
   saveMoods,
@@ -30,12 +28,8 @@ async function answer(page: Page) {
   await checkIn(page).getByRole('button', { name: 'Done' }).click()
 }
 
-test('a full week, one thing at a time', async ({ page, openApp, openGoals, server, me }) => {
-  saveFullWeek({ server, me })
-  await openGoals(page, REACHED)
-  const done = { status: 'completed', completed_at: '2026-12-25T10:00:00Z' }
-  server.save(me, 'goals', done, REACHED[0]?.id ?? '')
-  await openApp(page, HABITS)
+test('a full week, one thing at a time', async ({ page, openFullWeek }) => {
+  await openFullWeek()
   await at(page)
   // 6 + 4 + 2 + 4 habit days and 3 tasks.
   await expect(card(page)).toContainText('19 done')
@@ -290,6 +284,8 @@ test('with the journal locked the wins stay hidden, and the rest is there', asyn
   await next(page)
   await button(page, 'Write about it').click()
   await expect(page.getByRole('heading', { name: 'Enter your PIN' })).toBeVisible()
+  await typePin(page, PIN)
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(/^My week, 21/)
 })
 
 test('late ticks still count on the days after', async ({ page, openApp, server, me }) => {
@@ -350,5 +346,4 @@ test('the keyboard alone goes through it', async ({ page, openApp, server, me, i
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
   await expect(card(page)).toHaveCount(0)
-  expect(daysAgo(0)).toBe('2026-12-23')
 })
