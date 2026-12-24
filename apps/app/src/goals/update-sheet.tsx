@@ -68,16 +68,18 @@ export function UpdateSheet({ details, open, onClose }: UpdateSheetProps) {
               value={value}
               onChange={(event) => change(event.target.value)}
               className="slider"
-              style={{ '--at': `${value}%` } as React.CSSProperties}
+              style={{ '--at': Number(value) / 100 } as React.CSSProperties}
             />
           </div>
         ) : (
           <TextField
             ref={field}
-            label={goal.numberUnit ? `New number, in ${goal.numberUnit}` : 'New number'}
+            label="New number"
             help={
               measure.mode === 'number' && measure.target !== null
-                ? `The target is ${numberWords(measure.target)}.`
+                ? `The target is ${numberWords(measure.target)} ${goal.numberUnit ?? ''}`
+                    .trim()
+                    .concat('.')
                 : undefined
             }
             inputMode="decimal"

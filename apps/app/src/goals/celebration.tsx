@@ -1,5 +1,5 @@
 import type { GoalDetails } from '@goalwren/data'
-import { countWords, type Day, dayOf, daysBetween } from '@goalwren/domain'
+import { countWords, type Day, daysBetween } from '@goalwren/domain'
 import { Button, Sheet } from '@goalwren/ui/components'
 import { Check } from 'lucide-react'
 import { areaOf } from '../habits/area'
@@ -14,10 +14,8 @@ type CelebrationProps = {
 
 /** The goal fills with its colour, once, as a finished tile does. Then it waits for a tap. */
 export function Celebration({ details, today, open, onClose, onUndo }: CelebrationProps) {
-  const { goal } = details
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const from = goal.startDate ?? dayOf(new Date(goal.createdAt), zone)
-  const days = daysBetween(from, today) + 1
+  const { goal, startedOn } = details
+  const days = daysBetween(startedOn, today) + 1
   return (
     <Sheet
       open={open}

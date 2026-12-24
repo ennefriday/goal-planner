@@ -95,7 +95,12 @@ function saveGoal(
     saveMilestones(plans[n]?.milestones, { plan_id })
   })
   for (const { name, done = [], status } of seed.habits ?? []) {
-    const habit = server.save(me, 'habits', { name, kind: 'tick', status, goal_id: id })
+    const habit = server.save(me, 'habits', {
+      name,
+      kind: 'tick',
+      status: status ?? 'active',
+      goal_id: id,
+    })
     const starts_on = daysAgo(20)
     const schedule = { habit_id: habit, starts_on, type: 'daily' }
     server.save(me, 'habit_schedules', schedule, fixedId('habit_schedules', habit, starts_on))
@@ -150,3 +155,26 @@ export async function choose(page: Page, name: string) {
   await button(page, 'More').click()
   await page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
 }
+
+/** Opens "Add a goal", whichever button the screen offers. */
+export async function openForm(page: Page) {
+  await page
+    .getByRole('button', { name: /^Add (a )?goal$/ })
+    .filter({ visible: true })
+    .first()
+    .click()
+  return page.getByRole('dialog', { name: 'Add a goal' })
+}
+
+/** The button that opens and closes a part of the form. */
+export const part = (page: Page, name: string) =>
+  page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${name}`) })
+
+export const heading = (page: Page, name: string) =>
+  page.getByRole('main').getByRole('heading', { name, exact: true }).filter({ visible: true })
+
+/** The panel that says how far the open goal is. */
+export const progress = (page: Page) => page.getByRole('region', { name: 'Progress', exact: true })
+
+/** What is on the goal's page, and not in the list beside it. */
+export const section = (page: Page, name: string) => page.getByRole('region', { name, exact: true })

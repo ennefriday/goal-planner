@@ -25,6 +25,8 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
     question: 'hold',
     open: false,
   })
+  /** What a completed goal was before, for the celebration's Undo. */
+  const [before, setBefore] = useState<GoalDetails['goal']['status']>('in_progress')
   const { goal, habits, counts } = details
   const { id, status } = goal
   const { goals } = data
@@ -102,6 +104,7 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
     try {
       await goals.setStatus(id, 'completed')
       tapFeedback()
+      setBefore(status)
       ask('celebrate')
     } catch (error) {
       showProblem(error)
@@ -166,7 +169,7 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
           onClose={close}
           onUndo={() => {
             close()
-            void back().catch(showProblem)
+            void goals.setStatus(id, before).catch(showProblem)
           }}
         />
       </>
