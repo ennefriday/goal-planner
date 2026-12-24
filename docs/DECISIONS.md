@@ -94,6 +94,12 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 86 | In a running routine Back only looks. "Not done" takes an answer back. | Looking back must never untick a habit | Our call |
 | 87 | A routine run belongs to the day it was started on, also after midnight. The two days before can still be finished. | An evening routine often ends after midnight | Our call |
 | 88 | On days a routine with a time is planned, the habits in it don't remind by themselves. | One reminder for one thing | Approved with the Phase 4 plan |
+| 89 | Fingerprints use `@aparajita/capacitor-biometric-auth` 11.0.0, and only sensors Android calls strong. | It only answers yes or no, and keeps nothing | Our call |
+| 90 | The journal lock starts at 1 minute away. Closing the app always locks. Waits after wrong tries only count while the app is open. | Neither a restart nor a changed clock shortens them | Our call |
+| 91 | A forgotten PIN is removed with the password or an emailed code, not with Google. | Closing Google's window looks the same as success to someone who is still signed in | Our call |
+| 92 | With a lock set, the Journal tab is kept out of Android's recent apps, and so out of screenshots. | Android can't do the first without the second | Our call |
+| 93 | Links in journal text are plain text. | Nothing in an entry can be opened by accident | Our call |
+| 94 | Android's back button goes one step back, and leaves the app when there is nothing left. | People expect it | Our call |
 
 ## To recheck before release
 
