@@ -36,7 +36,7 @@ export function keepFiles(self: ServiceWorkerGlobalScope) {
 
   /** The page, in the version of the pages that are open, or in the newest when this is the only one. */
   async function screen(event: FetchEvent): Promise<Response> {
-    const version = (await isAlone(event)) ? await useNewest() : await inUse()
+    const version = (await isAlone(event)) ? await takeNewest() : await inUse()
     return (await find(await cacheOf(version), SCREENS)) ?? fetch(event.request)
   }
 
@@ -89,7 +89,7 @@ async function setInUse(version: string): Promise<void> {
 }
 
 /** A worker only runs once its version is complete, so its own is the newest. */
-async function useNewest(): Promise<string> {
+async function takeNewest(): Promise<string> {
   if ((await inUse()) !== __VERSION__) {
     await setInUse(__VERSION__)
     const isOld = (name: string) => name.startsWith(PREFIX) && name !== PREFIX + __VERSION__

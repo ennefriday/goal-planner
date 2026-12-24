@@ -21,6 +21,7 @@ import { LockContext, useOpenLock } from '../lock/use-journal-lock'
 import { leavePush, stopHearing } from '../push/saving'
 import { removeReminders } from '../reminders/replan'
 import { SignIn } from '../sign-in/sign-in'
+import { InstallFirst } from '../web/install-first'
 import { type Session, SessionContext, type SignInAgain } from './context'
 import { GettingReady } from './getting-ready'
 import { useMark } from './sync-mark'
@@ -29,7 +30,10 @@ import { useMark } from './sync-mark'
 export function SignedIn({ children }: { children: ReactNode }) {
   const { account, checking, problem } = useSyncExternalStore(onAuthState, authState)
   if (checking) return <Opening />
-  if (!account) return <SignIn problem={problem} />
+  if (!account) {
+    const signIn = <SignIn problem={problem} />
+    return import.meta.env.MODE === 'web' ? <InstallFirst>{signIn}</InstallFirst> : signIn
+  }
   return (
     <OpenAccount key={account.id} account={account}>
       {children}
