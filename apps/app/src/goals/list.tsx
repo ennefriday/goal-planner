@@ -109,44 +109,46 @@ function Goals({ goals, today, beside, ordering, setOrdering }: GoalsProps) {
 
   return (
     <div className="pb-20 desk:pb-0">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-3 pb-3">
-        <p className="min-w-0 flex-1 basis-24 text-muted" role="status">
-          {filtered ? `${shown.length} shown` : `${count} ${count === 1 ? 'goal' : 'goals'}`}
-        </p>
-        {filtered && (
-          <button
-            type="button"
-            onClick={() => set(NO_FILTER)}
-            className="pressable min-h-11 rounded-sm px-2 font-semibold underline underline-offset-4"
-          >
-            Clear filters
-          </button>
-        )}
-        <div className="-mr-2.5 ml-auto flex">
-          {canOrder && (
-            <IconButton
-              icon={arrange ? Check : ArrowDownUp}
-              label={arrange ? 'Done with the order' : 'Change the order'}
-              aria-pressed={arrange}
-              onClick={() => setOrdering(!ordering)}
-            />
+      {(goals.length > 1 || filtered) && (
+        <div className="flex min-h-11 flex-wrap items-center gap-x-3 pb-3">
+          <p className="min-w-0 flex-1 basis-24 text-muted" role="status">
+            {filtered ? `${shown.length} shown` : `${count} ${count === 1 ? 'goal' : 'goals'}`}
+          </p>
+          {filtered && (
+            <button
+              type="button"
+              onClick={() => set(NO_FILTER)}
+              className="pressable min-h-11 rounded-sm px-2 font-semibold underline underline-offset-4"
+            >
+              Clear filters
+            </button>
           )}
-          {!arrange && (
-            <IconButton
-              icon={SlidersHorizontal}
-              label="Filter and sort"
-              onClick={() => setFiltering(true)}
-            />
-          )}
-          {!beside && !arrange && (
-            <IconButton
-              icon={other === 'list' ? Rows3 : LayoutGrid}
-              label={`Show as ${other}`}
-              onClick={() => set({ layout: other })}
-            />
-          )}
+          <div className="-mr-2.5 ml-auto flex">
+            {canOrder && (
+              <IconButton
+                icon={arrange ? Check : ArrowDownUp}
+                label={arrange ? 'Done with the order' : 'Change the order'}
+                aria-pressed={arrange}
+                onClick={() => setOrdering(!ordering)}
+              />
+            )}
+            {!arrange && (
+              <IconButton
+                icon={SlidersHorizontal}
+                label="Filter and sort"
+                onClick={() => setFiltering(true)}
+              />
+            )}
+            {!beside && !arrange && (
+              <IconButton
+                icon={other === 'list' ? Rows3 : LayoutGrid}
+                label={`Show as ${other}`}
+                onClick={() => set({ layout: other })}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {shown.length === 0 ? (
         <Nothing filtered={filtered} />
       ) : asList ? (

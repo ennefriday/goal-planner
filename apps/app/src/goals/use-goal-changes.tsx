@@ -78,7 +78,7 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
     try {
       const copy = await goals.duplicate(id)
       await navigate({ to: '/goals/$id', params: { id: copy } })
-      toast('This is the copy', {
+      toast('Goal duplicated', {
         onUndo: async () => {
           await navigate({ to: '/goals/$id', params: { id }, replace: true })
           await goals.trash(copy, { withItems: true }).catch(showProblem)

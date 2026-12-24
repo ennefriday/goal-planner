@@ -79,7 +79,7 @@ function MilestoneRow({ item: { milestone }, today }: { item: MilestoneSummary; 
     }
   }
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-1">
       <span className="pressable focus-ring-within -ml-2 grid size-11 shrink-0 place-items-center rounded-full [--tick-fill:var(--area)] [--tick-on:var(--on-area)]">
         <input
           type="checkbox"
@@ -97,6 +97,7 @@ function MilestoneRow({ item: { milestone }, today }: { item: MilestoneSummary; 
       >
         <span className="min-w-0 break-words font-semibold leading-tight">
           <Flag
+            role="img"
             aria-label="Milestone"
             className="mr-1.5 inline size-4 align-[-0.1em]"
             strokeWidth={2.2}
