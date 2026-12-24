@@ -252,8 +252,8 @@ app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every 
 - What is over is taken from the screen and from what is still set. One that stands for several things stays until all of
   them are over, and its text is put right when the app is next opened.
 - Force-stopped in Android's settings, an app gets no pushes until it is opened again.
-- The service calls parts of `@capacitor/local-notifications` that are public but not promised. Two tests fail when an
-  update changes them.
+- The service calls parts of `@capacitor/local-notifications` that are public but not promised. Tests run it with the
+  real plugin on an imitated Android, and another one fails as soon as an update changes those files.
 
 ### Signing out
 

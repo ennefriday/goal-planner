@@ -24,8 +24,8 @@ import org.json.JSONObject
  * - A tap gives the app `source`, the JSON that the notification was made from.
  * - `cancel` takes the ids from a call, stops their alarms and answers the call.
  *
- * packages/platform/src/plugin-source.test.ts fails when an update changes these files, and PluginTest.kt when it reads
- * our JSON in another way.
+ * packages/platform/src/plugin-source.test.ts fails when an update changes these files. PushServiceTest.kt and
+ * PluginTest.kt run the real ones, and fail when they do something else.
  */
 class PhoneReminders(private val context: Context) {
     private val storage = NotificationStorage(context)

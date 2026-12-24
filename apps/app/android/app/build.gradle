@@ -25,6 +25,9 @@ android {
     buildFeatures {
         resValues = true
     }
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     buildTypes {
         debug {
             // Test builds install beside the real app and never use its permanent package name.
@@ -51,6 +54,8 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     // Android's own JSON does nothing in a test without a phone.
     testImplementation "org.json:json:20261213"
+    // An imitated Android, for the push service together with the real reminder plugin.
+    testImplementation "org.robolectric:robolectric:4.18.1"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
 }
