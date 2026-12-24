@@ -67,7 +67,8 @@ export async function dayFinder(store: Store): Promise<(moment: string) => Day> 
   const timeZone = store.device.timeZone()
   return (moment) => {
     const day = dayOf(new Date(moment), timeZone, dayEndsAt)
-    return day > today ? today : day
+    const isAhead = day > today
+    return isAhead ? today : day
   }
 }
 

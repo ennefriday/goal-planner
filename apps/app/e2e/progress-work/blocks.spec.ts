@@ -91,7 +91,7 @@ test('a goal that grew says so, and a completed one is celebrated', async ({ pag
   for (const title of ['Call the movers', 'Clean the old flat', 'Change the address']) {
     await page.keyboard.type(title)
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('checkbox', { name: title })).toBeVisible()
+    await expect(page.getByRole('checkbox', { name: title }).last()).toBeVisible()
   }
   await openProgress(page)
   await expect(goalNames(page)).toHaveText([
