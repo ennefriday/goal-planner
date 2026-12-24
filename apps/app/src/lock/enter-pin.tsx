@@ -41,7 +41,7 @@ export function EnterPin({ onTry, onFingerprint }: EnterPinProps) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex w-full flex-col items-center gap-3">
       {digits === 0 ? (
         <p className="max-w-72 pb-3 text-center text-muted">
           The PIN can’t be read on this device any more. Signing in again opens your journal.

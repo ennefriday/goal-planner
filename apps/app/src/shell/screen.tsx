@@ -40,7 +40,10 @@ export function Screen({
   return (
     <div
       data-waiting={waiting || undefined}
-      className="screen mx-auto w-full max-w-[1120px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8 desk:px-10 desk:pt-10"
+      className={cx(
+        'screen mx-auto w-full px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-8 desk:px-10 desk:pt-10',
+        writing ? 'max-w-[49rem]' : 'max-w-[1120px]',
+      )}
     >
       {!beside && <title>{`${title} · Goalwren`}</title>}
       {bar}
