@@ -1,5 +1,4 @@
-import { TZDate, tzOffset } from '@date-fns/tz'
-import { format } from 'date-fns'
+import { tzOffset } from '@date-fns/tz'
 
 /** A calendar date such as "2026-12-23". It has no time and no time zone. */
 export type Day = string
@@ -9,11 +8,15 @@ export type Day = string
  * `dayEndsAt` is minutes after midnight: with 180, anything before 03:00 belongs to the day before.
  */
 export function dayOf(at: Date, timeZone: string, dayEndsAt = 0): Day {
-  const local = new TZDate(at, timeZone)
-  const day = format(local, 'yyyy-MM-dd')
-  const minutes = local.getHours() * 60 + local.getMinutes()
+  const local = shownAt(at, timeZone)
+  const day = local.slice(0, 10)
+  const minutes = Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16))
   return minutes < dayEndsAt ? addDays(day, -1) : day
 }
+
+/** What the calendar and the clock show at a moment, such as "2026-12-23T06:00:00.000Z". Asks for the zone once. */
+export const shownAt = (at: Date, timeZone: string): string =>
+  new Date(at.getTime() + tzOffset(timeZone, at) * 60_000).toISOString()
 
 // Plain dates are counted in UTC, where every day has 24 hours. A year of streaks takes thousands
 // of these steps, so they stay this small.
