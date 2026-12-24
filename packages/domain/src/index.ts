@@ -1,6 +1,7 @@
 export * from './amount'
 export * from './around-today'
 export * from './branches'
+export * from './check-in'
 export * from './consistency'
 export * from './day'
 export * from './deadline'
