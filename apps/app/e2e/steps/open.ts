@@ -109,7 +109,7 @@ export { expect }
 
 /** Chooses something from the page's menu. */
 export async function choose(page: Page, action: string) {
-  await page.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('button', { name: /^(Plan|Milestone) actions$/ }).click()
   await page.getByRole('menuitem', { name: action }).click()
 }
 
