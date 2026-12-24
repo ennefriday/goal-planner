@@ -102,6 +102,74 @@ Checked in the source of `@capacitor/local-notifications` 9.0.1 and of Android 1
   answered.
 - **Done opens the app** for a moment. Doing it in the background needs our own Android code.
 
+## Phase 7 plan
+
+Waiting for the user's approval.
+
+**Part 1 runs on the phone itself**, like the habit reminders: offline, on time, and without an account anywhere.
+**Part 2 is push**, which needs a server. It is for what a phone can't do alone, above all reminders on iPhones.
+
+### Part 1: every type, on the phone
+
+| Type | When | At first |
+|---|---|---|
+| Habits and routines | As now | On |
+| Tasks | At its due time. Or when "Remind me" on the task says: 10 minutes, 1 hour or 1 day before, or a chosen moment | On |
+| Morning | 8:00: the tasks due today that have no time, and how many are late. Nothing due, nothing sent | On |
+| Deadlines | In the morning one: a goal 7 days and 1 day before and on the day, a milestone 1 day before and on the day | On |
+| Evening check-in | 20:00, unless today's is done | On |
+| Weekly review | 18:00 on the last day of the week, if there is something to look back on | On |
+
+- **Fewer, not more.** What falls on the same minute comes as one. At 20:00 the open habits and the check-in are one
+  notification, and deadlines never come alone when there is a morning one.
+- Each type has its own switch, and its own time where it has one. The main switch turns off everything.
+- With Morning off, deadlines come by themselves at the same time.
+- A task reminds once, with Done and Snooze 10 min. It has no follow-ups: it stays on Today as overdue.
+- Done, cancelled, deleted or moved to another day: its reminder goes or moves too. So do those of a goal that is
+  completed, on hold or archived.
+- Each type is its own category in Android's settings, so its sound can be chosen there.
+- **After a week away**, one last notification: "Reminders are paused until you open Goalwren." Without it they would
+  stop in silence, because the phone holds seven days of them.
+- Never sent: "your streak is in danger", "we miss you", or anything written to make someone feel guilty.
+
+### Quiet hours
+
+- Off at first. When on, 22:00 to 7:00 until changed.
+- Nothing comes in that time. What would have is gathered into one at its end, if it is still open.
+- A habit, routine or task with a time inside it says so in its form: "In your quiet hours".
+- A snooze that would end inside it waits for the end too.
+
+### In the app
+
+A bell on Today with a dot when there is something new. It opens a list of the last 30 days: badges earned, deadlines
+that are near or have passed, goals and milestones completed, weekly reviews, and two versions of a journal entry that
+need a look. Habits and tasks of today aren't in it, because Today shows them. A tap opens the item.
+
+The list is worked out from what is stored, so nothing is saved twice. Only the moment it was last opened is kept, and it
+syncs.
+
+### Part 2: push
+
+- **What it adds:** timed reminders on the iPhone web version, reminders after more than a week away, and a phone that
+  hears at once when a habit was ticked on another device.
+- **What it needs:** a Firebase project, a Cloudflare account, and the secret Supabase key as a secret of the Worker,
+  never in the app or the repo.
+- **How:** a small Worker wakes every minute, looks up what is due, and sends it through Firebase. It can read the
+  database but not write to it.
+- Signing out removes the device from push before anything else. A token Firebase calls invalid is removed.
+- The text of a push passes through Google, and on iPhones Apple. So it carries names of habits and tasks, never journal
+  or check-in text.
+
+Checked on 2026-12-24, to check again before building:
+
+| Limit | Source |
+|---|---|
+| Free Workers: 10 ms of processor time and 50 outside requests each time it wakes, 5 timers | [Cloudflare](https://developers.cloudflare.com/workers/platform/limits/) |
+| iPhone: iOS 16.4 or newer, and only once Goalwren is on the home screen | [Apple](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers) |
+| Android: a silent push doesn't reach the app when it is closed, unless we write our own Android code | [Capacitor](https://capacitorjs.com/docs/apis/push-notifications) |
+
+Weekly emails wait for a domain (decision 21).
+
 ## "Reminders not arriving?"
 
 The steps in Settings come from these pages. Makers change their menus, so check them before each release.
