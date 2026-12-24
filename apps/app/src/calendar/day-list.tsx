@@ -11,28 +11,31 @@ import {
   Skeleton,
 } from '@goalwren/ui/components'
 import { Plus } from 'lucide-react'
-import { useId, useState } from 'react'
+import { memo, useDeferredValue, useId, useState } from 'react'
 import { useKept } from '../kept'
 import { Ahead } from './ahead'
+import { isDone } from './facts'
 import { Feeling, FeltWords } from './felt'
 import { Line } from './line'
+import { MoveHint } from './move-tasks'
 import { type ItemOf, useDay } from './use-day'
 
 type DayListProps = {
   day: Day
   today: Day
   onOpen: (task: ItemOf<'task'>['task']) => void
-  onAdd: () => void
+  onAdd: (day: Day) => void
 }
 
 /** Everything on the chosen day. The last day stays until the next one is read, a few milliseconds later. */
-export function DayList({ day, today, onOpen, onAdd }: DayListProps) {
+export const DayList = memo(function DayList({ day, today, onOpen, onAdd }: DayListProps) {
   const [tries, setTries] = useState(0)
   const { value, error } = useLive(
     (data) => data.calendar.days({ start: day, end: day }),
     [day, tries],
   )
-  const [shown] = useKept(value) ?? []
+  // The days themselves come first. Drawing a long list can wait for them.
+  const [shown] = useDeferredValue(useKept(value)) ?? []
   if (error) {
     return (
       <ErrorState title="This day couldn’t open" onRetry={() => setTries(tries + 1)}>
@@ -52,7 +55,7 @@ export function DayList({ day, today, onOpen, onAdd }: DayListProps) {
     )
   }
   return <Opened key={shown.day} shown={shown} today={today} onOpen={onOpen} onAdd={onAdd} />
-}
+})
 
 type OpenedProps = Omit<DayListProps, 'day'> & { shown: CalendarDay }
 
@@ -86,7 +89,7 @@ function Opened({ shown, today, onOpen, onAdd }: OpenedProps) {
           </p>
         </div>
         <span className="hidden shrink-0 desk:block">
-          <Button variant="quiet" icon={Plus} onClick={onAdd}>
+          <Button variant="quiet" icon={Plus} onClick={() => onAdd(day)}>
             Add
           </Button>
         </span>
@@ -111,6 +114,7 @@ function Opened({ shown, today, onOpen, onAdd }: OpenedProps) {
                 ))}
               </ul>
               <Ahead items={ahead} />
+              {items.some((item) => item.kind === 'task' && !isDone(item)) && <MoveHint />}
             </>
           )}
           {checkIn && <FeltWords checkIn={checkIn} />}

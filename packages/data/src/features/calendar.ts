@@ -15,7 +15,7 @@ import {
 import type { Database } from '../db'
 import { allHabitRows, type HabitRows, historyInUse } from '../history'
 import type { Store } from '../store'
-import type { Row } from '../tables'
+import type { Row, TableName } from '../tables'
 import { bySort, type Category, type Goal, live, type Parented, type Place, placer } from '../tree'
 import { type RoutineOnDay, routinesOn } from './routines'
 import { checklistCounts, type TaskSummary } from './tasks'
@@ -30,6 +30,25 @@ export interface DayOverview extends DayGlance {
   marks: (Category | null)[]
 }
 const MOST_MARKS = 3
+
+const TABLES_READ: TableName[] = [
+  'profiles',
+  'categories',
+  'goals',
+  'plans',
+  'milestones',
+  'tasks',
+  'checklist_items',
+  'habits',
+  'habit_schedules',
+  'habit_times',
+  'habit_pauses',
+  'habit_logs',
+  'routines',
+  'routine_steps',
+  'routine_runs',
+  'check_ins',
+]
 
 type Kinds = {
   task: TaskSummary
@@ -194,124 +213,129 @@ export function calendar(store: Store) {
     })
   }
 
+  /** All reads in one go. Each on its own would cost a slow phone a few milliseconds more. */
+  const together = <T>(read: () => Promise<T>): Promise<T> => db.transaction('r', TABLES_READ, read)
+
   return {
     /** One for each day of a week or month: how its habits went, and how much is due. */
-    overview: async (period: Period): Promise<DayOverview[]> => {
-      const { start, end } = period
-      const today = await store.today()
-      const limit = lastPlannedDay(today)
-      const [habits, tasks, { goals, milestones }] = await Promise.all([
-        habitsBetween(store, start, end),
-        tasksDue(db, 'todo', period),
-        datesIn(db, period),
-      ])
-      const histories = habits.map(({ history }) => history)
-      const tasksOn = groupBy(tasks.sort(compareTasks), ({ dueDate }) => dueDate ?? '')
-      const goalsOn = groupBy(
-        goals.filter(({ status }) => status !== 'completed'),
-        ({ targetDate }) => targetDate ?? '',
-      )
-      const milestonesOn = groupBy(
-        milestones.filter(({ status }) => status !== 'completed'),
-        ({ dueDate }) => dueDate ?? '',
-      )
-      const place = await placer(db)
-      return Promise.all(
-        daySharesOf(histories, period, today).map(async (share): Promise<DayOverview> => {
-          const { day } = share
-          const due = { goals: goalsOn(day), milestones: milestonesOn(day), tasks: tasksOn(day) }
-          const first = [
-            ...due.goals.map(({ id }) => ({ goalId: id })),
-            ...due.milestones,
-            ...due.tasks,
-          ].slice(0, day < today ? 0 : MOST_MARKS)
-          const places = await Promise.all(first.map(place))
-          return {
-            ...share,
-            due: {
-              tasks: due.tasks.length,
-              milestones: due.milestones.length,
-              goals: due.goals.length,
-            },
-            habitsAhead:
-              day > today && day <= limit
-                ? histories.filter((history) => asksForDay(history, day)).length
-                : 0,
-            marks: places.map(({ area }) => area),
-          }
-        }),
-      )
-    },
+    overview: (period: Period): Promise<DayOverview[]> =>
+      together(async () => {
+        const { start, end } = period
+        const today = await store.today()
+        const limit = lastPlannedDay(today)
+        const [habits, tasks, { goals, milestones }] = await Promise.all([
+          habitsBetween(store, start, end),
+          tasksDue(db, 'todo', period),
+          datesIn(db, period),
+        ])
+        const histories = habits.map(({ history }) => history)
+        const tasksOn = groupBy(tasks.sort(compareTasks), ({ dueDate }) => dueDate ?? '')
+        const goalsOn = groupBy(
+          goals.filter(({ status }) => status !== 'completed'),
+          ({ targetDate }) => targetDate ?? '',
+        )
+        const milestonesOn = groupBy(
+          milestones.filter(({ status }) => status !== 'completed'),
+          ({ dueDate }) => dueDate ?? '',
+        )
+        const place = await placer(db)
+        return Promise.all(
+          daySharesOf(histories, period, today).map(async (share): Promise<DayOverview> => {
+            const { day } = share
+            const due = { goals: goalsOn(day), milestones: milestonesOn(day), tasks: tasksOn(day) }
+            const first = [
+              ...due.goals.map(({ id }) => ({ goalId: id })),
+              ...due.milestones,
+              ...due.tasks,
+            ].slice(0, day < today ? 0 : MOST_MARKS)
+            const places = await Promise.all(first.map(place))
+            return {
+              ...share,
+              due: {
+                tasks: due.tasks.length,
+                milestones: due.milestones.length,
+                goals: due.goals.length,
+              },
+              habitsAhead:
+                day > today && day <= limit
+                  ? histories.filter((history) => asksForDay(history, day)).length
+                  : 0,
+              marks: places.map(({ area }) => area),
+            }
+          }),
+        )
+      }),
 
     /** Everything on each day of a period, for one day or a week. */
-    days: async (period: Period): Promise<CalendarDay[]> => {
-      const { start, end } = period
-      const today = await store.today()
-      // Weeks and months only count on recent days, and they may have begun before the period.
-      const isRecent = end >= addDays(today, -LATE_DAYS) && start <= today
-      const from = isRecent ? [start, firstReminderLog(today)].toSorted()[0] : start
-      const [habits, tasks, dates, checkIns, place] = await Promise.all([
-        habitsBetween(store, from ?? start, end),
-        tasksIn(db, period),
-        datesIn(db, period),
-        db.check_ins.where('day').between(start, end, true, true).toArray(),
-        placer(db),
-      ])
-      const counts = await checklistCounts(
-        db,
-        tasks.map(({ task }) => task.id),
-      )
-      const shares = daySharesOf(
-        habits.map(({ history }) => history),
-        period,
-        today,
-      )
-      const placed = async (row: Parented & { id: string }) => ({
-        id: row.id,
-        time: null,
-        ...(await place(row)),
-      })
-      return Promise.all(
-        shares.map(async ({ day, done, planned }): Promise<CalendarDay> => {
-          const repeating = inTimeOrder(
-            await contentsOf(day, today, habits, place),
-            ({ time }) => time,
-          )
-          const dated = await Promise.all<CalendarItem>([
-            ...dates.goals
-              .filter(({ targetDate }) => targetDate === day)
-              .map(async (goal) => {
-                const { area } = await place({ goalId: goal.id })
-                return { kind: 'goal' as const, id: goal.id, time: null, goal, area }
-              }),
-            ...dates.milestones
-              .filter(({ dueDate }) => dueDate === day)
-              .map(async (milestone) => ({
-                kind: 'milestone' as const,
-                milestone,
-                ...(await placed(milestone)),
-              })),
-            ...tasks
-              .filter((item) => item.day === day)
-              .map(async ({ task }) => ({
-                kind: 'task' as const,
-                task,
-                checklist: counts.get(task.id) ?? { done: 0, total: 0 },
-                ...(await placed(task)),
-                time: task.dueDate === day ? task.dueTime : null,
-              })),
-          ])
-          const isAhead = day > today
-          return {
-            day,
-            done,
-            planned,
-            checkIn: live(checkIns).find((row) => row.day === day) ?? null,
-            items: inTimeOrder(isAhead ? dated : [...dated, ...repeating], ({ time }) => time),
-            ahead: isAhead ? repeating : [],
-          }
-        }),
-      )
-    },
+    days: (period: Period): Promise<CalendarDay[]> =>
+      together(async () => {
+        const { start, end } = period
+        const today = await store.today()
+        // Weeks and months only count on recent days, and they may have begun before the period.
+        const isRecent = end >= addDays(today, -LATE_DAYS) && start <= today
+        const from = isRecent ? [start, firstReminderLog(today)].toSorted()[0] : start
+        const [habits, tasks, dates, checkIns, place] = await Promise.all([
+          habitsBetween(store, from ?? start, end),
+          tasksIn(db, period),
+          datesIn(db, period),
+          db.check_ins.where('day').between(start, end, true, true).toArray(),
+          placer(db),
+        ])
+        const counts = await checklistCounts(
+          db,
+          tasks.map(({ task }) => task.id),
+        )
+        const shares = daySharesOf(
+          habits.map(({ history }) => history),
+          period,
+          today,
+        )
+        const placed = async (row: Parented & { id: string }) => ({
+          id: row.id,
+          time: null,
+          ...(await place(row)),
+        })
+        return Promise.all(
+          shares.map(async ({ day, done, planned }): Promise<CalendarDay> => {
+            const repeating = inTimeOrder(
+              await contentsOf(day, today, habits, place),
+              ({ time }) => time,
+            )
+            const dated = await Promise.all<CalendarItem>([
+              ...dates.goals
+                .filter(({ targetDate }) => targetDate === day)
+                .map(async (goal) => {
+                  const { area } = await place({ goalId: goal.id })
+                  return { kind: 'goal' as const, id: goal.id, time: null, goal, area }
+                }),
+              ...dates.milestones
+                .filter(({ dueDate }) => dueDate === day)
+                .map(async (milestone) => ({
+                  kind: 'milestone' as const,
+                  milestone,
+                  ...(await placed(milestone)),
+                })),
+              ...tasks
+                .filter((item) => item.day === day)
+                .map(async ({ task }) => ({
+                  kind: 'task' as const,
+                  task,
+                  checklist: counts.get(task.id) ?? { done: 0, total: 0 },
+                  ...(await placed(task)),
+                  time: task.dueDate === day ? task.dueTime : null,
+                })),
+            ])
+            const isAhead = day > today
+            return {
+              day,
+              done,
+              planned,
+              checkIn: live(checkIns).find((row) => row.day === day) ?? null,
+              items: inTimeOrder(isAhead ? dated : [...dated, ...repeating], ({ time }) => time),
+              ahead: isAhead ? repeating : [],
+            }
+          }),
+        )
+      }),
   }
 }

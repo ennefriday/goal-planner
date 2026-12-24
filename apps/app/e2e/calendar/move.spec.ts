@@ -38,6 +38,8 @@ for (const view of ['month', 'week']) {
     me,
   }) => {
     await openCalendar(page, two, view === 'week' ? '/calendar?view=week' : '/calendar')
+    const hint = page.getByText('Hold a task to move it to another day.')
+    await expect(hint).toBeVisible({ visible: isMobile })
     const friday =
       view === 'week' && !isMobile
         ? page.getByRole('region', { name: /^Friday 25/ })
@@ -49,6 +51,7 @@ for (const view of ['month', 'week']) {
       over: () => expect(page.getByText('To Friday')).toBeVisible(),
     })
     await expect(message(page).getByText('Moved to Friday')).toBeVisible()
+    await expect(hint).toBeHidden()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(friday).toHaveAccessibleName(/^Friday 25 December, 1 task due$/)
     await expect
