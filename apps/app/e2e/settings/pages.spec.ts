@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import type { FakeSupabase } from '../fake-supabase'
 import { expect, goTo, test } from '../signed-in'
-import { openPage, pageLink, pageList } from './open'
+import { openPage, pageLink, pageList, screenIsHere } from './open'
 
 test.use({ locale: 'en-GB', timezoneId: 'Africa/Lagos' })
 
@@ -285,7 +285,7 @@ test('fits a small phone and large text', async ({ page, isMobile }) => {
     await page.setViewportSize({ width, height: 700 })
     for (const path of ['', ...PAGES.map(([each]) => `/${each}`)]) {
       await page.goto(`/settings${path}`)
-      await page.getByRole('heading', { level: 1 }).waitFor()
+      await screenIsHere(page)
       await page.addStyleTag({ content: `html { font-size: ${size} }` })
       expect(await tooWide(), `${path} at ${width}, ${size}`).toBeLessThanOrEqual(0)
     }
@@ -297,7 +297,7 @@ for (const theme of ['light', 'dark'] as const) {
     test.slow()
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
     await page.goto('/settings')
-    await page.getByRole('heading', { level: 1 }).waitFor()
+    await screenIsHere(page)
     expect(await problems(page), 'list').toEqual([])
     for (const [path, label] of PAGES) {
       await page.goto(`/settings/${path}`)
