@@ -5,7 +5,9 @@ type SubHeadingProps = { id?: string; ref?: Ref<HTMLHeadingElement>; children: s
 
 /** A heading inside a page. The page's own name is one level up, which on a wide screen is one level more. */
 export function SubHeading(props: SubHeadingProps) {
-  const Heading = useWide() ? 'h3' : 'h2'
+  const wide = useWide()
+  const Heading = wide ? 'h3' : 'h2'
+  const size = wide ? 'text-body' : 'text-title'
   // It can be given the focus, when what had it is gone.
-  return <Heading tabIndex={-1} className="font-bold text-title outline-none" {...props} />
+  return <Heading tabIndex={-1} className={`font-bold outline-none ${size}`} {...props} />
 }

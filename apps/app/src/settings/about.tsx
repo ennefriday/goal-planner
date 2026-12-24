@@ -4,7 +4,7 @@ import { useState } from 'react'
 const PRIVACY = [
   'Saved on this device first, so it works offline.',
   'Synced to your account. Other users can’t reach it.',
-  'The journal lock hides the screen. It doesn’t encrypt.',
+  'The journal lock keeps others out on this device. It is not encryption.',
 ]
 
 /** The code's licences, as the build wrote them, and the font's, which is no code. */

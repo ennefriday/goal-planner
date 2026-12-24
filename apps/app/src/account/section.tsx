@@ -37,7 +37,7 @@ export function AccountSection() {
   return (
     <>
       <NameField />
-      <dl className="rounded-lg bg-surface px-pad-md">
+      <dl className="my-3 rounded-lg bg-surface px-pad-md">
         <Line name="Email">{account.email}</Line>
         <Line name="Last synced">{lastSync(status)}</Line>
         <Line name="Waiting to sync">{waiting === 0 ? 'Nothing' : changes(waiting)}</Line>
