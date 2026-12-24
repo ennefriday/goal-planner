@@ -12,7 +12,7 @@ export function StepTiles({ step, areas }: { step: WelcomeStep; areas: readonly 
       aria-valuemax={WELCOME_STEPS.length}
       aria-valuenow={at + 1}
       aria-valuetext={`Step ${at + 1} of ${WELCOME_STEPS.length}`}
-      className="flex gap-1.5"
+      className="flex gap-[6px]"
     >
       {WELCOME_STEPS.map((each, place) => {
         const area = areas[place % areas.length]
@@ -21,7 +21,7 @@ export function StepTiles({ step, areas }: { step: WelcomeStep; areas: readonly 
             key={each}
             data-area={area}
             className={cx(
-              'step-tile grid size-6 rounded-sm',
+              'step-tile grid size-[24px] rounded-sm',
               area ? 'bg-area-tint' : 'bg-surface',
               place === at && 'inset-ring-2 inset-ring-ink',
             )}

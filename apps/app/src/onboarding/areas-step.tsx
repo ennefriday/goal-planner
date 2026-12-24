@@ -33,7 +33,10 @@ export function AreasStep({ now, edit, move, problem }: StepProps) {
       <p role="status" className={full ? 'font-semibold' : 'text-muted'}>
         {full ? 'That’s three. Tap one to swap it.' : 'Pick up to three.'}
       </p>
-      <ul aria-labelledby={HEADING} className="grid grid-cols-2 gap-[10px] desk:grid-cols-5">
+      <ul
+        aria-labelledby={HEADING}
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,8.5rem),1fr))] gap-[10px] desk:grid-cols-5"
+      >
         {AREAS.map((area) => (
           <li key={area}>
             <Pick tall area={area} chosen={areas.includes(area)} onPick={() => pick(area)}>

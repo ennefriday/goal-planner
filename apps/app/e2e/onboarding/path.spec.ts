@@ -193,7 +193,8 @@ test('a tick by mistake can be taken back, and later is fine too', async ({ page
   await press(page, 'Next')
   const tile = button(page, /^Read/)
   await tile.click()
-  await tile.click()
+  // Not `click`, which waits until the first tap has stopped moving.
+  await tile.dispatchEvent('click')
   await page.waitForTimeout(1200)
   await expect(title(page, Q.start)).toBeVisible()
   await expect(tile).toHaveAttribute('aria-pressed', 'false')
