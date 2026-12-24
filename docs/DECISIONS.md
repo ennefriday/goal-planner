@@ -103,6 +103,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 95 | Today's icon is a calendar with a check, not a sun. | The sun looked like a theme switch | Your call |
 | 96 | Menu icons each do one small thing of their own when tapped, and every control gives a little when pressed. | Lively without getting in the way. Off with reduced motion | You asked for micro-interactions |
 | 97 | The screen for the sign-up code has "No code? Reset password". | An email that already has an account gets no code, and the user got stuck there | Our call |
+| 98 | A deleted life area is never purged. What is in it keeps its colour. | Only the area knows that colour, and old goals should look as they did | Approved with the Phase 5 plan |
+| 99 | The ten default areas are fixed. Only the user's own can be renamed, reordered or deleted. | Suggestions and colours rely on them | Our call |
+| 100 | The export is one JSON file with its own version number, and the journal as Markdown. It holds no login, PIN or theme, and asks for the PIN each time there is a lock. | Readable without Goalwren, and safe | Our call |
+| 101 | A shared export is removed from the phone when leaving "Your data" or at the next start, not at once. | The app that receives it may still be reading | Our call |
+| 102 | Windows saves an export as a normal download, without a plugin. | No extra permission | Our call |
 
 ## To recheck before release
 
