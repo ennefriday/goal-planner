@@ -148,6 +148,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 140 | Quiet hours: a check-in whose day is over is not asked for, and last night's habit still counts for last night. | What it says has to be true when it comes | Our call |
 | 141 | The list behind the bell is called News. A deadline is news from the start of the user's day. | One that comes in the night is new to someone who looked in the evening | Our call |
 | 142 | Before the list was ever opened, only today's and yesterday's things count as new. | An update should not greet everyone with a month of old things | Our call |
+| 143 | The app plans pushes and the server only sends them. | One set of rules, and almost no work for the server | Our call |
+| 144 | The Worker gets a secret that opens two database functions, never the secret Supabase key. Replaces decision 44. | If it leaks, only coming reminders are exposed | Our call |
+| 145 | Every push is data only, and our own Android service shows it. | It can check who is signed in, and take reminders away | Our call |
+| 146 | Push covers days 8 to 21 after the app was last opened. | After three weeks, silence is kinder | Our call |
 
 ## To recheck before release
 
