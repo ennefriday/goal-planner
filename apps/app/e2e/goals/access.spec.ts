@@ -69,13 +69,13 @@ async function openEverything(page: Page) {
 
 const SHEETS: [name: string, path: string, open: (page: Page) => Promise<void>][] = [
   ['filters', '/goals', (page) => button(page, 'Filter and sort').click()],
-  ['menu', `/goals/${goalId(1)}`, (page) => button(page, 'More').click()],
+  ['menu', `/goals/${goalId(1)}`, (page) => button(page, 'Goal actions').click()],
   ['add', `/goals/${goalId(1)}`, (page) => button(page, 'Add').click()],
   [
     'delete',
     `/goals/${goalId(1)}`,
     async (page) => {
-      await button(page, 'More').click()
+      await button(page, 'Goal actions').click()
       await button(page, 'Delete').click()
     },
   ],
@@ -234,7 +234,7 @@ test('a goal can be added, filled and completed with the keyboard alone', async 
   await keys.press('Enter')
   await expect(progress(page)).toContainText('Completed')
 
-  await button(page, 'More').focus()
+  await button(page, 'Goal actions').focus()
   await keys.press('Enter')
   await tabTo('Delete')
   await keys.press('Enter')
@@ -242,7 +242,7 @@ test('a goal can be added, filled and completed with the keyboard alone', async 
   await settled(page)
   await keys.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(button(page, 'More')).toBeFocused()
+  await expect(button(page, 'Goal actions')).toBeFocused()
 })
 
 test('with reduced motion nothing moves', async ({ page, openGoals }) => {

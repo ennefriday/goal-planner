@@ -60,6 +60,7 @@ const TaskItem = memo(
         detail={[goal?.title, checklist.total > 0 && `${checklist.done} of ${checklist.total}`]
           .filter(Boolean)
           .join(' · ')}
+        starred={item.isTop}
         state={done ? 'done' : late ? 'overdue' : 'todo'}
         onToggle={() => onTick(task, !done, leaves)}
         more={{
@@ -76,6 +77,7 @@ const TaskItem = memo(
     a.onTick === b.onTick &&
     a.onHold === b.onHold &&
     a.item.state === b.item.state &&
+    a.item.isTop === b.item.isTop &&
     sameItem(a.item, b.item),
 )
 type TaskItemProps = Actions & { item: TaskOnDay; day: Day; today: Day }

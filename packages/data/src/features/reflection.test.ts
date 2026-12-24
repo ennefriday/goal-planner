@@ -23,6 +23,46 @@ it('both halves of a check-in are one row, and the next morning sees what to imp
   expect(await checkIns.improveFor('2026-12-23')).toBeNull()
 })
 
+it('says which check-in is the very first one', async () => {
+  const { checkIns } = world.data
+  expect(await checkIns.saveMorning({ topTaskIds: [] })).toEqual({ first: true })
+  expect(await checkIns.saveEvening({ mood: 3 })).toEqual({ first: false })
+  world.clock.now = '2026-12-24T19:00:00Z'
+  expect(await checkIns.saveEvening({ mood: 3 })).toEqual({ first: false })
+})
+
+it('a new device that is still downloading takes nothing for the first', async () => {
+  await world.store.db.state.update('sync', { complete: false })
+  expect(await world.data.checkIns.saveEvening({ mood: 3 })).toEqual({ first: false })
+})
+
+it('the lines of the evening are saved one by one, and leave the rest alone', async () => {
+  const { checkIns } = world.data
+  await expect(checkIns.saveEvening({ win: 'Too early' })).rejects.toThrow('Choose a face first')
+  await checkIns.saveEvening({ mood: 2 })
+  await checkIns.saveEvening({ win: 'Called home' })
+  await checkIns.saveEvening({ mood: 4 })
+  await checkIns.saveEvening({ improve: 'Start earlier' })
+  const saved = await checkIns.get('2026-12-23')
+  expect(saved).toMatchObject({ mood: 4, win: 'Called home', improve: 'Start earlier' })
+  await checkIns.saveEvening({ win: '' })
+  expect(await checkIns.get('2026-12-23')).toMatchObject({ mood: 4, win: null })
+  const sent = await world.queued('check_ins')
+  expect(Object.assign({}, ...sent)).toMatchObject({ mood: 4, improve: 'Start earlier' })
+})
+
+it('what was typed before midnight stays with its day when it is saved after it', async () => {
+  const { checkIns } = world.data
+  const day = '2026-12-23'
+  world.clock.now = '2026-12-23T22:59:00Z'
+  await checkIns.saveEvening({ mood: 5 }, day)
+  world.clock.now = '2026-12-23T23:00:05Z'
+  await checkIns.saveEvening({ win: 'Finished' }, day)
+  expect(await checkIns.list()).toMatchObject([{ day, mood: 5, win: 'Finished' }])
+  world.clock.now = '2026-12-25T12:00:00Z'
+  await expect(checkIns.saveEvening({ win: 'Late' }, day)).rejects.toThrow('That day is over')
+})
+
 it('typing in the journal makes one change until it is sent, then the next builds on it', async () => {
   const { data, store } = world
   const id = await data.journal.create(text('One'))

@@ -152,7 +152,7 @@ export const button = (page: Page, name: string) =>
 
 /** Chooses from the goal's menu. */
 export async function choose(page: Page, name: string) {
-  await button(page, 'More').click()
+  await button(page, 'Goal actions').click()
   await page.getByRole('dialog').getByRole('button', { name, exact: true }).click()
 }
 
