@@ -8,6 +8,8 @@ import {
   type ReminderSlot,
   readSlots,
 } from '@goalwren/domain'
+import type { PushedReminder } from './push-notes'
+import { onWebTap, shownNotifications, webPush } from './web-push'
 
 /** What Android's settings list, each with its own switch and sound. An id must never change, or the choice is lost. */
 const CHANNELS: Record<NotifyType, { id: string; name: string }> = {
@@ -60,12 +62,21 @@ const UNSUPPORTED: ReminderAccess = {
   silenced: [],
 }
 
-export function remindersSupported() {
-  return Capacitor.getPlatform() === 'android'
-}
+/** An iPhone. The server sends its reminders, so nothing is ever set here. */
+const onIPhone = () => webPush() === 'ready'
+/** This phone sets its reminders itself. */
+const setsOwn = () => Capacitor.getPlatform() === 'android'
+
+export const remindersSupported = (): boolean => setsOwn() || onIPhone()
+
+const WEB_ACCESS = { granted: 'on', default: 'ask', denied: 'off' } as const
 
 export async function reminderAccess(): Promise<ReminderAccess> {
-  if (!remindersSupported()) return UNSUPPORTED
+  if (onIPhone()) {
+    const notifications = WEB_ACCESS[Notification.permission]
+    return { supported: true, notifications, exact: true, silenced: [] }
+  }
+  if (!setsOwn()) return UNSUPPORTED
   const [{ display }, { exact_alarm }, { channels }] = await Promise.all([
     LocalNotifications.checkPermissions(),
     LocalNotifications.checkExactNotificationSetting(),
@@ -78,14 +89,16 @@ export async function reminderAccess(): Promise<ReminderAccess> {
   return { supported: true, notifications, exact: exact_alarm === 'granted', silenced }
 }
 
+/** On an iPhone, call it from a tap and before waiting for anything, or it doesn't ask. */
 export async function askForReminders() {
-  if (remindersSupported()) await LocalNotifications.requestPermissions()
+  if (onIPhone()) await Notification.requestPermission()
+  if (setsOwn()) await LocalNotifications.requestPermissions()
   return reminderAccess()
 }
 
 /** Opens the phone's "Alarms & reminders" screen and reports what the user left it as. */
 export async function openExactAlarmSettings() {
-  if (remindersSupported()) await LocalNotifications.changeExactNotificationSetting()
+  if (setsOwn()) await LocalNotifications.changeExactNotificationSetting()
   return reminderAccess()
 }
 
@@ -141,7 +154,7 @@ export function forServer(reminder: Reminder, silenced: readonly NotifyType[]) {
 
 /** The channels and buttons have to be on the phone before a push that uses them. */
 export async function prepareForPush(): Promise<void> {
-  if (remindersSupported()) await prepare()
+  if (setsOwn()) await prepare()
 }
 
 async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) {
@@ -168,7 +181,7 @@ async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) 
 }
 
 export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutcome> {
-  if (!remindersSupported()) return { ok: false, reason: 'unsupported' }
+  if (!setsOwn()) return { ok: false, reason: 'unsupported' }
   // The plugin would show a past time at once, so refuse it here. This also catches bad dates.
   if (!(reminder.at.getTime() > Date.now())) return { ok: false, reason: 'past' }
   try {
@@ -196,7 +209,13 @@ export async function applyReminders(
   plan: Reminder[],
   isNeeded: (slots: readonly ReminderSlot[]) => boolean,
 ) {
-  if (!remindersSupported()) return
+  if (onIPhone()) {
+    for (const shown of await shownNotifications()) {
+      const slots = readSlots((shown.data as PushedReminder | null)?.slots)
+      if (slots.length > 0 && !isNeeded(slots)) shown.close()
+    }
+  }
+  if (!setsOwn()) return
   // The plugin's list also holds reminders that have come and were not swiped away.
   const { notifications } = await LocalNotifications.getPending()
   const known = notifications.flatMap((notification) => {
@@ -240,7 +259,8 @@ const textOf = ({ title, body, at, slots }: Reminder) =>
 
 /** Removes every reminder, set or on the screen. For signing out. */
 export async function clearReminders() {
-  if (!remindersSupported()) return
+  if (onIPhone()) for (const shown of await shownNotifications()) shown.close()
+  if (!setsOwn()) return
   await LocalNotifications.cancelAll()
   await LocalNotifications.removeAllDeliveredNotifications()
 }
@@ -263,7 +283,12 @@ function toReminder(source: {
  * a tap that opened a closed app is held until someone listens. Returns a function that stops.
  */
 export function onReminderAction(callback: (action: ReminderAction) => void): () => void {
-  if (!remindersSupported()) return () => {}
+  if (onIPhone()) {
+    return onWebTap(({ at, slots, ...tap }) =>
+      callback({ ...tap, at: new Date(at), slots: readSlots(slots), action: 'open' }),
+    )
+  }
+  if (!setsOwn()) return () => {}
   const listener = LocalNotifications.addListener(
     'localNotificationActionPerformed',
     ({ actionId, notification }) => {

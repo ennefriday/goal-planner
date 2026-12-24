@@ -40,4 +40,6 @@ it('knows of another phone as long as that one can have reminders', async () => 
   expect(await data.devices.hasOtherPhone(LAPTOP)).toBe(true)
   clock.now = '2026-12-24T04:00:00Z'
   expect(await data.devices.hasOtherPhone(LAPTOP)).toBe(false)
+  await data.devices.seen(PHONE, 'web', '0.1.0') // an iPhone
+  expect(await data.devices.hasOtherPhone(LAPTOP)).toBe(true)
 })

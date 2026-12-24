@@ -25,11 +25,11 @@ export function devices(store: Store) {
         await writer.save('devices', id, { platform, appVersion, lastSeenAt: writer.at })
       }),
 
-    /** Is there another phone that may have reminders of this account? */
+    /** Is there another phone that may have reminders of this account? An iPhone uses the web version. */
     hasOtherPhone: async (id: string): Promise<boolean> => {
       const since = new Date(device.now() - SEEN_LATELY).toISOString()
       return live(await db.devices.toArray()).some(
-        (each) => each.id !== id && each.platform === 'android' && (each.lastSeenAt ?? '') > since,
+        (each) => each.id !== id && each.platform !== 'windows' && (each.lastSeenAt ?? '') > since,
       )
     },
   }

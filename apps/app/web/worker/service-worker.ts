@@ -10,7 +10,9 @@
  * telling it, and a worker that only ever waits may then never get its turn.
  */
 import { keepFiles } from './files'
+import { showPushes } from './push'
 
 declare const self: ServiceWorkerGlobalScope
 
 keepFiles(self)
+showPushes(self)

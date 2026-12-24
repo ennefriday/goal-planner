@@ -1,7 +1,9 @@
+import { isPushOnly, webPush } from '@goalwren/platform/push'
 import { remindersSupported } from '@goalwren/platform/reminders'
 import { ErrorState, Loading, Skeleton, Switch } from '@goalwren/ui/components'
 import { Bell } from 'lucide-react'
 import { ReminderHelp } from './help'
+import { IPhoneNeeds } from './iphone'
 import { isFine, Permission } from './permission'
 import { QuietHoursSetting } from './quiet-hours'
 import { TestReminders } from './test-reminders'
@@ -32,9 +34,13 @@ export function NotificationsPage() {
     )
   }
   const { enabled, quiet } = settings
-  const state = onPhone
-    ? enabled && isFine(phone.access) && !phone.failed && 'On, at the exact time'
-    : 'They come on your Android phone'
+  const needs = webPush()
+  const isOn = enabled && isFine(phone.access) && !phone.failed
+  const state = isPushOnly()
+    ? isOn && 'On, with an internet connection'
+    : onPhone
+      ? isOn && 'On, at the exact time'
+      : needs === 'none' && 'They come on your Android phone'
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-lg bg-surface px-pad-md py-1.5">
@@ -46,6 +52,7 @@ export function NotificationsPage() {
           onChange={(on) => update('all', { enabled: on })}
         />
         {onPhone && enabled && <Permission {...phone} />}
+        {enabled && <IPhoneNeeds what={needs} />}
       </div>
       {enabled && (
         <div className="flex animate-unfold flex-col gap-8">
@@ -54,7 +61,7 @@ export function NotificationsPage() {
           {onPhone && (
             <div className="border-line border-b">
               {phone.access?.notifications === 'on' && <TestReminders onFailed={phone.look} />}
-              <ReminderHelp />
+              {!isPushOnly() && <ReminderHelp />}
             </div>
           )}
         </div>
