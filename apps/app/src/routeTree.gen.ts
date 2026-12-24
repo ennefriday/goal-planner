@@ -15,6 +15,7 @@ import { Route as HabitsRouteImport } from './routes/habits'
 import { Route as JournalRouteImport } from './routes/journal'
 import { Route as ProgressRouteImport } from './routes/progress'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as HabitsIdRouteImport } from './routes/habits.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,37 +47,59 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HabitsIdRoute = HabitsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => HabitsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/goals': typeof GoalsRoute
-  '/habits': typeof HabitsRoute
+  '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRoute
   '/progress': typeof ProgressRoute
   '/settings': typeof SettingsRoute
+  '/habits/$id': typeof HabitsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/goals': typeof GoalsRoute
-  '/habits': typeof HabitsRoute
+  '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRoute
   '/progress': typeof ProgressRoute
   '/settings': typeof SettingsRoute
+  '/habits/$id': typeof HabitsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/goals': typeof GoalsRoute
-  '/habits': typeof HabitsRoute
+  '/habits': typeof HabitsRouteWithChildren
   '/journal': typeof JournalRoute
   '/progress': typeof ProgressRoute
   '/settings': typeof SettingsRoute
+  '/habits/$id': typeof HabitsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/goals' | '/habits' | '/journal' | '/progress' | '/settings'
+  fullPaths:
+    | '/'
+    | '/goals'
+    | '/habits'
+    | '/journal'
+    | '/progress'
+    | '/settings'
+    | '/habits/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/goals' | '/habits' | '/journal' | '/progress' | '/settings'
+  to:
+    | '/'
+    | '/goals'
+    | '/habits'
+    | '/journal'
+    | '/progress'
+    | '/settings'
+    | '/habits/$id'
   id:
     | '__root__'
     | '/'
@@ -85,12 +108,13 @@ export interface FileRouteTypes {
     | '/journal'
     | '/progress'
     | '/settings'
+    | '/habits/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   GoalsRoute: typeof GoalsRoute
-  HabitsRoute: typeof HabitsRoute
+  HabitsRoute: typeof HabitsRouteWithChildren
   JournalRoute: typeof JournalRoute
   ProgressRoute: typeof ProgressRoute
   SettingsRoute: typeof SettingsRoute
@@ -140,13 +164,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/habits/$id': {
+      id: '/habits/$id'
+      path: '/$id'
+      fullPath: '/habits/$id'
+      preLoaderRoute: typeof HabitsIdRouteImport
+      parentRoute: typeof HabitsRoute
+    }
   }
 }
+
+interface HabitsRouteChildren {
+  HabitsIdRoute: typeof HabitsIdRoute
+}
+
+const HabitsRouteChildren: HabitsRouteChildren = {
+  HabitsIdRoute: HabitsIdRoute,
+}
+
+const HabitsRouteWithChildren =
+  HabitsRoute._addFileChildren(HabitsRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   GoalsRoute: GoalsRoute,
-  HabitsRoute: HabitsRoute,
+  HabitsRoute: HabitsRouteWithChildren,
   JournalRoute: JournalRoute,
   ProgressRoute: ProgressRoute,
   SettingsRoute: SettingsRoute,

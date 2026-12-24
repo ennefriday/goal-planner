@@ -1,5 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
+import type { Area } from '../areas'
+import { AreaBadge } from './area-icon'
 import { cx } from './cx'
 
 /* Real radio buttons and checkboxes sit invisibly on top of each option. The browser then gives
@@ -8,7 +10,13 @@ const HIDDEN_INPUT = 'absolute inset-0 z-1 size-full cursor-pointer appearance-n
 const OPTION =
   'choice pressable focus-ring-within flex min-h-11 items-center justify-center gap-2 py-2 text-center font-semibold text-ink has-checked:bg-primary has-checked:text-on-primary'
 
-export type Option<T extends string> = { value: T; label: string; icon?: LucideIcon }
+export type Option<T extends string> = {
+  value: T
+  label: string
+  icon?: LucideIcon
+  /** Shows this life area's colour and icon in front of the label. */
+  area?: Area
+}
 
 type GroupProps<T extends string> = {
   label: string
@@ -41,7 +49,10 @@ export function SegmentedControl<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className={cx(OPTION, 'min-w-fit flex-1 basis-0 rounded-sm px-pad-md')}
+            className={cx(
+              OPTION,
+              'min-w-fit flex-1 basis-0 rounded-sm px-3 max-[22rem]:px-2 max-[22rem]:text-label',
+            )}
           >
             <input
               type="radio"
@@ -62,6 +73,8 @@ export function SegmentedControl<T extends string>({
 type ChipsProps<T extends string> = GroupProps<T> & {
   /** Shares one line equally, for short options such as weekdays. */
   equal?: boolean
+  /** Shows only the icons. The labels are still read aloud. */
+  iconsOnly?: boolean
 } & (
     | { multiple?: false; value: T | null; onChange: (value: T) => void }
     | { multiple: true; value: readonly T[]; onChange: (value: T[]) => void }
@@ -69,7 +82,7 @@ type ChipsProps<T extends string> = GroupProps<T> & {
 
 /** A short list to pick one or several from, such as weekdays or a life area. */
 export function Chips<T extends string>(props: ChipsProps<T>) {
-  const { label, hideLabel, options, value, equal } = props
+  const { label, hideLabel, options, value, equal, iconsOnly } = props
   const name = useId()
   const toggle = (option: T) => {
     if (!props.multiple) return props.onChange(option)
@@ -82,14 +95,20 @@ export function Chips<T extends string>(props: ChipsProps<T>) {
   return (
     <fieldset className="min-w-0">
       <legend className={legendClass(hideLabel)}>{label}</legend>
-      <div className={cx('flex flex-wrap', equal ? 'gap-1.5' : 'gap-2')}>
+      <div
+        className={cx(
+          equal
+            ? 'grid auto-cols-fr grid-flow-col gap-1 max-[22rem]:grid-flow-row max-[22rem]:grid-cols-4'
+            : 'flex flex-wrap gap-2',
+        )}
+      >
         {options.map((option) => (
           <label
             key={option.value}
             className={cx(
               OPTION,
-              'min-w-11 rounded-sm bg-surface',
-              equal ? 'flex-1 basis-0 px-1' : 'px-pad-md',
+              'rounded-sm bg-surface',
+              equal ? 'min-w-0 px-0.5' : iconsOnly ? 'px-2' : 'px-pad-md',
             )}
           >
             <input
@@ -100,8 +119,9 @@ export function Chips<T extends string>(props: ChipsProps<T>) {
               onChange={() => toggle(option.value)}
               className={HIDDEN_INPUT}
             />
+            {option.area && <AreaBadge area={option.area} size="sm" />}
             {option.icon && <option.icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />}
-            <span className="min-w-0 break-words">{option.label}</span>
+            <span className={iconsOnly ? 'sr-only' : 'min-w-0 break-words'}>{option.label}</span>
           </label>
         ))}
       </div>

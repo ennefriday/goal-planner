@@ -20,7 +20,7 @@ export interface HabitOnDay extends Place {
   amount: number | null
   targetAmount: number | null
   /** For weekly and monthly habits: times done in this week or month, and how many it asks for. */
-  period: { done: number; target: number } | null
+  period: { unit: 'week' | 'month'; done: number; target: number } | null
   times: HabitTime[]
   /** Null while a new device is still downloading. */
   streak: Streak | null
@@ -37,6 +37,8 @@ export interface TaskOnDay extends Place {
 export interface DayPlan {
   day: Day
   habits: HabitOnDay[]
+  /** False when no habit is running or paused, so there is nothing that could be planned. */
+  anyHabits: boolean
   tasks: TaskOnDay[]
   routines: RoutineOnDay[]
   checkIn: Row<'check_ins'> | null
@@ -85,7 +87,8 @@ export async function dayPlan(store: Store, day: Day): Promise<DayPlan> {
       ...(await routineOn(store, routine, day)),
     })),
   )
-  return { day, habits, tasks, routines, checkIn }
+  const anyHabits = active.some((habit) => habit.status !== 'ended')
+  return { day, habits, anyHabits, tasks, routines, checkIn }
 }
 
 function habitOn(
@@ -107,7 +110,7 @@ function habitOn(
     targetAmount: targetOn(rows, day),
     period:
       occasion && occasion.unit !== 'day' && occasion.end >= asOf
-        ? { done: occasion.done, target: occasion.target }
+        ? { unit: occasion.unit, done: occasion.done, target: occasion.target }
         : null,
     times: timesOf(rows),
     streak: complete ? streakOf(history, asOf) : null,

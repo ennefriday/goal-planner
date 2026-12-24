@@ -6,11 +6,13 @@ import {
   buttonClass,
   Chips,
   ConfirmSheet,
+  Disclosure,
   EmptyState,
   ErrorState,
   IconButton,
   type ItemProps,
   Loading,
+  NumberField,
   PasswordField,
   ProgressBar,
   Row,
@@ -111,6 +113,9 @@ function Items() {
           ))}
         </RowList>
       </Part>
+      <Part title="Counting">
+        <Glasses />
+      </Part>
       <Part title="Every area">
         <Button
           variant="quiet"
@@ -140,6 +145,22 @@ function Items() {
         </Line>
       </Part>
     </>
+  )
+}
+
+function Glasses() {
+  const [count, setCount] = useState(2)
+  return (
+    <TileGrid label="Counting">
+      <Tile
+        area="health"
+        name="Drink water"
+        detail={`${count} of 3 glasses`}
+        state={count < 3 ? 'todo' : 'done'}
+        adds
+        onToggle={() => setCount(count < 3 ? count + 1 : 0)}
+      />
+    </TileGrid>
   )
 }
 
@@ -186,6 +207,8 @@ function Buttons() {
 
 function Fields() {
   const [name, setName] = useState('')
+  const [amount, setAmount] = useState('8')
+  const [open, setOpen] = useState(true)
   const [tried, setTried] = useState(false)
   return (
     <Part title="Fields">
@@ -214,6 +237,16 @@ function Fields() {
           error="This email is missing its ending, such as .com."
         />
         <TextField label="Unit" name="unit" defaultValue="Glasses" disabled />
+        <NumberField label="Glasses a day" max={20} value={amount} onChange={setAmount} />
+        <Disclosure label="Life area" value="Others" open={open} onToggle={() => setOpen(!open)}>
+          <Chips
+            label="Colour and icon"
+            iconsOnly
+            options={AREAS.map((area) => ({ value: area, label: AREA_NAMES[area], area }))}
+            value="health"
+            onChange={() => {}}
+          />
+        </Disclosure>
         <PasswordField label="Password" name="password" autoComplete="new-password" />
         <TextArea label="Why it matters" rows={3} name="why" help="Only you can see this." />
         <Button type="submit">Save habit</Button>

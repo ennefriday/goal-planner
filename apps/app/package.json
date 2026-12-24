@@ -15,6 +15,7 @@
   "dependencies": {
     "@capacitor/android": "9.2.1",
     "@capacitor/core": "9.2.1",
+    "@capacitor/haptics": "9.0.0",
     "@capacitor/local-notifications": "9.0.1",
     "@capgo/capacitor-social-login": "9.0.3",
     "@fontsource-variable/urbanist": "5.3.1",

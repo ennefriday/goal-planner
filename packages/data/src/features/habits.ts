@@ -2,9 +2,13 @@ import {
   addDays,
   consistencyOf,
   type Day,
+  type DayMark,
   daysBetween,
   firstEffectiveDay,
+  type HabitHistory,
   isPausedOn,
+  marksOf,
+  type Pause,
   type Schedule,
   type Streak,
   streakOf,
@@ -15,14 +19,17 @@ import {
   type HabitRows,
   habitRows,
   LATE_DAYS,
+  pauseNow,
   scheduleColumns,
   toSchedule,
 } from '../history'
 import { fixedId } from '../ids'
 import {
   check,
+  day as dayInput,
+  habitChange,
   habitInput,
-  habitPatch,
+  habitOrder,
   habitTimes,
   type Input,
   InputError,
@@ -51,15 +58,25 @@ export interface HabitSummary extends Place {
   times: HabitTime[]
   /** Null while a new device is still downloading: a streak from half the history would be wrong. */
   streak: Streak | null
+  /** Paused includes a pause that starts tomorrow, because today is already ticked. */
+  status: Habit['status']
+  /** The pause it is in. It ends by itself after `endsOn`, or stays until resumed. */
+  pause: Pause | null
+  /** Today and the six days before, oldest first. */
+  week: DayMark[]
 }
 
 export interface HabitDetails extends HabitSummary {
   consistency: { 7: number | null; 30: number | null; 90: number | null }
   logs: Row<'habit_logs'>[]
+  /** For `marksOf`, which draws any month. */
+  history: HabitHistory
 }
 
-export const timesOf = (rows: HabitRows): HabitTime[] =>
-  rows.times.map(({ time, followUps }) => ({ time, followUps }))
+/** Two offline devices can both add the same time. It is still one time. */
+export const timesOf = (rows: HabitRows): HabitTime[] => [
+  ...new Map(rows.times.map(({ time, followUps }) => [time, { time, followUps }])).values(),
+]
 
 export const targetOn = (rows: HabitRows, day: Day): number | null =>
   (rows.schedules.findLast((row) => row.startsOn <= day) ?? rows.schedules[0])?.targetAmount ?? null
@@ -89,7 +106,10 @@ async function saveSchedule(
 async function setTimes(writer: Writer, habitId: string, times: Input<typeof habitTimes>) {
   const old = live(await writer.db.habit_times.where('habitId').equals(habitId).toArray())
   for (const row of old) {
-    if (!times.some(({ time }) => time === row.time)) await writer.trash('habit_times', row.id)
+    const isExtra = old.find(({ time }) => time === row.time) !== row
+    if (isExtra || !times.some(({ time }) => time === row.time)) {
+      await writer.trash('habit_times', row.id)
+    }
   }
   for (const { time, followUps = null } of times) {
     const row = old.find((existing) => existing.time === time)
@@ -194,26 +214,38 @@ export async function restartWeeks(writer: Writer): Promise<void> {
   }
 }
 
-/** Ends the open pauses. One that would end before it began never happened, so it goes. */
-async function closePauses(writer: Writer, habit: Habit, lastDay: Day): Promise<void> {
+/**
+ * Ends the pauses that go on after a day, and says if there were any. One that would end before it began never
+ * happened, so it goes.
+ */
+async function closePauses(writer: Writer, habit: Habit, lastDay: Day): Promise<boolean> {
   const pauses = live(await writer.db.habit_pauses.where('habitId').equals(habit.id).toArray())
-  for (const pause of pauses.filter((p) => !p.endsOn)) {
+  const running = pauses.filter((pause) => !pause.endsOn || pause.endsOn > lastDay)
+  for (const pause of running) {
     // An open pause on an active habit was never in force (see history.ts).
-    if (habit.status === 'active' || pause.startsOn > lastDay) {
+    if ((habit.status === 'active' && !pause.endsOn) || pause.startsOn > lastDay) {
       await writer.trash('habit_pauses', pause.id)
     } else {
       await writer.save('habit_pauses', pause.id, { endsOn: lastDay })
     }
   }
+  return running.length > 0
 }
 
-export async function pauseHabit(writer: Writer, id: string): Promise<void> {
+/**
+ * Pauses until resumed, or up to and including a day. A pause with a last day ends by itself, so the habit's
+ * status stays active and the pause alone says when it rests.
+ */
+export async function pauseHabit(writer: Writer, id: string, until?: Day): Promise<void> {
   const habit = await writer.need('habits', id)
   if (habit.status !== 'active') return
-  await closePauses(writer, habit, writer.today)
   const startsOn = await effectiveDay(writer, id)
-  await writer.create('habit_pauses', { habitId: id, startsOn, endsOn: null })
-  await writer.save('habits', id, { status: 'paused', endedOn: null })
+  if (until !== undefined && check(dayInput, until) < startsOn) {
+    throw new InputError('Choose a later date', { until: 'Choose a later date' })
+  }
+  await closePauses(writer, habit, addDays(startsOn, -1))
+  await writer.create('habit_pauses', { habitId: id, startsOn, endsOn: until ?? null })
+  if (until === undefined) await writer.save('habits', id, { status: 'paused', endedOn: null })
   await writer.record('habits', habit, 'paused')
 }
 
@@ -228,6 +260,8 @@ export function habits(store: Store) {
 
   const summarise = async (rows: HabitRows, place: Place, today: Day): Promise<HabitSummary> => {
     const row = rows.schedules.findLast((s) => s.startsOn <= today) ?? rows.schedules[0]
+    const { status } = rows.habit
+    const pause = status === 'ended' ? null : pauseNow(rows.history.pauses, today)
     return {
       ...place,
       habit: rows.habit,
@@ -235,6 +269,9 @@ export function habits(store: Store) {
       targetAmount: targetOn(rows, today),
       times: timesOf(rows),
       streak: (await hasAllHistory(store)) ? streakOf(rows.history, today) : null,
+      status: pause ? 'paused' : status,
+      pause,
+      week: marksOf(rows.history, addDays(today, -6), today, today),
     }
   }
 
@@ -264,14 +301,28 @@ export function habits(store: Store) {
         })
       }),
 
-    update: (id: string, patch: Input<typeof habitPatch>): Promise<void> =>
+    /** Saves everything given, or nothing. A new schedule or target starts as `changeSchedule` says. */
+    update: (id: string, change: Input<typeof habitChange>): Promise<void> =>
       store.write(async (writer) => {
-        const { parent, ...fields } = check(habitPatch, patch)
-        await writer.need('habits', id)
+        const { parent, schedule, targetAmount, times, ...fields } = check(habitChange, change)
+        const habit = await writer.need('habits', id)
         if (fields.categoryId) await writer.need('categories', fields.categoryId)
         const columns =
           parent === undefined ? {} : await parentColumns(writer, PARENT_COLUMNS, parent)
         await writer.save('habits', id, { ...fields, ...columns })
+        if (times) await setTimes(writer, id, times)
+        if (!schedule && targetAmount === undefined) return
+        await reschedule(writer, habit, { schedule, targetAmount })
+        await writer.record('habits', habit, 'schedule_changed')
+      }),
+
+    /** The user's own order, first to last. It also decides who comes first on Today at the same time. */
+    setOrder: (ids: Input<typeof habitOrder>): Promise<void> =>
+      store.write(async (writer) => {
+        for (const [sort, id] of check(habitOrder, ids).entries()) {
+          await writer.need('habits', id)
+          await writer.save('habits', id, { sort })
+        }
       }),
 
     /**
@@ -292,13 +343,15 @@ export function habits(store: Store) {
         await setTimes(writer, id, check(habitTimes, times))
       }),
 
-    pause: (id: string): Promise<void> => store.write((writer) => pauseHabit(writer, id)),
+    pause: (id: string, until?: Day): Promise<void> =>
+      store.write((writer) => pauseHabit(writer, id, until)),
 
     resume: (id: string): Promise<void> =>
       store.write(async (writer) => {
         const habit = await writer.need('habits', id)
-        if (habit.status !== 'paused') return
-        await closePauses(writer, habit, addDays(writer.today, -1))
+        if (habit.status === 'ended') return
+        const closed = await closePauses(writer, habit, addDays(writer.today, -1))
+        if (!closed && habit.status === 'active') return
         await writer.save('habits', id, { status: 'active', endedOn: null })
         await writer.record('habits', habit, 'resumed')
       }),
@@ -318,6 +371,8 @@ export function habits(store: Store) {
       store.write(async (writer) => {
         const habit = await writer.need('habits', id)
         if (habit.status !== 'ended') return
+        // It may have ended while paused, earlier today.
+        await closePauses(writer, habit, addDays(writer.today, -1))
         const startsOn = addDays(habit.endedOn ?? writer.today, 1)
         const endsOn = addDays(writer.today, -1)
         if (startsOn <= endsOn) {
@@ -382,6 +437,7 @@ export function habits(store: Store) {
         ...(await summarise(rows, await (await placer(db))(habit), today)),
         consistency: { 7: consistency(7), 30: consistency(30), 90: consistency(90) },
         logs: rows.history.logs as Row<'habit_logs'>[],
+        history: rows.history,
       }
     },
   }

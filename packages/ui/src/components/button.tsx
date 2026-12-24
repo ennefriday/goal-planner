@@ -67,6 +67,31 @@ export function Button({
   )
 }
 
+type FloatingButtonProps = Omit<ComponentProps<'button'>, 'className' | 'children'> & {
+  icon: LucideIcon
+  label: string
+}
+
+/** The one thing a phone screen is most often opened to do. It floats above the tabs, at the bottom right. */
+export function FloatingButton({
+  icon: Icon,
+  label,
+  type = 'button',
+  ...rest
+}: FloatingButtonProps) {
+  return (
+    <button
+      {...rest}
+      type={type}
+      aria-label={label}
+      data-floating
+      className="pressable fixed! right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 grid size-14 place-items-center rounded-md bg-primary text-on-primary shadow-float desk:hidden"
+    >
+      <Icon aria-hidden className="size-6" strokeWidth={2.4} />
+    </button>
+  )
+}
+
 type IconButtonProps = Omit<
   ComponentProps<'button'>,
   'className' | 'disabled' | 'children' | 'aria-label'

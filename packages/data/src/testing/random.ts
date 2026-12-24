@@ -1,4 +1,5 @@
 /** Random work on several devices with a bad connection. In the end nobody may have lost or doubled anything. */
+import { addDays } from '@goalwren/domain'
 import { expect } from 'vitest'
 import { InputError } from '../input'
 import { expectSame, pause, TestDevice, type TestServer } from './harness'
@@ -110,6 +111,7 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
         () => (status === 'active' ? data.habits.tick(habit.id) : data.habits.resume(habit.id)),
         () => (status === 'active' ? data.habits.untick(habit.id) : data.habits.reopen(habit.id)),
         () => (status === 'active' ? data.habits.pause(habit.id) : data.habits.end(habit.id)),
+        async () => data.habits.pause(habit.id, addDays(await data.today(), 2)),
         () =>
           data.habits.changeSchedule(habit.id, {
             schedule: pick([

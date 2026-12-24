@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Day } from './day'
 import {
+  firstDayOf,
   firstEffectiveDay,
   type HabitHistory,
   type HabitPlan,
@@ -23,6 +24,14 @@ const habit = (
   pauses: HabitPlan['pauses'] = [],
   firstDay = versions[0]?.startsOn ?? '2026-12-21',
 ): HabitPlan => ({ firstDay, versions, pauses })
+
+it('a new habit starts on the first day it asks for something', () => {
+  const day = '2026-12-23' // a Wednesday
+  expect(firstDayOf({ type: 'daily' }, day)).toBe(day)
+  expect(firstDayOf({ type: 'every_n_days', everyNDays: 3 }, day)).toBe(day)
+  expect(firstDayOf({ type: 'weekdays', weekdays: [3] }, day)).toBe(day)
+  expect(firstDayOf({ type: 'weekdays', weekdays: [1, 2] }, day)).toBe('2026-12-28')
+})
 
 describe('versionOn', () => {
   const daily = from('2026-12-01', { type: 'daily' })

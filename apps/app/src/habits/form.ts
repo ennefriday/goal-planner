@@ -1,0 +1,141 @@
+import type { HabitDetails, HabitTime } from '@goalwren/data'
+import {
+  numberWords,
+  parseNumber,
+  type Schedule,
+  scheduleWords,
+  timeWords,
+  type Weekday,
+  type WeekStart,
+} from '@goalwren/domain'
+import type { Area } from '@goalwren/ui/areas'
+
+/** The habit form as it is typed. Numbers stay text until they are saved. */
+export interface HabitForm {
+  name: string
+  rhythm: Schedule['type']
+  weekdays: Weekday[]
+  perWeek: string
+  perMonth: string
+  everyDays: string
+  times: HabitTime[]
+  target: string
+  unit: string
+  categoryId: string | null
+  /** A life area to make when the habit is saved. */
+  newArea: { name: string; color: Area } | null
+}
+
+const NEW: HabitForm = {
+  name: '',
+  rhythm: 'daily',
+  weekdays: [1, 2, 3, 4, 5],
+  perWeek: '3',
+  perMonth: '4',
+  everyDays: '3',
+  times: [],
+  target: '',
+  unit: '',
+  categoryId: null,
+  newArea: null,
+}
+
+export function formOf(details?: HabitDetails): HabitForm {
+  if (!details) return NEW
+  const { habit, schedule, targetAmount, times } = details
+  return {
+    ...NEW,
+    name: habit.name,
+    rhythm: schedule.type,
+    ...(schedule.type === 'weekdays' && { weekdays: [...schedule.weekdays] }),
+    ...(schedule.type === 'weekly' && { perWeek: String(schedule.timesPerPeriod) }),
+    ...(schedule.type === 'monthly' && { perMonth: String(schedule.timesPerPeriod) }),
+    ...(schedule.type === 'every_n_days' && { everyDays: String(schedule.everyNDays) }),
+    times,
+    target: targetAmount === null ? '' : String(targetAmount),
+    unit: habit.unit ?? '',
+    categoryId: habit.categoryId,
+  }
+}
+
+export function scheduleOf(form: HabitForm) {
+  switch (form.rhythm) {
+    case 'weekdays':
+      return { type: form.rhythm, weekdays: form.weekdays }
+    case 'weekly':
+      return { type: form.rhythm, timesPerPeriod: parseNumber(form.perWeek) }
+    case 'monthly':
+      return { type: form.rhythm, timesPerPeriod: parseNumber(form.perMonth) }
+    case 'every_n_days':
+      return { type: form.rhythm, everyNDays: parseNumber(form.everyDays) }
+    default:
+      return { type: form.rhythm }
+  }
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+export const isChanged = (form: HabitForm, before: HabitForm) => !same(form, before)
+
+/** Counting is on as soon as something is typed. A unit without a number is then told apart as a mistake. */
+export const counts = (form: HabitForm) => form.target.trim() !== '' || form.unit.trim() !== ''
+
+export const changesSchedule = (form: HabitForm, before: HabitForm) =>
+  !same(scheduleOf(form), scheduleOf(before)) || form.target !== before.target
+
+/** Only what differs, so an edit never undoes what another device changed in the meantime. */
+export function changesOf(form: HabitForm, before: HabitForm) {
+  return {
+    ...(form.name !== before.name && { name: form.name }),
+    ...(form.unit !== before.unit && { unit: form.unit }),
+    ...(form.categoryId !== before.categoryId && { categoryId: form.categoryId }),
+    ...(!same(scheduleOf(form), scheduleOf(before)) && { schedule: scheduleOf(form) }),
+    ...(form.target !== before.target && { targetAmount: parseNumber(form.target) }),
+    ...(!same(form.times, before.times) && { times: form.times }),
+  }
+}
+
+export const newHabitOf = (form: HabitForm) => ({
+  name: form.name,
+  unit: form.unit,
+  categoryId: form.categoryId,
+  schedule: scheduleOf(form),
+  times: form.times,
+  ...(counts(form) && { kind: 'amount' as const, targetAmount: parseNumber(form.target) }),
+})
+
+/** The parts of the form that open and close. */
+export type Part = 'schedule' | 'times' | 'target' | 'area'
+
+/** Which part holds a wrong field, by the name the storage layer gives it. */
+export function partOf(field: string): Part | undefined {
+  if (field.startsWith('schedule')) return 'schedule'
+  if (field.startsWith('times')) return 'times'
+  if (field === 'targetAmount' || field === 'unit') return 'target'
+  if (field === 'categoryId' || field === 'newArea') return 'area'
+  return undefined
+}
+
+export function rhythmWords(form: HabitForm, weekStart: WeekStart): string {
+  const schedule = scheduleOf(form)
+  const number = schedule.timesPerPeriod ?? schedule.everyNDays ?? 1
+  if (!(number >= 1) || (form.rhythm === 'weekdays' && form.weekdays.length === 0)) {
+    return 'Not chosen yet'
+  }
+  return scheduleWords(schedule, { weekStart })
+}
+
+export const timesWords = (times: readonly HabitTime[]) =>
+  times.length ? times.map(({ time }) => (time ? timeWords(time) : '…')).join(', ') : 'Any time'
+
+export function targetWords(form: HabitForm): string {
+  const target = parseNumber(form.target)
+  return target > 0 ? `${numberWords(target)} ${form.unit}`.trim() : 'Off'
+}
+
+/** Times people often want, offered in this order as the starting point of a new one. */
+const USUAL = ['08:00', '12:00', '18:00', '21:00', '06:00', '15:00']
+export const nextTime = (times: readonly HabitTime[]): HabitTime => ({
+  time: USUAL.find((time) => !times.some((given) => given.time === time)) ?? '',
+  followUps: null,
+})
