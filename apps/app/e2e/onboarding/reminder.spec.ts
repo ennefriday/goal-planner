@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test'
 import { onAndroid, type PhoneOptions } from '../phone'
-import { button, expect, press, Q, test, title, write } from './open'
+import { button, expect, press, Q, skip, test, title, write } from './open'
 
 /** To the last screen, with a habit in the evening unless `when` says otherwise. */
 async function toEnd(page: Page, when = 'Evening') {
-  await press(page, 'Skip')
-  await press(page, 'Skip')
+  await skip(page, Q.areas)
+  await skip(page, Q.goal)
   await write(page, Q.habit, 'Read')
   await page.getByRole('radio', { name: when }).check()
   await press(page, 'Next')

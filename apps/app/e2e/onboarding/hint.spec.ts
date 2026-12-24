@@ -1,10 +1,10 @@
 import { rowsOf } from '../phone'
-import { button, expect, press, profileOf, Q, reopen, test, title, write } from './open'
+import { button, expect, press, profileOf, Q, reopen, skip, test, title, write } from './open'
 
 test('one quiet line offers what is still missing, one at a time', async ({ page, open }) => {
   await open()
-  await press(page, 'Skip')
-  await press(page, 'Skip')
+  await skip(page, Q.areas)
+  await skip(page, Q.goal)
   await write(page, Q.habit, 'Read')
   await press(page, 'Next')
   await press(page, 'Later today')
