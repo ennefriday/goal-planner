@@ -1,6 +1,19 @@
 import type { Page } from '@playwright/test'
 import { rowsOf } from '../phone'
-import { button, expect, field, made, press, Q, reopen, TODAY, test, title, write } from './open'
+import {
+  button,
+  expect,
+  field,
+  made,
+  press,
+  Q,
+  reopen,
+  skip,
+  TODAY,
+  test,
+  title,
+  write,
+} from './open'
 
 const idea = (page: Page, name: string) => page.getByRole('listitem').getByRole('button', { name })
 const steps = (page: Page) => page.getByRole('progressbar', { name: 'Welcome' })
@@ -187,8 +200,8 @@ test('back and forward changes the same goal and habit', async ({ page, open }) 
 
 test('a tick by mistake can be taken back, and later is fine too', async ({ page, open }) => {
   await open()
-  await press(page, 'Skip')
-  await press(page, 'Skip')
+  await skip(page, Q.areas)
+  await skip(page, Q.goal)
   await write(page, Q.habit, 'Read')
   await press(page, 'Next')
   const tile = button(page, /^Read/)

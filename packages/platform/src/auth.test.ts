@@ -85,6 +85,21 @@ describe('creating an account', () => {
     })
   })
 
+  it('remembers that the account was made here, and only then', async () => {
+    await auth.createAccount('new@example.com', 'long enough')
+    await auth.confirmEmail('new@example.com', lastCode())
+    expect(auth.authState().account?.isNew).toBe(true)
+    await open()
+    expect(auth.authState().account?.isNew).toBe(true)
+    // Signing in again on this device changes nothing about it. On another device it isn't new.
+    await auth.signIn('new@example.com', 'long enough')
+    expect(auth.authState().account?.isNew).toBe(true)
+    localStorage.clear()
+    await open()
+    await auth.signIn('new@example.com', 'long enough')
+    expect(auth.authState().account?.isNew).toBeUndefined()
+  })
+
   it('looks the same for an address that has an account', async () => {
     server.addUser('known@example.com', 'secret words')
     expect(await auth.createAccount('known@example.com', 'long enough')).toBeNull()

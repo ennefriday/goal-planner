@@ -12,6 +12,12 @@ export const title = (page: Page, name: string | RegExp) =>
 export const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' })
 export const field = (page: Page) => page.getByRole('textbox')
+/** Skips this step once it has come. A second tap right after the first one doesn't count. */
+export async function skip(page: Page, step: string) {
+  await expect(title(page, step)).toBeVisible()
+  await press(page, 'Skip')
+}
+
 /** Writes once this step has come. The field of the last one is there a moment longer. */
 export async function write(page: Page, step: string, words: string) {
   await expect(title(page, step)).toBeVisible()
