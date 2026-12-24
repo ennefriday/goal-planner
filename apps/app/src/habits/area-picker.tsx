@@ -2,23 +2,22 @@ import { useLive } from '@goalwren/data/react'
 import { AREA_NAMES, AREAS } from '@goalwren/ui/areas'
 import { Chips, type Option, TextField } from '@goalwren/ui/components'
 import { Plus } from 'lucide-react'
-import { areaOf } from './area'
-import type { HabitForm } from './form'
+import { type AreaChoice, areaOf } from './area'
 
 const NONE = 'none'
 const NEW = 'new'
 const COLOURS = AREAS.map((area) => ({ value: area, label: AREA_NAMES[area], area }))
 
 type AreaPickerProps = {
-  form: Pick<HabitForm, 'categoryId' | 'newArea'>
-  set: (change: Partial<HabitForm>) => void
+  form: AreaChoice
+  set: (change: Partial<AreaChoice>) => void
   error?: string
 }
 
-/** The user's life areas to choose from, or a new one. It is made when the habit is saved. */
+/** The user's life areas to choose from, or a new one. It is made when the form is saved. */
 export function AreaPicker({ form: { categoryId, newArea }, set, error }: AreaPickerProps) {
   const { value: areas = [] } = useLive((data) => data.categories.list(), [])
-  // A habit without an area is under Others. When that area is on the list, it stands for both.
+  // Without an area, an item is under Others. When that area is on the list, it stands for both.
   const others = areas.find((area) => area.isDefault && area.color === 'others')?.id ?? NONE
   const options: Option<string>[] = [
     ...areas.map((area) => ({ value: area.id, label: area.name, area: areaOf(area).area })),
