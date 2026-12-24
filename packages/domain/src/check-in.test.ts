@@ -46,7 +46,7 @@ type CheckIn = Parameters<typeof checkInCard>[1]
 const none: CheckIn = { morningAt: null, mood: null }
 const morning = { morningAt: '2026-12-23T07:00:00Z', mood: null }
 const evening = { morningAt: null, mood: 4 }
-const card = (part: PartOfDay, checkIn: CheckIn, putAway = false) =>
+const card = (part: PartOfDay, checkIn: CheckIn, putAway: Parameters<typeof checkInCard>[2] = []) =>
   checkInCard(part, checkIn, putAway)
 
 it('asks in the morning and in the evening, and not in between', () => {
@@ -70,10 +70,13 @@ it('a finished evening stays, also when the clock goes back', () => {
   }
 })
 
-it('shows nothing once it is put away', () => {
-  for (const part of ['morning', 'midday', 'evening'] as const) {
-    for (const checkIn of [null, morning, evening]) expect(card(part, checkIn, true)).toBeNull()
-  }
+it('puts the morning and the evening away each on their own', () => {
+  expect(card('morning', none, ['morning'])).toBeNull()
+  expect(card('midday', morning, ['morning'])).toBeNull()
+  expect(card('evening', none, ['morning'])).toEqual({ half: 'evening', done: false })
+  expect(card('evening', evening, ['evening'])).toBeNull()
+  expect(card('morning', none, ['evening'])).toEqual({ half: 'morning', done: false })
+  expect(card('evening', none, ['morning', 'evening'])).toBeNull()
 })
 
 const task = (id: string, status = 'todo') => ({ task: { id, status } })
