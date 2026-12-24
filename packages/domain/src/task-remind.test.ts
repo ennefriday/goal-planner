@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NOTIFY_DEFAULTS, QUIET_DEFAULT, type RemindingTask } from './notify'
-import {
-  afterQuietHours,
-  chosenProblem,
-  firstChosen,
-  remindChoices,
-  remindFor,
-  remindPlan,
-} from './task-remind'
+import { chosenProblem, firstChosen, remindChoices, remindFor, remindPlan } from './task-remind'
 
 const ZONE = 'Africa/Lagos'
 /** 10:00 in Lagos, on a Thursday. */
@@ -132,12 +125,10 @@ describe('when it really comes', () => {
     const comes = { kind: 'comes', time: '07:00', held: true }
     expect(plan({ dueTime: '06:00' })).toEqual({ ...comes, day: '2026-12-26' })
     expect(plan({ dueTime: '23:00' })).toEqual({ ...comes, day: '2026-12-27' })
-    const lunch = { from: '12:00', to: '13:00' }
-    expect(afterQuietHours(lunch, '2026-12-26', '12:30')).toEqual({
-      day: '2026-12-26',
-      time: '13:00',
-    })
-    expect(afterQuietHours(null, '2026-12-26', '12:30').time).toBe('12:30')
+    const lunch = { ...settings, quiet: { from: '12:00', to: '13:00' } }
+    const at = { kind: 'comes', day: '2026-12-26', time: '13:00', held: true }
+    expect(plan({ dueTime: '12:30' }, lunch)).toEqual(at)
+    expect(plan({ dueTime: '13:00' }, lunch)).toEqual({ ...at, held: false })
   })
   it('says what has passed. Late ones are counted each morning', () => {
     expect(plan({ dueDate: '2026-12-24' })).toEqual({ kind: 'passed' })

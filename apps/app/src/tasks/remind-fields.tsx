@@ -31,7 +31,7 @@ type RemindFieldsProps = {
 /** When a task reminds: the usual moment, a while before, a chosen one, or never. */
 export function RemindFields({ task, plan, onChange, error, onLeave }: RemindFieldsProps) {
   const { value, options } = remindChoices(task, new Date(), zone())
-  const chosen = task.reminderAt ? momentParts(task.reminderAt, zone()) : null
+  const chosen = task.reminderAt ? momentParts(new Date(task.reminderAt), zone()) : null
   const pick = (part: { day?: string | null; time?: string | null }) => {
     const { day, time } = { ...(chosen ?? { day: null, time: '09:00' }), ...part }
     // A moment needs both, so an emptied field gets back what it had.

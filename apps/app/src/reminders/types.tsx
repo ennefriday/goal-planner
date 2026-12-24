@@ -78,7 +78,11 @@ export function Types({ settings, update }: TypesProps) {
         'deadlines',
         Flag,
         'Deadlines',
-        alone ? quietWords(quiet, morning.time) : 'With the morning one',
+        morning.enabled
+          ? 'With the morning one'
+          : alone
+            ? quietWords(quiet, morning.time)
+            : undefined,
         alone && timeOf('morning', 'Deadlines'),
       )}
       {line(
