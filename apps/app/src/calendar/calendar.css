@@ -54,6 +54,19 @@
   }
 }
 
+/* Above the list where they are not beside it (use-room.ts). The margins take back the room, so nothing shifts. */
+@media (width < 64rem) {
+  .calendar-pinned {
+    --above: max(8px, env(safe-area-inset-top));
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin-block: calc(-1 * var(--above)) -8px;
+    padding-block: var(--above) 8px;
+    background: var(--bg);
+  }
+}
+
 /* The number of the chosen day sits in a disc that pops up under it. */
 .calendar-chosen::before {
   position: absolute;

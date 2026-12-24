@@ -38,6 +38,8 @@ for (const view of ['month', 'week']) {
     me,
   }) => {
     await openCalendar(page, two, view === 'week' ? '/calendar?view=week' : '/calendar')
+    const hint = page.getByText('Hold a task to move it to another day.')
+    await expect(hint).toBeVisible({ visible: isMobile })
     const friday =
       view === 'week' && !isMobile
         ? page.getByRole('region', { name: /^Friday 25/ })
@@ -49,6 +51,7 @@ for (const view of ['month', 'week']) {
       over: () => expect(page.getByText('To Friday')).toBeVisible(),
     })
     await expect(message(page).getByText('Moved to Friday')).toBeVisible()
+    await expect(hint).toBeHidden()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(friday).toHaveAccessibleName(/^Friday 25 December, 1 task due$/)
     await expect
@@ -100,9 +103,13 @@ test('from far down a long day, a task still finds the days', async ({
     },
   })
   await settled(page)
+  // Far down on a phone: the days are out of sight by then.
   await drag(page, line(page, 'Task 17'), day(page, 'Tuesday 29'), {
     isMobile,
-    over: () => expect(page.getByText('To Tuesday')).toBeVisible(),
+    over: async () => {
+      await expect(page.getByText('To Tuesday')).toBeVisible()
+      await expect(day(page, 'Tuesday 29')).toBeInViewport({ ratio: 0.9 })
+    },
   })
   await expect(message(page).getByText('Moved to Tuesday')).toBeVisible()
 })

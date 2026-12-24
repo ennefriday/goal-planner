@@ -75,6 +75,8 @@ function Calendar({ today, weekStart }: { today: Day; weekStart: WeekStart }) {
     [start, end, tries],
   )
   const glances = useKept(value)
+  // The month is read before the day, so that a slow phone shows it as soon as it can.
+  const listed = useKept(value && on)
   const { openTask, addTask, sheet } = useTasks(today)
 
   /** Choosing and stepping change this screen and don't add to the way back. */
@@ -103,7 +105,6 @@ function Calendar({ today, weekStart }: { today: Day; weekStart: WeekStart }) {
 
   if (error) return <Broken onRetry={() => setTries(tries + 1)} />
   const columns = hasRoom && view === 'week'
-  const add = () => addTask(on)
   return (
     <>
       <Screen
@@ -180,13 +181,17 @@ function Calendar({ today, weekStart }: { today: Day; weekStart: WeekStart }) {
                 />
               }
             >
-              <DayList day={on} today={today} onOpen={openTask} onAdd={add} />
+              {listed && <DayList day={listed} today={today} onOpen={openTask} onAdd={addTask} />}
             </Beside>
           )}
         </MoveTasks>
       </Screen>
       {!columns && (
-        <FloatingButton icon={Plus} label={`Add a task ${onDay(on, today)}`} onClick={add} />
+        <FloatingButton
+          icon={Plus}
+          label={`Add a task ${onDay(on, today)}`}
+          onClick={() => addTask(on)}
+        />
       )}
       {sheet}
     </>
@@ -205,7 +210,8 @@ function Beside({
 }) {
   return (
     <div className={hasRoom ? 'grid grid-cols-2 items-start gap-10' : 'flex flex-col gap-6'}>
-      <div className={hasRoom ? 'sticky top-10' : undefined}>{calendar}</div>
+      {/* Without a box of its own, the days can stay in view beside all of the list. */}
+      <div className={hasRoom ? 'sticky top-10' : 'contents'}>{calendar}</div>
       <div className="min-w-0">{children}</div>
     </div>
   )

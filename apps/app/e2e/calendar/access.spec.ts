@@ -36,23 +36,21 @@ async function problems(page: Page) {
 }
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`no automatic accessibility problems in the ${theme} theme`, async ({
-    page,
-    openCalendar,
-    isMobile,
-  }) => {
-    // Tall enough that nothing is half scrolled away.
-    await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 2400 })
-    await page.emulateMedia({ colorScheme: theme })
-    await openCalendar(page, seed)
-    for (const path of PLACES) {
-      await visit(page, path)
+  for (const path of PLACES) {
+    test(`no automatic accessibility problems at ${path} in the ${theme} theme`, async ({
+      page,
+      openCalendar,
+      isMobile,
+    }) => {
+      // Tall enough that nothing is half scrolled away.
+      await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 2400 })
+      await page.emulateMedia({ colorScheme: theme })
+      await openCalendar(page, seed, path)
+      const habits = page.getByRole('button', { name: /^\d habits?$/ }).first()
+      if (await habits.isVisible()) await habits.click()
       expect(await problems(page)).toEqual([])
-    }
-    const habits = page.getByRole('button', { name: /^\d habits?$/ }).first()
-    if (await habits.isVisible()) await habits.click()
-    expect(await problems(page)).toEqual([])
-  })
+    })
+  }
 }
 
 /** What sticks out of a 320px screen. */
