@@ -5,7 +5,7 @@ import { tapFeedback } from '@goalwren/platform/haptics'
 import { Button, IconButton } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWishes } from '../wishes'
 import { EveningLines } from './evening-lines'
 import { MoodFace, MoodPicker } from './moods'
@@ -24,18 +24,20 @@ const NEW_ENTRY: string = '/journal/new'
 /** Five faces. One tap is a whole check-in, and what comes after it is optional. */
 export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: EveningCardProps) {
   const data = useData()
-  const heading = useId()
   const { wishes, ask } = useWishes<number>(checkIn)
   const [open, setOpen] = useState(false)
+  /** What was there when it opened belongs to the locked journal. What is typed after that is on screen anyway. */
+  const [sealed, setSealed] = useState(false)
   const [first, setFirst] = useState(false)
   const faces = useRef<HTMLFieldSetElement>(null)
   /** The user opened or closed it just now, so the focus goes along. */
   const moved = useRef(false)
   const mood = wishes.mood?.value ?? checkIn?.mood ?? null
+  const writing = open && mood !== null
 
-  const move = (next: boolean) => {
-    moved.current = true
-    setOpen(next)
+  const show = () => {
+    if (!open) setSealed(locked && Boolean(checkIn?.win || checkIn?.improve))
+    setOpen(true)
   }
   useEffect(() => {
     if (open && moved.current) {
@@ -45,10 +47,10 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
   }, [open])
 
   useEffect(() => {
-    if (!open) return
+    if (!writing) return
     onWriting(true)
     return () => onWriting(false)
-  }, [open, onWriting])
+  }, [writing, onWriting])
 
   // Whoever picks up the phone next must not find the words on screen.
   useEffect(() => {
@@ -61,7 +63,7 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
 
   const feel = (value: number) => {
     tapFeedback()
-    setOpen(true)
+    show()
     void ask('mood', value, async () => {
       const saved = await data.checkIns.saveEvening({ mood: value }, day)
       if (saved.first) setFirst(true)
@@ -73,7 +75,10 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
       <Opener
         quiet
         icon={<MoodFace mood={mood} className="size-5" />}
-        onOpen={() => move(true)}
+        onOpen={() => {
+          moved.current = true
+          show()
+        }}
         ref={(node) => {
           if (!node || !moved.current) return
           node.focus({ preventScroll: true })
@@ -90,9 +95,7 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
     <div className="max-w-xl rounded-lg bg-surface p-pad-md pt-2">
       {/* As high without the button, so that the faces stay under the finger. */}
       <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
-        <h2 id={heading} className="font-bold text-title">
-          How was today?
-        </h2>
+        <h2 className="font-bold text-title">How was today?</h2>
         {mood === null && (
           <div className="-mr-2">
             <IconButton icon={X} label="Put away for today" onClick={onPutAway} />
@@ -103,13 +106,17 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
       <p role="status" className="text-label text-muted">
         {mood !== null && (
           <span className="block animate-fade-in pt-3">
-            {first ? WELCOME : 'Saved. Add a line or two if you like.'}
+            {sealed
+              ? 'Saved. Your win and the line for tomorrow are locked with your journal.'
+              : first
+                ? WELCOME
+                : 'Saved. Add a line or two if you like.'}
           </span>
         )}
       </p>
       {mood !== null && (
         <div className="flex animate-fade-in flex-col gap-4 pt-4">
-          <EveningLines day={day} checkIn={checkIn} locked={locked} />
+          {!sealed && <EveningLines day={day} checkIn={checkIn} />}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Link
               to={NEW_ENTRY}
@@ -118,7 +125,14 @@ export function EveningCard({ day, checkIn, locked, onWriting, onPutAway }: Even
             >
               Write more
             </Link>
-            <Button onClick={() => move(false)}>Done</Button>
+            <Button
+              onClick={() => {
+                moved.current = true
+                setOpen(false)
+              }}
+            >
+              Done
+            </Button>
           </div>
         </div>
       )}
