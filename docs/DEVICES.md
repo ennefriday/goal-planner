@@ -21,13 +21,20 @@ and on a computer the keyboard.
 
 | Key | Does |
 |---|---|
-| `Ctrl` + `K` | Opens search from anywhere. It also finds screens and "Add a task", "Add a habit", "New entry" |
-| `N` | Adds a task |
+| `Ctrl` + `K` (`Cmd` + `K` on a Mac) | Opens search over the screen there is. It also finds the app's screens, and "Add a task", "Add a habit", "New entry" |
+| `N` | Adds a task, over the screen there is |
 | `T` | Goes to Today |
-| `1` to `8` | Opens a place in the sidebar |
+| `1` to `8` | Opens a place in the sidebar: Today, Goals, Habits, Routines, Calendar, Journal, Progress, Settings |
 | `?` | Shows this list |
 
-Single keys do nothing while typing or while a sheet is open. They work in any browser on a computer too.
+- Single keys do nothing while typing, while a sheet, dialog or menu is open, while the journal's PIN is asked, with
+  `Ctrl`, `Alt` or `Cmd` held, or on a screen without the menu (welcome, sign-in, a routine that runs, the weekly review).
+  A held key counts once. They work in any browser on a computer too, and on a phone with a real keyboard.
+- `Ctrl` + `K` does nothing in the welcome, on the sign-in screen or while a sheet is open, so that nothing half written
+  is left behind.
+- Letters follow what is printed on the key. A keyboard without Latin letters goes by where the key sits.
+- The list has one switch, "Keyboard shortcuts", for the single keys, kept on this device. On a computer the list is also
+  in Settings, About, and tooltips name the keys. Phones show none of this.
 
 ### The window
 

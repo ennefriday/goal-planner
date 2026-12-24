@@ -1,7 +1,7 @@
 import MiniSearch from 'minisearch'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { offlineData } from '../testing/harness'
-import { createIndex, type Find } from './search'
+import { beginsWords, createIndex, type Find, foundKey } from './search'
 
 let world: Awaited<ReturnType<typeof offlineData>>
 beforeEach(async () => {
@@ -186,4 +186,27 @@ it('builds the index of 1,000 items in under 50 ms', () => {
   // The fastest run, so that a busy machine doesn't fail the test.
   expect(Math.min(...times)).toBeLessThan(50)
   expect(median).toBeGreaterThan(0)
+})
+
+describe('short names, such as those of screens', () => {
+  it('match from the start of their words, in any order, without accents', () => {
+    expect(beginsWords('Add a task', 'task ad')).toBe(true)
+    expect(beginsWords('Ètò Today', 'eto')).toBe(true)
+    expect(beginsWords('Add a task', 'ask')).toBe(false)
+    expect(beginsWords('Add a task', ' ')).toBe(false)
+  })
+})
+
+describe('what was opened before', () => {
+  it('comes back by its key, in the order asked, without what is gone', async () => {
+    const { goal, task } = await seed()
+    const keys = [
+      foundKey({ type: 'tasks', id: task }),
+      'goals:gone',
+      foundKey({ type: 'goals', id: goal }),
+    ]
+    const found = (await open()).byKeys(keys)
+    expect(found.map(({ title }) => title)).toEqual(['Pack the bag', 'Run a marathon'])
+    expect(found[0]?.extract).toBeNull()
+  })
 })
