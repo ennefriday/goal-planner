@@ -19,7 +19,7 @@ Screen → storage layer → Dexie (on device) → outbox → Supabase
 ```
 apps/
   app/            React app: screens, routes, components
-    android/      Capacitor project
+    android/      Capacitor project, and our own code for push
     src-tauri/    Windows project
   site/           Astro landing page
   worker/         Cloudflare Worker: sends push. It wakes by the clock and has no web address
@@ -100,7 +100,19 @@ Only the web version uses a service worker.
 - Android limits exact alarms. The user is asked for permission with a clear reason. If they refuse,
   reminders still come but may be up to an hour late.
 - Some low-cost phones stop background apps. Settings includes a "Reminders not arriving?" check.
-- **Web version:** the Worker checks every minute for due reminders and sends push.
+- **Push** adds what a phone can't do alone: reminders for days 8 to 21, and taking away what was ticked on another
+  device. The app plans, Supabase keeps, the Worker sends, and our own Android service shows it, also while the app is
+  closed.
+
+```
+packages/domain    what is planned for the phone and for the server, and what is over
+packages/data      calls the three push functions, and knows the account's devices
+packages/platform  push.ts, the only file that talks to our Android plugin
+apps/app/src/push  when to save, whether the server still has the right list, telling others, signing out
+apps/app/android   PushService: checks the account, then goes through the reminder plugin
+```
+
+- **Web version:** the server part is ready. The rest comes with Phase 8.
 - Timing, limits and known gaps are in `docs/NOTIFICATIONS.md`.
 
 ## Android signing key

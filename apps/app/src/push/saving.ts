@@ -56,21 +56,30 @@ const token = () => usePushToken.getState().token
 export function startPush(options: Following): () => void {
   following = options
   shownAfter = undefined
-  const register = () => {
-    if (!token() && document.visibilityState === 'visible') void registerForPush()
-  }
   const stopHearing = onPushToken((token) => {
     if (token === usePushToken.getState().token) return
     usePushToken.setState({ token })
     options.onSaved()
   })
-  register()
-  document.addEventListener('visibilitychange', register)
+  void askForAddress()
+  document.addEventListener('visibilitychange', askForAddress)
   return () => {
     stopHearing()
-    document.removeEventListener('visibilitychange', register)
+    document.removeEventListener('visibilitychange', askForAddress)
     if (following === options) following = undefined
     latest = undefined
+  }
+}
+
+/** Firebase hears of this phone once notifications are allowed. Offline it is asked again when the app comes back. */
+export async function askForAddress(): Promise<void> {
+  if (!following || token() || document.visibilityState !== 'visible') return
+  try {
+    const isOn = (await reminderAccess()).notifications === 'on'
+    // A list that the server already has must be taken back, also when they are no longer allowed.
+    if (isOn || savedHere()) await registerForPush()
+  } catch (error) {
+    console.error('Push', error)
   }
 }
 

@@ -1,7 +1,7 @@
 # Notifications
 
-What reminds the user, when, what it says, and what can go wrong. All of it runs on the Android phone itself: offline, on
-time, and without an account anywhere. Push, for iPhones and what a phone can't do alone, is planned at the end.
+What reminds the user, when, what it says, and what can go wrong. The Android phone does the everyday part itself: offline
+and on time. Push, near the end, adds what a phone can't do alone.
 
 ## Types
 
@@ -16,8 +16,8 @@ time, and without an account anywhere. Push, for iPhones and what a phone can't 
 | Deadlines | With the morning one: a goal 7 days and 1 day before and on the day, a milestone 1 day before and on the day | Snooze 10 min |
 | Evening check-in | 20:00, unless that day has one | Snooze 10 min |
 | Weekly review | 18:00 on the last day of the week, if there is something to look back on and it wasn't looked at yet | Snooze 10 min |
-| The last one | On the last evening of the seven days, if anything would come after it | None |
-| Test | From Settings, after 1, 5 or 30 minutes, also in quiet hours | Done, Snooze 10 min |
+| The last one | On the last evening that is covered, day 7 or day 21, if anything would come after it | None |
+| Test | From Settings, after 1, 5 or 30 minutes, or through the server after 2. Also in quiet hours | Done, Snooze 10 min |
 
 - All types are on at first. Each has its own switch and, where the table names an hour, its own time. The main switch turns
   off everything. Routines and open habits go with the switch of habits.
@@ -37,8 +37,9 @@ time, and without an account anywhere. Push, for iPhones and what a phone can't 
 - The app's own ones (open habits, morning, deadlines, evening, review) that fall on the same minute come as one.
 - A habit, routine or task with its own time stays apart, also at the same minute, so that each can be ticked from its own.
 - What was one comes back from Snooze as one.
-- **After a week away** the phone has nothing left to send. So the last one says that reminders are paused. It stands in for
-  the app's own ones at that minute, and nothing comes after it. Each opening of the app moves it on.
+- **After some time away** nothing is left to send. So the last one says that reminders are paused. It stands in for the
+  app's own ones at that minute, and nothing comes after it. Each opening of the app moves it on. With push that is after
+  three weeks, and after one when the phone is on its own (see "Push").
 
 ## Quiet hours
 
@@ -137,8 +138,8 @@ what is stored → data.reminders() → planReminders() → toReminder() → app
                  packages/data      packages/domain   words.ts       packages/platform
 ```
 
-- The plan covers seven days, at most 250 reminders, nearest first. Android refuses an app's 501st alarm. If there are more,
-  the last one comes on the first evening after the cut.
+- The phone sets seven days, at most 250 reminders, nearest first. Android refuses an app's 501st alarm. If there are more,
+  the last one comes on the first evening after the cut, or the server goes on from there.
 - It is made again when anything it goes by changes (also by sync), when the app comes to the front, when the day rolls over
   and when the time zone changes. Changes within 0.3 seconds share one pass, and only one pass runs at a time.
 - A pass compares the plan with what the phone holds and changes only what differs. The first pass after the app
@@ -155,6 +156,7 @@ what is stored → data.reminders() → planReminders() → toReminder() → app
 | In the app | Call it |
 |---|---|
 | `offerReminders()` in `reminders/replan.ts` | After saving something with a time to remind at. The phone asks the first time only |
+| `putAway()` in `reminders/replan.ts` | As the app is put away. Finishes the plan and leaves the later days with the server |
 | `removeReminders()` in `reminders/replan.ts` | When signing out. Removes every reminder of this user |
 | `reminderAccess()` in `platform/reminders.ts` | What the phone allows. `silenced` names the types that are off in its settings |
 
@@ -177,8 +179,10 @@ Checked in the source of `@capacitor/local-notifications` 9.0.1 and of Android 1
 
 - **Phone off at the time:** the reminder is lost. Later follow-ups still come.
 - **Exact time not allowed:** Android may send one late, and so also a little way into the quiet hours.
-- **Ticked on another device:** the phone hears of it only when Goalwren is opened there, so it may still remind.
-  Push can solve this.
+- **Ticked on another device:** the phone hears of it within about a minute, if it has a connection and is awake. Asleep,
+  or without Google Play services, it may still remind once more.
+- **Changed on another device,** such as a new time, a moved task or a type switched off: the phone hears of it only when
+  Goalwren is opened there. The same goes for a week that was looked back on elsewhere.
 - **Travelling:** until the app is opened, reminders come at the old zone's time, and quiet hours are the old zone's.
 - **Several at once:** a habit's first reminder and its follow-ups stay side by side on the screen until one is
   answered.
@@ -196,30 +200,96 @@ syncs.
 A thing is new if it came after that moment. A deadline, known only by day, comes when the user's day begins ("My day ends
 at"), and the week's look back at 17:00 on its last day. Before the first opening, only today's and yesterday's are new.
 
-## Push, the plan
+## Push
 
-Approved by the user on 2026-12-24, to be built right after the types above. The phone keeps doing everything it can by
-itself. Push only adds what it can't:
+It does two things that a phone can't do alone. There is nothing to choose, and nothing new is asked.
 
-1. **Reminders after more than a week away.** The phone plans seven days itself. It also leaves days 8 to 21 with the
-   server, which sends them if the app was not opened by then. "Reminders are paused" moves to the last evening of those.
+1. **Reminders after more than a week away.** The phone sets seven days itself and leaves days 8 to 21 with the server.
 2. **Ticked on another device:** the phone takes its reminder away within about a minute.
-3. **Timed reminders on the iPhone web version.** The server part is ready for it. The rest comes with Phase 8.
+
+The server part is also ready for timed reminders on the iPhone web version. The rest of that comes with Phase 8.
 
 ```
-app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every minute → Firebase → the phone shows it
+app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every minute → Firebase → our Android service shows it
 ```
 
-- **The app does the planning, never the server.** So there is one set of rules, and the server only sends what is due.
-- **One row for each device**, with its token, its next moment and its list. It isn't synced, and no user can read another's.
-  It is sent when the list changed, at most once an hour, as the app is put away.
-- **Ticked elsewhere:** after syncing something done, a device tells the server which item and which day, if the user has
-  another phone. The phone looks through its own reminders for them. No names are sent for this.
-- **Every push is data only.** Our own small Android service shows it through the same plugin, with the same categories,
-  buttons and numbers, so one that comes twice shows once. It first checks that the account it is for is signed in.
-- **Signing out** forgets the account on the phone at once, also offline, then removes the row and the token.
-- A push that can't be delivered within four hours is dropped. A token that Firebase calls invalid is removed.
+### One plan, two halves
+
+- The app does the planning, never the server. `shareReminders()` makes the same plan as `planReminders()`, for 21 days, and
+  gives each half its part. The border is a moment: the phone has everything up to it, the server everything after it.
+- The phone knows that border while the app is closed too. A push that was planned for earlier is ignored, so an older
+  list on the server can never double or bring back what the phone has set itself since.
+- **The server covers its days** while the last list it took still says what the plan says now. The phone keeps a short
+  record of that list and compares it at every pass. Days later the list is still right, if nothing in it changed.
+- If it isn't, the phone is on its own: "Reminders are paused" moves back to day 7, and it ignores what the server still
+  sends. That is so before the first save, offline after a change, in another time zone, or without Google Play services.
+
+### Saving the list
+
+- As the app is put away, if the list changed or a day has passed, and at most once an hour. With a new address at any
+  time. Nothing in the app waits for it. If it fails, the next time is soon enough.
+- At most 199 notifications and 170 KB. What is too much goes from the far end, and the last one stands there.
+- **Main switch off, or notifications not allowed:** the list is empty. The phone stays known, so it still hears what was
+  done elsewhere.
+- What the server refuses isn't sent again until it is different. When it says "too often", the phone waits an hour.
+- The device's id is made on the device and stays through updates. After signing out there is a new one.
+
+### Telling other phones
+
+- After each sync, a device looks at what it has just sent: habits, routines, tasks, check-ins, goals, plans, milestones.
+  `whatStopped()` says which reminders are over because of it, by the same rules as the plan. Only what is over is told: a
+  type, an id and a day, and no names.
+- Computers and browsers tell too. It is only done if the account has an Android phone that was used in the last 22 days.
+  For that, each device writes once a day to the synced table `devices` that it is in use.
+- A call that fails is let go. The phone finds out when it is opened.
+
+### On the phone
+
+- Every push is data only, and our own service handles it, also with the app closed (`apps/app/android`, folder `push`).
+- It first checks that the account it is for is signed in. Then it goes through the same plugin as the phone's own
+  reminders: same categories, buttons and numbers, so a tap does the same.
+- The same one never shows twice, even if it was answered in between.
+- What is over is taken from the screen and from what is still set. One that stands for several things stays until all of
+  them are over, and its text is put right when the app is next opened.
+- Force-stopped in Android's settings, an app gets no pushes until it is opened again.
+- The service calls parts of `@capacitor/local-notifications` that are public but not promised. Two tests fail when an
+  update changes them.
+
+### Signing out
+
+The phone forgets the account first, which works offline, and ignores every push from then on. Then the row on the server
+goes, then the address at Firebase. If there was no connection, the service gives the address back when the next push
+arrives. Deleting the account does the same.
+
+### Firebase
+
+- We use only Cloud Messaging. There is no Firebase plugin from Capacitor, because it doesn't handle data messages while
+  the app is closed. Analytics isn't in the app, and a test makes sure. Data collection is switched off in the manifest.
+- A phone's address is its **installation id**. Google is replacing registration tokens with it: they still work, are
+  deprecated since June 2026, and will be removed at a date not yet named
+  ([guide](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids)). The Worker can send to both.
+- Firebase hears of a phone only once someone has signed in and allowed notifications.
+- A push that can't be delivered within four hours is dropped. An address that Firebase calls invalid is removed, and
+  comes back with the next save.
 - The text of a push passes through Google. It holds names of habits, tasks and goals, never journal or check-in text.
+
+### Try it
+
+You need the test app on your phone, and Goalwren in a browser with the same account.
+
+| # | Do this | Pass when |
+|---|---|---|
+| 1 | On the phone: **Settings**, **Notifications**, **Send a test**, **Test over the internet**. Swipe the app away | It comes 2 to 3 minutes later |
+| 2 | Tap **Done** on it | The list in Settings says **Done at …** |
+| 3 | On the phone, add a habit for 5 minutes from now. Go to the home screen. When it reminds, tick it in the browser | The reminder leaves the phone within about a minute, without you touching it |
+| 4 | The same, but tick it in the browser before its time | It doesn't come at all |
+| 5 | Sign out on the phone, then tick something in the browser | Nothing comes |
+
+Is **Test over the internet** missing? Then this phone has no address yet: check that notifications are allowed and that
+there is a connection, then open the app again. If it stays away, the phone has no Google Play services, and everything
+else works as before. Does test 1 not arrive? Look at the Worker's log as in `setup/push.md`, step 7.
+
+Leave the app closed for eight days, once, as the last proof. Reminders go on as if nothing happened.
 
 **Keys.** The Worker never gets the secret Supabase key. It has a secret of its own that opens exactly two database
 functions: take what is due, and report what was sent. Supabase keeps only its hash. If it ever leaked, it would show
