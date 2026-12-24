@@ -1,12 +1,12 @@
 # Progress
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 ## Now
 
-Phase 0: foundation.
+Phases 0 to 2 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
 
-| Phase 0 work | State |
+| Work | State |
 |---|---|
 | Next.js removed, new workspace set up | Done |
 | Design tokens in both themes, tested against `DESIGN.md` | Done |
@@ -21,7 +21,8 @@ Phase 0: foundation.
 | Storage on the device and sync engine (from Phase 1) | Done, tested against the real database code |
 | Sign-in, account, sync status and trash (Phase 1) | Built, tested against a copy of Supabase's login. Needs the real project (`setup/sign-in.md`) and a real phone |
 | Google sign-in (Phase 1) | Built for Android and the web, hidden until there is a client id. Windows comes later |
-| Screen plan for Phases 1 and 2 (`SCREENS.md`) | Being built. The user said to continue on 2026-12-23 |
+| Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
+| Screen plan for Phase 3: goals, plans, milestones, tasks (`SCREENS.md`) | Waiting for approval |
 | Habit reminders with follow-ups (from Phase 2) | Built, see `NOTIFICATIONS.md`. Needs a real phone |
 | Today, Habits, one habit, add and edit (from Phase 2) | Built and tested in the browser. Needs the user's phone |
 | Windows app and test installer | Built by GitHub, needs a try on a real computer |
@@ -42,7 +43,7 @@ Phase 0: foundation.
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
 | Google Cloud project for sign-in: part 2 of `setup/sign-in.md` | Google sign-in |
 | Two safe places to keep the Android signing key | Phase 0 |
-| New Gmail account and Supabase's email settings: part 1 of `setup/sign-in.md` | Phase 1 |
+| Supabase's email settings, with Resend for now: part 1 of `setup/sign-in.md` | Phase 1 |
 | Cloudflare account | Phase 7 |
 | Firebase project | Phase 7 |
 | Model and Android version of the test phone | Phase 0 |
