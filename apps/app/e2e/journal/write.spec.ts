@@ -240,7 +240,7 @@ test('deleting can be undone, and an entry comes back from the trash', async ({
   await openJournal(page, [{ title: 'Keep me', text: 'Words' }])
   const remove = async () => {
     await card(page, 'Keep me').click()
-    await page.getByRole('button', { name: 'More for this entry' }).click()
+    await page.getByRole('button', { name: 'Entry actions' }).click()
     await page.getByRole('menuitem', { name: 'Delete' }).click()
     await expect(page.getByText('Entry deleted')).toBeVisible()
     await expect(card(page, 'Keep me')).toHaveCount(0)
@@ -265,14 +265,18 @@ test('an address of an entry that is gone says so', async ({ page, openJournal }
 test('signing out right after typing loses nothing', async ({ page, server, me, openJournal }) => {
   await openJournal(page, [], '/journal/new')
   await expect(paper(page)).toBeFocused()
+  // The server is slow, so the words can't have been sent yet.
+  let answer = () => {}
+  server.hold = new Promise<void>((done) => {
+    answer = done
+  })
   await page.keyboard.type('Last words')
   await page.getByRole('button', { name: 'Back' }).click()
   await goTo(page, 'Settings')
   await page.getByRole('button', { name: 'Sign out' }).click()
-  // Either it was sent already, or the app says that something isn't and offers to send it first.
   const sync = page.getByRole('dialog').getByRole('button', { name: 'Sync, then sign out' })
-  const welcome = page.getByRole('button', { name: 'Use email' })
-  await expect(sync.or(welcome)).toBeVisible()
-  if (await sync.isVisible()) await sync.click()
-  await expect.poll(() => saved(server, me)).toEqual(['Last words'])
+  await sync.click()
+  answer()
+  await expect(page.getByRole('button', { name: 'Use email' })).toBeVisible()
+  expect(saved(server, me)).toEqual(['Last words'])
 })
