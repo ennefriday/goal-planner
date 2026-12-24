@@ -1,5 +1,6 @@
 /** What Progress says about goals, tasks and moods. How each number is counted is in docs/ANALYTICS.md. */
 import {
+  addDays,
   barsOf,
   type Day,
   dayOf,
@@ -15,12 +16,12 @@ import {
   wasInProgress,
 } from '@goalwren/domain'
 import type { Store } from '../store'
-import { bySort, type Goal, live, type Place, placer, progressOf, workUnder } from '../tree'
+import { bySort, type Goal, live, type Place, placer } from '../tree'
 import type { TimelineDay } from './goals'
 
 export interface GoalOver extends Place {
   goal: Goal
-  /** Its progress over the period, which starts later for a goal that is newer. */
+  /** Its progress over the period, which starts later for a goal that is newer. Empty when it wasn't asked for. */
   line: TimelineDay[]
   /** The last value less the one the period started with. Null for "No steps yet". */
   moved: number | null
@@ -66,16 +67,16 @@ export function progressWork(store: Store) {
     return (moment: string): Day => dayOf(new Date(moment), timeZone, dayEndsAt)
   }
 
+  /** Without its line, because a year of many goals is thousands of rows, and few of them are on the screen. */
   const overPeriod = async (
     goal: Goal,
     period: Period,
-    today: Day,
     toDay: (moment: string) => Day,
-  ): Promise<Omit<GoalOver, 'area'> | null> => {
+  ): Promise<Omit<GoalOver, 'area' | 'line'> | null> => {
     const { id } = goal
     const kept = db.goal_progress_days.where('[goalId+day]')
-    const [inside, before, first, history] = await Promise.all([
-      kept.between([id, period.start], [id, period.end], true, true).toArray(),
+    const [last, before, first, history] = await Promise.all([
+      kept.between([id, period.start], [id, period.end], true, true).last(),
       kept.between([id, ''], [id, period.start]).last(),
       kept.between([id, ''], [id, '\uffff']).first(),
       db.activity.where('[itemId+at]').between([id, ''], [id, '\uffff']).toArray(),
@@ -85,72 +86,83 @@ export function progressWork(store: Store) {
       completedDay && completedDay >= period.start && completedDay <= period.end
         ? completedDay
         : null
-    const changes = history
-      .filter(({ action }) => GOAL_CHANGES.includes(action))
-      .map(({ action, at }) => ({ day: toDay(at), to: action as GoalChange['to'] }))
-    const added = toDay(goal.createdAt)
-    const addedOn = first && first.day < added ? first.day : added
     if (!completedOn) {
       // Nothing under it was ever done.
       if (goal.status === 'not_started') return null
+      const changes = history
+        .filter(({ action }) => GOAL_CHANGES.includes(action))
+        .map(({ action, at }) => ({ day: toDay(at), to: action as GoalChange['to'] }))
+      const added = toDay(goal.createdAt)
+      const addedOn = first && first.day < added ? first.day : added
       if (!wasInProgress(addedOn, changes, period)) return null
     }
-
-    const line = live(before ? [before, ...inside] : inside).map(({ day, percent }) => ({
-      day,
-      percent,
-    }))
-    if (period.end === today) {
-      // As the goal's own page says it now, also right after two devices were put together.
-      const percent = await progressOf(db, goal)
-      if (percent === null) return { goal, line: [], moved: null, completedOn, added: 0 }
-      if (line.at(-1)?.day === today) line.pop()
-      line.push({ day: today, percent })
-    }
-    const over = moveOver(line, period)
-    const moved = over?.moved ?? null
+    // Nothing is ever kept for a goal without steps.
+    const moved = moveOver(live([before, last].filter((day) => day !== undefined)), period)?.moved
+    const explain = moved !== undefined && moved < 0 && goal.progressMode === 'steps'
     return {
       goal,
-      line: over?.points ?? [],
-      moved,
+      moved: moved ?? null,
       completedOn,
-      added:
-        moved !== null && moved < 0 && goal.progressMode === 'steps'
-          ? await stepsAdded(id, period, toDay)
-          : 0,
+      added: explain ? await stepsAdded(id, period, toDay) : 0,
     }
   }
 
-  const stepsAdded = async (goalId: string, { start, end }: Period, toDay: (at: string) => Day) => {
-    const { milestones, tasks } = await workUnder(db, 'goals', goalId)
-    return live([...milestones, ...tasks]).filter(({ status, createdAt }) => {
-      const day = toDay(createdAt)
-      return status !== 'cancelled' && day >= start && day <= end
+  const lineOver = async (goalId: string, period: Period): Promise<TimelineDay[]> => {
+    const kept = db.goal_progress_days.where('[goalId+day]')
+    const [inside, before] = await Promise.all([
+      kept.between([goalId, period.start], [goalId, period.end], true, true).toArray(),
+      kept.between([goalId, ''], [goalId, period.start]).last(),
+    ])
+    const days = live(before ? [before, ...inside] : inside)
+    return (
+      moveOver(
+        days.map(({ day, percent }) => ({ day, percent })),
+        period,
+      )?.points ?? []
+    )
+  }
+
+  /** From the goal's history, because reading all of its tasks takes too long. */
+  const stepsAdded = async (id: string, { start, end }: Period, toDay: (at: string) => Day) => {
+    const lines = await db.activity
+      .where('[goalId+at]')
+      // A day can begin up to a day earlier or later than in UTC.
+      .between([id, addDays(start, -1)], [id, addDays(end, 3)])
+      .toArray()
+    return lines.filter(({ action, itemType, at }) => {
+      const day = toDay(at)
+      const isStep = itemType === 'tasks' || itemType === 'milestones'
+      return isStep && action === 'created' && start <= day && day <= end
     }).length
   }
 
   return {
-    /** The goals that were in progress. First what was completed, then what moved furthest. */
-    goals: async (span: Span): Promise<GoalOver[]> => {
+    /**
+     * The goals that were in progress. First what was completed, then what moved furthest. Only the first `lines` of
+     * them come with their line.
+     */
+    goals: async (span: Span, lines = Number.POSITIVE_INFINITY): Promise<GoalOver[]> => {
       const today = await store.today()
       const period = soFar(span, today)
       if (!period) return []
       const toDay = await days()
       const place = await placer(db)
       const rows = live(await db.goals.toArray()).sort(bySort)
-      const found = await Promise.all(
-        rows.map(async (goal) => {
-          const over = await overPeriod(goal, period, today, toDay)
-          return over && { ...over, area: (await place({ goalId: goal.id })).area }
-        }),
-      )
-      return found
+      const found = await Promise.all(rows.map((goal) => overPeriod(goal, period, toDay)))
+      const sorted = found
         .filter((item) => item !== null)
         .sort(
           (a, b) =>
             Number(Boolean(b.completedOn)) - Number(Boolean(a.completedOn)) ||
             (b.moved ?? -101) - (a.moved ?? -101),
         )
+      return Promise.all(
+        sorted.map(async (item, index) => ({
+          ...item,
+          line: index < lines ? await lineOver(item.goal.id, period) : [],
+          area: (await place({ goalId: item.goal.id })).area,
+        })),
+      )
     },
 
     /** Due dates of goals and milestones that are still open, soonest first, with what is late on top. */
@@ -201,16 +213,21 @@ export function progressWork(store: Store) {
 
     tasks: async (span: Span, weekStart: WeekStart): Promise<TaskCounts> => {
       const today = await store.today()
-      const [rows, all, done, late] = await Promise.all([
+      const [rows, all, done, trashed, dated, late] = await Promise.all([
         db.tasks.where('completedDay').between(span.start, span.end, true, true).toArray(),
         db.tasks.toCollection().primaryKeys(),
         db.tasks.where('completedDay').above('').primaryKeys(),
-        db.tasks.where('[status+dueDate]').between(['todo', ''], ['todo', today]).toArray(),
+        db.tasks.where('deletedAt').above('').primaryKeys(),
+        db.tasks.where('[status+dueDate]').between(['todo', ''], ['todo', '\uffff']).primaryKeys(),
+        db.tasks.where('[status+dueDate]').between(['todo', ''], ['todo', today]).primaryKeys(),
       ])
       const finished = live(rows).filter(({ status }) => status === 'done')
-      // Most tasks of a few years are finished, so only the others are read.
-      const isDone = new Set(done)
-      const rest = await db.tasks.bulkGet(all.filter((id) => !isDone.has(id)))
+      const gone = new Set(trashed)
+      // A few years hold thousands of tasks. The indexes know all but the open ones without a date, so only those
+      // are read.
+      const known = new Set([...done, ...trashed, ...dated])
+      const rest = await db.tasks.bulkGet(all.filter((id) => !known.has(id)))
+      const undated = rest.filter((task) => task?.status === 'todo')
       return {
         bars: barsOf(span, weekStart).map((bar) => ({
           ...bar,
@@ -220,8 +237,8 @@ export function progressWork(store: Store) {
           ).length,
         })),
         onTime: onTime(finished),
-        open: rest.filter((task) => task?.status === 'todo' && !task.deletedAt).length,
-        overdue: live(late).length,
+        open: dated.filter((id) => !gone.has(id)).length + undated.length,
+        overdue: late.filter((id) => !gone.has(id)).length,
       }
     },
 
