@@ -213,6 +213,45 @@ A small card at the top of Today. It is never in the way: one tap opens it, one 
   Its simple steps count together as one.
 - A routine with a time reminds once, and the habits inside it don't remind separately that day.
 
+## Phase 5: welcome, badges and settings
+
+The welcome has its own page: `docs/ONBOARDING.md`.
+
+### Badges
+
+- **Where:** on Progress, above where the charts come in Phase 6. A mosaic of tiles, pale until earned, then filled
+  with colour. Tapping one shows what it was for and when, or how to earn it.
+- **When one is earned:** one card rises over the screen with its tile filling, a short vibration, and one button. It
+  comes after the tick it belongs to, never in the way of the next tap. Several at once share one card.
+- Streak marks at 7, 30, 100 and 365 days, or 4, 12, 26 and 52 weeks, name the habit. Badges never expire, and nothing
+  says what was missed.
+- Badges that arrive from another device don't celebrate again.
+
+### Settings
+
+On a phone a short list, each line opening its own page. On a desktop the list stays beside the page.
+
+| Page | Holds |
+|---|---|
+| **Account** | Name, email, password, what waits to sync, sign out, delete the account |
+| **Look** | Theme |
+| **Your day** | First day of the week, and when a day ends, for people who stay up late |
+| **Reminders** | As now |
+| **Journal lock** | As now |
+| **Areas** | The user's own areas: add, rename, change colour and icon, order, delete. Goals keep their colour |
+| **Your data** | Export, and the trash |
+| **About** | Version, "See the welcome again", privacy in three short lines |
+
+- **Export:** one file with everything in it, and the journal as readable text beside it. Made on the device, so it works
+  offline. With a journal lock, the PIN is asked first. On Android it opens the share menu, elsewhere it downloads.
+
+### Movement
+
+- Icons in the main menu, every control when pressed, ticks, stars and faces already move.
+- Added in this phase: numbers roll to their new value, a new item slides into its list and a removed one closes up, and
+  the streak flame flickers once when it grows. Always under half a second, never while something waits for a tap, and
+  nothing with reduced motion.
+
 ## Not in these phases
 
-Onboarding, badges and full settings (Phase 5), calendar and charts (Phase 6).
+Calendar and charts (Phase 6).
