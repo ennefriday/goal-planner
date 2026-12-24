@@ -84,7 +84,7 @@ describe('the same facts', () => {
   it('give what is still ahead the same numbers an hour later', () => {
     const before = new Map(of(change).map(({ id, at }) => [id, +at]))
     const later = of(change, { now: at('2026-12-23T06:30:00Z') })
-    expect(later.length).toBeGreaterThan(20)
+    expect(later.length).toBeGreaterThan(15)
     for (const { id, at } of later) expect(before.get(id)).toBe(+at)
   })
 

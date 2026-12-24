@@ -92,14 +92,6 @@ describe('one thing', () => {
       '2 tasks due today',
       'Milk and Bread. And 2 from earlier days.',
     ])
-    expect(read(morning(1))).toEqual([
-      '1 task still open',
-      'From an earlier day. Do it, move it or let it go.',
-    ])
-    expect(read(morning(4))).toEqual([
-      '4 tasks still open',
-      'From earlier days. Do them, move them or let them go.',
-    ])
   })
 
   it('a date that is near', () => {
@@ -148,12 +140,12 @@ describe('several things in one', () => {
       part('review'),
       part('evening'),
       deadline('goal', 'Run', 1),
-      morning(1),
+      morning(1, 'Milk'),
       part('general', 'Read', 'Walk'),
     ])
     expect(title).toBe('2 habits still open')
     expect(body).toBe(
-      'Read and Walk. 1 task still open from an earlier day. Goal dates: Run tomorrow. How was today? Your week is ready to look back on.',
+      'Read and Walk. Due today: Milk. And 1 from an earlier day. Goal dates: Run tomorrow. How was today? Your week is ready to look back on.',
     )
   })
 
