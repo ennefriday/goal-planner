@@ -2,12 +2,15 @@ import type { Sync, SyncProblem } from '@goalwren/data'
 import { Button, ConfirmSheet, dismissToast, toast } from '@goalwren/ui/components'
 import { CircleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { wordsOf } from './problem-words'
+import { useJournalLock } from '../lock/use-journal-lock'
+import { withoutPrivateName, wordsOf } from './problem-words'
 
 type ProblemsProps = { problems: SyncProblem[]; sync: Sync; busy: boolean }
 
 /** Changes the server refused. Nothing else waits for them, so this only needs the user when they look. */
-export function Problems({ problems, sync, busy }: ProblemsProps) {
+export function Problems({ problems: all, sync, busy }: ProblemsProps) {
+  const { locked } = useJournalLock()
+  const problems = locked ? all.map(withoutPrivateName) : all
   const [asking, setAsking] = useState<SyncProblem>()
   const [open, setOpen] = useState(false)
   const [retrying, setRetrying] = useState(false)

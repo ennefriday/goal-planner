@@ -1,4 +1,5 @@
 import { habitId } from '../habits/open'
+import { card, paper } from '../journal/open'
 import { goTo } from '../signed-in'
 import {
   ask,
@@ -146,8 +147,18 @@ test('“Write more” takes the mood to a new journal entry', async ({ page, op
   await openApp(page, HABIT)
   await timeIs(page, '19:00')
   await face(page, 'great').click()
-  await expect(checkIn(page).getByRole('link', { name: 'Write more' })).toHaveAttribute(
-    'href',
-    '/journal/new?mood=5',
-  )
+  const more = checkIn(page).getByRole('link', { name: 'Write more' })
+  await expect(more).toHaveAttribute('href', '/journal/new?mood=5')
+  await more.click()
+  await expect(paper(page)).toBeFocused()
+  await expect(page.getByText('Mood: great.')).toBeAttached()
+  await page.keyboard.type('We finished the wall')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+  await goTo(page, 'Journal')
+  await expect(card(page, 'We finished the wall')).toContainText('Mood: great')
+  // The check-in itself is read there too, on its day.
+  const today = page.getByRole('main').getByRole('region', { name: 'Today' })
+  await expect(today.getByText('great').first()).toBeVisible()
 })

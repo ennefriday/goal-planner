@@ -8,8 +8,11 @@ android {
 }
 
 dependencies {
+    implementation project(':aparajita-capacitor-biometric-auth')
+    implementation project(':capacitor-app')
     implementation project(':capacitor-haptics')
     implementation project(':capacitor-local-notifications')
+    implementation project(':capacitor-privacy-screen')
     implementation project(':capgo-capacitor-social-login')
     implementation project(':capacitor-secure-storage-plugin')
 

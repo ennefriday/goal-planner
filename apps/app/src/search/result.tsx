@@ -32,7 +32,7 @@ export function Result({ found, onTask }: { found: Found; onTask: (id: string) =
 }
 
 /** Bold and underlined, so a match shows without its colour. */
-function Marks({ parts }: { parts: Marked[] }) {
+export function Marks({ parts }: { parts: Marked[] }) {
   // A piece is told apart by where it starts.
   let start = 0
   return parts.map(({ text, match }) => {

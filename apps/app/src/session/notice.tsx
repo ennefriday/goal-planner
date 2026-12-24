@@ -29,7 +29,7 @@ export function SessionNotice() {
   }
   if (!ended) return null
   return (
-    <Notice action={<Button onClick={signInAgain}>Sign in</Button>}>
+    <Notice action={<Button onClick={() => signInAgain()}>Sign in</Button>}>
       You were signed out. Sign in as <strong className="break-words">{account.email}</strong> to
       sync again. Everything is still here.
     </Notice>

@@ -10,9 +10,10 @@ import {
 import { ErrorState, Loading, toast } from '@goalwren/ui/components'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { LockContext, useOpenLock } from '../lock/use-journal-lock'
 import { removeReminders } from '../reminders/replan'
 import { SignIn } from '../sign-in/sign-in'
-import { type Session, SessionContext } from './context'
+import { type Session, SessionContext, type SignInAgain } from './context'
 import { GettingReady } from './getting-ready'
 import { useMark } from './sync-mark'
 
@@ -103,7 +104,8 @@ function Running({ account, data, sync, children }: RunningProps) {
   const { phase } = useSyncStatus(sync)
   const mark = useMark(sync)
   const navigate = useNavigate()
-  const [again, setAgain] = useState(false)
+  const lock = useOpenLock(account.id)
+  const [again, setAgain] = useState<SignInAgain>()
   const [leaving, setLeaving] = useState(false)
   const ended = auth.ended || phase === 'signed_out'
 
@@ -113,13 +115,14 @@ function Running({ account, data, sync, children }: RunningProps) {
       sync,
       mark,
       ended,
-      signInAgain: () => setAgain(true),
+      signInAgain: (options = {}) => setAgain(options),
       signOut: async (options) => {
         // The screens go first, because they read from what is about to be cleared.
         setLeaving(true)
         try {
           const { signedOut } = await sync.signOut(options)
           if (signedOut) {
+            await lock.remove()
             await removeReminders()
             await navigate({ to: '/', replace: true })
             return await forgetAccount()
@@ -132,7 +135,7 @@ function Running({ account, data, sync, children }: RunningProps) {
         setLeaving(false)
       },
     }),
-    [account, sync, mark, ended, navigate],
+    [account, sync, mark, ended, navigate, lock],
   )
 
   if (leaving) return <Opening />
@@ -141,9 +144,11 @@ function Running({ account, data, sync, children }: RunningProps) {
       <SignIn
         again={{
           account,
-          onBack: () => setAgain(false),
-          onDone: () => {
-            setAgain(false)
+          forgotPin: again.forgotPin,
+          onBack: () => setAgain(undefined),
+          onDone: async () => {
+            if (again.forgotPin) await lock.remove()
+            setAgain(undefined)
             void sync.now()
           },
         }}
@@ -153,7 +158,9 @@ function Running({ account, data, sync, children }: RunningProps) {
   return (
     <DataProvider value={data}>
       <SessionContext value={session}>
-        <WhenReady>{children}</WhenReady>
+        <LockContext value={lock}>
+          <WhenReady>{children}</WhenReady>
+        </LockContext>
       </SessionContext>
     </DataProvider>
   )

@@ -8,6 +8,7 @@ import { checkIns } from './features/check-ins'
 import { goals } from './features/goals'
 import { habits } from './features/habits'
 import { journal } from './features/journal'
+import { journalSearch } from './features/journal-search'
 import { links } from './features/links'
 import { milestones } from './features/milestones'
 import { plans } from './features/plans'
@@ -65,6 +66,7 @@ export type Data = ReturnType<typeof dataOf>
 
 /** Everything the app can do with a store. */
 export function dataOf(store: Store) {
+  const entries = journal(store)
   return {
     userId: store.userId,
     /** The user's own "today". It changes at the time set in "My day ends at". */
@@ -83,7 +85,8 @@ export function dataOf(store: Store) {
     habits: habits(store),
     routines: routines(store),
     checkIns: checkIns(store),
-    journal: journal(store),
+    journal: entries,
+    journalSearch: journalSearch(store, entries),
     profile: profile(store),
     notificationSettings: notificationSettings(store),
     search: search(store),
