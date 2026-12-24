@@ -52,6 +52,8 @@ export function Welcome() {
     welcome.open().then(setFirst, setError)
     // The menu isn't here to fetch these, and the connection may be gone by the time it is.
     for (const { to } of PLACES) void router.preloadRoute({ to })
+    // The bell on Today.
+    void router.preloadRoute({ to: '/news' })
   }, [welcome, router])
 
   if (error) {
