@@ -20,6 +20,7 @@ import { steps } from './features/steps'
 import { tasks } from './features/tasks'
 import { dayPlan } from './features/today'
 import { trash } from './features/trash'
+import { welcome } from './features/welcome'
 import { type Device, Store } from './store'
 import { type Sync, type SyncOptions, startSync } from './sync/engine'
 import type { Transport } from './sync/transport'
@@ -93,6 +94,7 @@ export function dataOf(store: Store) {
     trash: trash(store),
     activity: activity(store),
     badges: badges(store),
+    welcome: welcome(store),
     /** Is there enough on this device to show Today? False while a new device downloads for the first time. */
     todayReady: async (): Promise<boolean> =>
       (await store.db.state.get('sync'))?.todayReady ?? false,

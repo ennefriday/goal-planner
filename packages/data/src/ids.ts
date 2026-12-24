@@ -1,4 +1,4 @@
-import { v5 } from 'uuid'
+import { v3, v5 } from 'uuid'
 import type { TableName } from './tables'
 
 // Never change this, or the order of the parts below: every installed app must build the same ids.
@@ -12,3 +12,13 @@ export const newId = () => crypto.randomUUID()
  */
 export const fixedId = (table: TableName, ...parts: string[]) =>
   v5([table, ...parts].join(':'), NAMESPACE)
+
+/**
+ * The id that the server gives one of the ten life areas a new account starts with: `private.derived_id` in the
+ * database. That is an MD5 of the whole name, which is what `v3` makes of a namespace followed by the rest.
+ */
+export function defaultAreaId(userId: string, colour: string): string {
+  const name = new TextEncoder().encode(`goalwren:${userId}:category:${colour}`)
+  const id = v3(name.slice(16), name.slice(0, 16))
+  return `${id.slice(0, 14)}8${id.slice(15, 19)}a${id.slice(20)}`
+}
