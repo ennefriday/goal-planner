@@ -90,6 +90,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 82 | Putting the check-in card away hides it for that whole day, on that device, with Undo. | As the plan says. To ask: should the evening one still come? | Our call |
 | 83 | In the check-in every tap saves. "Done" with nothing chosen is an answer too. | Nothing to lose, and no pressure to choose | Our call |
 | 84 | While the journal is locked, saved win and improve lines are hidden, but new ones can be written. | They are as private as the journal, and writing must stay quick | Our call |
+| 85 | In "2 of 6 done" a routine's habits count as habits, and its simple steps together as one more thing. | Nothing is counted twice | Our call |
+| 86 | In a running routine Back only looks. "Not done" takes an answer back. | Looking back must never untick a habit | Our call |
+| 87 | A routine run belongs to the day it was started on, also after midnight. The two days before can still be finished. | An evening routine often ends after midnight | Our call |
+| 88 | On days a routine with a time is planned, the habits in it don't remind by themselves. | One reminder for one thing | Approved with the Phase 4 plan |
 
 ## To recheck before release
 
