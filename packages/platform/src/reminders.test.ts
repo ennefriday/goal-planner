@@ -4,6 +4,7 @@ import {
   applyReminders,
   askForReminders,
   clearReminders,
+  forServer,
   onReminderAction,
   openExactAlarmSettings,
   type Reminder,
@@ -337,6 +338,27 @@ describe('applying a plan', () => {
     await apply([later(-1), later(1)], needed)
     expect(scheduled()).toEqual([1])
   })
+})
+
+it('looks the same when the server sends it', async () => {
+  const evening = [about('general'), about('evening')]
+  for (const slots of [[slot], evening, [about('paused')]]) {
+    const one = reminder(soon(), { slots })
+    plugin.schedule.mockClear()
+    await scheduleReminder(one)
+    const { id, title, body, channelId, actionTypeId, extra } = sent()
+    const pushed = forServer(one, [])
+    expect(pushed).toEqual({
+      id,
+      title,
+      body,
+      at: extra.at,
+      category: channelId,
+      ...(actionTypeId && { buttons: actionTypeId }),
+      slots: extra.slots,
+    })
+  }
+  expect(forServer(reminder(soon(), { slots: evening }), ['habits']).category).toBe('evening')
 })
 
 it('signing out removes everything, set or on the screen', async () => {

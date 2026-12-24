@@ -1,7 +1,8 @@
 import { Button, Disclosure, SegmentedControl } from '@goalwren/ui/components'
 import { BellRing, Check, CircleAlert, Clock, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { sendTest, type TestReminder, useTestLog } from './test-log'
+import { usePushToken } from '../push/saving'
+import { sendServerTest, sendTest, type TestReminder, useTestLog } from './test-log'
 
 const MINUTES = [
   { value: '1', label: 'In 1 min' },
@@ -29,10 +30,11 @@ export function TestReminders({ onFailed }: { onFailed: () => void }) {
   const [open, setOpen] = useState(false)
   const [minutes, setMinutes] = useState<Minutes>('1')
   const [sentId, setSentId] = useState<number>()
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'phone' | 'server'>()
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(Date.now)
   const tests = useTestLog((state) => state.tests)
+  const canPush = usePushToken((state) => state.token !== undefined)
 
   useEffect(() => {
     const look = () => setNow(Date.now())
@@ -44,11 +46,11 @@ export function TestReminders({ onFailed }: { onFailed: () => void }) {
     }
   }, [])
 
-  async function send() {
-    setBusy(true)
+  async function send(by: 'phone' | 'server') {
+    setBusy(by)
     setSentId(undefined)
-    const result = await sendTest(Number(minutes), time)
-    setBusy(false)
+    const result = await (by === 'phone' ? sendTest(Number(minutes), time) : sendServerTest(time))
+    setBusy(undefined)
     setNow(Date.now())
     setFailed(!result.ok)
     if (result.ok) setSentId(useTestLog.getState().tests[0]?.id)
@@ -69,13 +71,18 @@ export function TestReminders({ onFailed }: { onFailed: () => void }) {
           value={minutes}
           onChange={setMinutes}
         />
-        <Button variant="quiet" wide loading={busy} onClick={send}>
+        <Button variant="quiet" wide loading={busy === 'phone'} onClick={() => send('phone')}>
           Send a test reminder
         </Button>
+        {canPush && (
+          <Button variant="quiet" wide loading={busy === 'server'} onClick={() => send('server')}>
+            Test over the internet
+          </Button>
+        )}
         {failed && (
           <p role="alert" className="flex gap-2 font-semibold">
             <CircleAlert aria-hidden className="size-6 shrink-0" />
-            Couldn’t set the reminder. Try again.
+            Couldn’t send the test. Try again.
           </p>
         )}
         <p aria-live="polite" className="font-semibold empty:hidden">

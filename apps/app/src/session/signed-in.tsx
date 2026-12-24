@@ -1,4 +1,11 @@
-import { type Data, keepOnDevice, openData, type Sync, supabaseTransport } from '@goalwren/data'
+import {
+  type Data,
+  keepOnDevice,
+  openData,
+  pushServer,
+  type Sync,
+  supabaseTransport,
+} from '@goalwren/data'
 import { DataProvider, useLive, useSyncStatus } from '@goalwren/data/react'
 import {
   type Account,
@@ -11,6 +18,7 @@ import { ErrorState, Loading, toast } from '@goalwren/ui/components'
 import { useNavigate } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { LockContext, useOpenLock } from '../lock/use-journal-lock'
+import { leavePush, stopHearing } from '../push/saving'
 import { removeReminders } from '../reminders/replan'
 import { SignIn } from '../sign-in/sign-in'
 import { type Session, SessionContext, type SignInAgain } from './context'
@@ -122,8 +130,10 @@ function Running({ account, data, sync, children }: RunningProps) {
         try {
           const { signedOut } = await sync.signOut(options)
           if (signedOut) {
+            await stopHearing()
             await lock.remove()
             await removeReminders()
+            await leavePush(pushServer(connect))
             await navigate({ to: '/', replace: true })
             return await forgetAccount()
           }
