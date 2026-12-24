@@ -227,6 +227,34 @@ describe('two devices', () => {
     expect(shown).toEqual([])
   })
 
+  it('whichever version is kept has the tags of both, and is an ordinary entry again', async () => {
+    const { phone, settle, sitting, laptop, texts } = await devices()
+    const { journal, trash } = phone.data
+    await journal.setTags(id, [await journal.createTag('Work')])
+    await settle()
+    const clash = async () => {
+      const here = await sitting(phone)
+      const there = await sitting(laptop)
+      await here.type('Here')
+      await there.type('There')
+      await settle()
+    }
+    await clash()
+    const [, copy] = await journal.versions(id)
+    const others = await journal.keepOnly(copy?.id ?? '')
+    expect(others).toEqual([id])
+    await settle()
+    expect((await journal.get(copy?.id ?? ''))?.tags).toMatchObject([{ name: 'Work' }])
+    expect((await journal.get(copy?.id ?? ''))?.hasOtherVersion).toBe(false)
+    await trash.restore('journal_entries', id)
+    expect((await journal.get(id))?.hasOtherVersion).toBe(true)
+
+    await journal.keepVersions(id)
+    await settle()
+    expect(await texts(laptop)).toHaveLength(1)
+    expect((await laptop.data.journal.get(copy?.id ?? ''))?.entry.conflictOf).toBeNull()
+  })
+
   it('a long sitting on both sides makes two versions, not twenty', async () => {
     const { phone, laptop, settle, sitting, texts } = await devices()
     const here = await sitting(phone)

@@ -65,7 +65,9 @@ export function FilterSheet({ open, onClose, filter, onFilter, found }: FilterSh
             <span aria-hidden className="font-semibold text-label">
               Mood
             </span>
-            {filter.mood && <Clear label="Any mood" onClear={() => set({ mood: undefined })} />}
+            {filter.mood && (
+              <Clear label="Clear the mood" onClear={() => set({ mood: undefined })} />
+            )}
           </div>
           <div className="rounded-lg bg-surface p-1.5">
             <MoodPicker

@@ -116,6 +116,13 @@ export function journal(store: Store) {
     }
   }
 
+  /** The server makes another version without its tags. Whichever the user keeps should have them. */
+  const shareTags = async (writer: Writer, versions: Entry[]) => {
+    const tagged = await withTags(versions)
+    const tagIds = [...new Set(tagged.flatMap(({ tags }) => tags.map((tag) => tag.id)))]
+    for (const { id } of versions) await setTags(writer, id, tagIds)
+  }
+
   return {
     withTags,
 
@@ -257,11 +264,22 @@ export function journal(store: Store) {
       return entry ? versionsOf([entry]) : []
     },
 
+    /** Keeps one version and puts the others in the trash. Returns those, so that they can be restored. */
+    keepOnly: (id: string): Promise<string[]> =>
+      store.write(async (writer) => {
+        const versions = await versionsOf([await writer.need('journal_entries', id)])
+        await shareTags(writer, versions)
+        const others = versions.flatMap((version) => (version.id === id ? [] : version.id))
+        for (const other of others) await writer.trash('journal_entries', other)
+        return others
+      }),
+
     /** Makes the versions of an entry ordinary entries that have nothing to do with each other. */
     keepVersions: (id: string): Promise<void> =>
       store.write(async (writer) => {
-        const entry = await writer.need('journal_entries', id)
-        for (const version of await versionsOf([entry])) {
+        const versions = await versionsOf([await writer.need('journal_entries', id)])
+        await shareTags(writer, versions)
+        for (const version of versions) {
           await writer.save('journal_entries', version.id, { conflictOf: null })
         }
       }),
