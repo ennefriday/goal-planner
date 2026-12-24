@@ -101,7 +101,7 @@ function Plan({ details, nodes, habits, today }: PlanProps) {
         <Bar up={parent}>
           <IconButton icon={Pencil} label="Edit" onClick={() => show('edit')} />
           <Menu
-            label="More"
+            label="Plan actions"
             items={[
               ...PLAN_CHANGES[plan.status].map((status) => ({
                 ...status,
