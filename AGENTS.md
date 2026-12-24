@@ -67,11 +67,12 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/PROGRESS.md` | Finished, next, waiting on the user, known bugs |
 | `docs/DECISIONS.md` | What we chose and why |
 | `docs/SCREENS.md` | Every screen and its states, phase by phase |
+| `docs/ONBOARDING.md` | The welcome: steps, skipping, saved progress |
 | `docs/NOTIFICATIONS.md` | Reminder types, timing and limits |
 | `docs/setup/sign-in.md` | What the owner sets up for sign-in: Gmail, Supabase, Google |
 | `docs/LANDING.md` | Landing page story, words, download flow |
 
-Written when their part starts: ONBOARDING, ANALYTICS, TESTING,
+Written when their part starts: ANALYTICS, TESTING,
 SECURITY, RELEASE, MIGRATION-EXPO (all in `docs/`), and README.
 
 ## Skills
