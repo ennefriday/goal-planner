@@ -138,7 +138,7 @@ minute.
 | Nothing at all after ten minutes | Say so in chat |
 
 `Done.` shows that Supabase let the Worker in. The Firebase key is only tried when there is something to send, so the
-last proof is the first notification on your phone. That needs the app's side of push, which comes next.
+last proof is the first notification on your phone: "Try it" in `docs/NOTIFICATIONS.md`.
 
 You can copy any of these lines into chat. They never hold names, texts or keys.
 

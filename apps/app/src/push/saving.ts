@@ -139,14 +139,15 @@ export async function sendThroughServer(item: PushItem): Promise<boolean> {
 
 async function send({ items, list }: ServerPlan, more: PushItem[] = []): Promise<boolean> {
   const to = token()
-  if (!following || !to || saving) return false
-  const { user, server, onSaved } = following
+  const mine = following
+  if (!mine || !to || saving) return false
+  const { user, server, onSaved } = mine
   saving = true
   try {
     if (items.length + more.length > 0) await prepareForPush()
     const answer = await server.save(deviceId(), to, [...items, ...more])
     // Someone may have signed out meanwhile.
-    if (following?.user !== user) return false
+    if (following !== mine) return false
     const now = Date.now()
     if (answer === 'done') saveNote(KEY, { saved: { user, token: to, at: now, list } })
     else if (answer !== 'failed') {
