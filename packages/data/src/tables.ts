@@ -69,6 +69,8 @@ const blanks = {
     why: no<string>(),
     notes: no<string>(),
     categoryId: no<string>(),
+    /** One of the ten colours. Null, or missing on a row an older version saved, means its life area's. */
+    color: no<string>(),
     status: 'not_started' as 'not_started' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled',
     progressMode: 'steps' as 'steps' | 'number' | 'manual',
     numberStart: no<number>(),
