@@ -22,13 +22,13 @@ apps/
     android/      Capacitor project, and our own code for push
     src-tauri/    Windows project: the window, updates, and in reminders/ what talks to Windows' notifications
     web/          What only the web version has: icons, headers, service worker
-  site/           Astro landing page
+  landing/        Astro landing page: `docs/LANDING.md`
   worker/         Cloudflare Worker: sends push. It wakes by the clock and has no web address
 packages/
   domain/         Pure logic: dates, schedules, streaks, progress, badges. No React, no storage.
   data/           Storage layer: Dexie, sync, search, and the hooks screens use
   platform/       One file each: login, reminders, push, secure storage, haptics
-  ui/             Design tokens and components shared by the app and the site
+  ui/             Design tokens and components shared by the app and the landing page
 supabase/
   migrations/     Database changes, in order
   tests/          pgTAP access tests
@@ -47,7 +47,7 @@ fails the build if a screen imports Dexie or Supabase.
 | Supabase Postgres | Main copy of the data, access rules, applying changes | Decide streaks or show logic |
 | Supabase Realtime | Tells other devices to fetch | Carry the data itself |
 | Cloudflare Worker | Push sending, scheduled jobs, emails, version check | Serve everyday reads or writes |
-| Cloudflare R2 | APK, Windows installer, database backups | Hold user files |
+| Cloudflare R2 | APK, database backups | Hold user files |
 | Cloudflare static hosting | Landing page and web version | – |
 | Firebase Cloud Messaging | Delivers push to Android and the iPhone web version | – |
 | Gmail, later Resend | Sends login emails through Supabase | – |
@@ -136,7 +136,7 @@ apps/app/android   PushService: checks the account, then goes through the remind
 
 Made once in Phase 0. Google sign-in and every future update depend on it, so losing it means users must
 uninstall and start again. It is kept as a GitHub Actions secret, with two private copies held by the user.
-It is never in the repo. Until the landing page exists, test APKs come from GitHub Actions.
+It is never in the repo. Until the first release, test APKs come from GitHub Actions.
 
 ## Built to grow
 

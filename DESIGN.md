@@ -132,8 +132,8 @@ means Health.
 
 **The logo** is four tiles: coral `#F4614E`, light coral `#FF9D8F`, violet `#6A57A3` and deep violet `#3D2587`. On a dark
 ground the violets are `#8F7CC9` and `#6A57A3`. The one source is `apps/app/public/icon.svg`. Whoever shows it on a dark
-ground sets `--mark-3` and `--mark-4`. After a change, run `node web/images.ts` in `apps/app`, and change the Android
-drawables, the Windows icons and the two emails by hand.
+ground sets `--mark-3` and `--mark-4`. After a change, run `node web/images.ts` in `apps/app` and
+`pnpm --filter @goalwren/landing stills`, and change the Android drawables, the Windows icons and the two emails by hand.
 
 ## Typography
 
