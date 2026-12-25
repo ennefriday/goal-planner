@@ -5,10 +5,14 @@ import { AREA_NAMES, AREAS, type Area } from '@goalwren/ui/areas'
 export function areaOf(category: Pick<Row<'categories'>, 'name' | 'color' | 'icon'> | null): {
   area: Area
   areaName: string
-  areaIcon: string | undefined
+  areaIcon: string
 } {
   const area = AREAS.find((key) => key === category?.color) ?? 'others'
-  return { area, areaName: category?.name ?? AREA_NAMES.others, areaIcon: category?.icon }
+  return {
+    area,
+    areaName: category?.name ?? AREA_NAMES.others,
+    areaIcon: category?.icon ?? AREA_ICON_NAMES.others,
+  }
 }
 
 /** The icon each colour comes with, by the name the storage layer keeps. */
@@ -30,6 +34,13 @@ export interface AreaChoice {
   categoryId: string | null
   /** A life area to make when the form is saved. */
   newArea: { name: string; color: Area } | null
+}
+
+/** How the life area a form says will look. */
+export function chosenArea({ categoryId, newArea }: AreaChoice, areas: Row<'categories'>[]) {
+  if (!newArea) return areaOf(areas.find((area) => area.id === categoryId) ?? null)
+  const { name, color } = newArea
+  return areaOf({ name: name || 'New area', color, icon: AREA_ICON_NAMES[color] })
 }
 
 /** Makes the new life area, if there is one, and chooses it. A wrong name is reported as `newArea`. */

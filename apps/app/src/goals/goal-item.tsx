@@ -1,6 +1,6 @@
 import type { GoalSummary } from '@goalwren/data'
 import type { Day } from '@goalwren/domain'
-import { AreaIcon, cx, Roll } from '@goalwren/ui/components'
+import { AreaIcon, cx, Roll, useColourFade } from '@goalwren/ui/components'
 import { Link } from '@tanstack/react-router'
 import { Archive, Check, CircleX, ClockAlert, Pause } from 'lucide-react'
 import { areaOf } from '../habits/area'
@@ -80,9 +80,11 @@ export function GoalCard({ item, today }: GoalItemProps) {
 export function GoalLine({ item, today, brief }: GoalItemProps & { brief?: boolean }) {
   const { goal, progress } = item
   const { area, areaName, areaIcon } = areaOf(item.area)
+  const line = useColourFade<HTMLAnchorElement>(area)
   const look = lookOf(goal)
   return (
     <Link
+      ref={line}
       to="/goals/$id"
       params={{ id: goal.id }}
       data-area={area}

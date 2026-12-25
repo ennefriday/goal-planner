@@ -18,6 +18,8 @@ export type SeedGoal = {
   why?: string
   notes?: string
   area?: string
+  /** Its own, instead of its area's. */
+  colour?: string
   status?: string
   start?: string
   deadline?: string
@@ -57,6 +59,7 @@ function saveGoal(
       why: seed.why,
       notes: seed.notes,
       category_id: area,
+      color: seed.colour,
       status: seed.status ?? 'in_progress',
       completed_at: seed.status === 'completed' ? at : undefined,
       start_date: seed.start,
