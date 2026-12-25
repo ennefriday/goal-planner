@@ -1,0 +1,42 @@
+---
+import { MISSED } from '../lib/year'
+import Still from './Still.astro'
+---
+
+<section id="year">
+  <div class="stage">
+    <div class="words on" id="near">
+      <div class="in"><h2>Up close, one day<br />looks like nothing.</h2></div>
+    </div>
+    <div class="words" id="far">
+      <div class="in">
+        <h2>Step back. It’s a year.</h2>
+        <p class="lead">{MISSED.size} days were missed. You can still see the picture.</p>
+      </div>
+      <Still scene="year" />
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  #year {
+    height: 420vh;
+  }
+  #year .words {
+    padding-top: clamp(84px, 12vh, 130px);
+  }
+  #far .in {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 14px 40px;
+  }
+  #far h2 {
+    font-size: clamp(2.25rem, 5.4vw, 5rem);
+  }
+  .still-year img {
+    width: min(100%, 1100px);
+    margin: 24px auto 0;
+  }
+</style>

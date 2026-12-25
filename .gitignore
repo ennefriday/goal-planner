@@ -2,6 +2,8 @@ node_modules/
 dist/
 dist-web/
 dist-web-next/
+dist-launched/
+.astro/
 coverage/
 playwright-report/
 test-results/

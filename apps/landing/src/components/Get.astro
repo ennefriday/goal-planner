@@ -1,0 +1,172 @@
+---
+import { Check, Download, ExternalLink } from '@lucide/astro'
+import { CONFIG } from '../config'
+import { DEVICES, offerFor, WAYS } from '../lib/devices'
+
+const AREAS = ['health', 'education', 'financial']
+---
+
+<section class="over" id="get">
+  <div class="in">
+    <h2>Put today in it.</h2>
+    <div class="choice live" id="device" role="group" aria-label="Your device">
+      {
+        DEVICES.map((device, i) => (
+          <button data-for={device} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {WAYS[device].name}
+          </button>
+        ))
+      }
+    </div>
+    <div id="ways">
+      {
+        DEVICES.map((device, i) => {
+          const { name, soon, steps, note } = WAYS[device]
+          const offer = offerFor(device, CONFIG)
+          const Icon = device === 'iphone' ? ExternalLink : Download
+          return (
+            <div class:list={['way', { on: i === 0 }]} data-device={device}>
+              <h3>{name}</h3>
+              {offer ? (
+                <p class="offer">
+                  <a class="go" href={offer.url}>
+                    <Icon size={22} />
+                    {offer.label}
+                  </a>
+                  <span>{offer.about}</span>
+                </p>
+              ) : (
+                <p class="lead soon">{soon}</p>
+              )}
+              <ol class="steps">
+                {steps.map(({ text, hint }, n) => (
+                  <li data-area={AREAS[n]}>
+                    <Check stroke-width={2.6} />
+                    <span>
+                      {text}
+                      {hint && <small>{hint}</small>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p class="lead">{note}</p>
+            </div>
+          )
+        })
+      }
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  #get {
+    padding-block: clamp(90px, 15vh, 170px);
+  }
+  #get .choice {
+    margin-top: 34px;
+  }
+  .js .way:not(.on),
+  .js .way h3 {
+    display: none;
+  }
+  .way h3 {
+    margin-top: 48px;
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+  .offer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .offer,
+  .soon {
+    margin-top: 26px;
+    min-height: 56px;
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(8px, 1vw, 14px);
+    margin-block: clamp(24px, 4vh, 40px) 36px;
+    --step: 250ms;
+  }
+  .steps li {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: clamp(210px, 22vw, 310px);
+    padding: clamp(20px, 2.2vw, 32px);
+    border-radius: clamp(22px, 2.4vw, 34px);
+    background: var(--area-tint);
+    color: var(--on-area);
+    font-size: clamp(1.5rem, 2.5vw, 2.375rem);
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+  .steps li:nth-child(2) {
+    --step: 570ms;
+  }
+  .steps li:nth-child(3) {
+    --step: 890ms;
+  }
+  .steps small {
+    display: block;
+    margin-top: 12px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+  .steps li::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--area);
+    animation: fill-in 0.45s linear var(--step) both;
+  }
+  .steps svg {
+    align-self: flex-end;
+    flex: none;
+    width: clamp(34px, 3.4vw, 50px);
+    height: auto;
+    animation: land 0.5s var(--ease-pop) var(--step) both;
+  }
+  @keyframes fill-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes land {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @media (max-width: 860px) {
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .steps li {
+      min-height: 0;
+      flex-direction: row-reverse;
+      align-items: center;
+    }
+    .steps svg {
+      align-self: center;
+    }
+    .steps small {
+      margin-top: 8px;
+      font-size: 1rem;
+    }
+  }
+</style>
