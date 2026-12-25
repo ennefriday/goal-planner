@@ -189,14 +189,13 @@ footer nav{display:flex;gap:clamp(44px,6vw,110px);padding:0;background:none}
 footer li b{display:block;padding:9px 0;color:var(--mu);font-size:16px;font-weight:600}
 footer nav a,footer nav a:last-child{display:inline-flex;min-height:44px;padding:0;border-radius:6px;background:none;color:var(--ink);font-size:clamp(1.125rem,1.5vw,1.375rem);font-weight:700;letter-spacing:-.02em;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 8px)/0 2px no-repeat;transition:background-size .3s var(--ease)}
 @media(hover:hover){footer nav a:hover{background:linear-gradient(currentColor,currentColor) 0 calc(100% - 8px)/100% 2px no-repeat}}
-#name{display:grid;grid-template-columns:repeat(41,minmax(0,1fr));gap:clamp(1.5px,.32vw,6px);margin:clamp(56px,10vh,110px) clamp(8px,1.2vw,20px) 0;touch-action:pan-y}
+#name{display:grid;grid-template-columns:repeat(41,minmax(0,1fr));gap:clamp(1.5px,.32vw,6px);margin:clamp(56px,10vh,110px) clamp(8px,1.2vw,20px) clamp(8px,1.2vw,20px);touch-action:pan-y}
 #name i{position:relative;aspect-ratio:1;border-radius:24%;background:var(--sf);overflow:hidden}
 #name i.ink{background:var(--t)}
 #name i.gap{visibility:hidden}
 #name i::after{content:"";position:absolute;inset:0;background:var(--s);opacity:0;transition:opacity .9s linear}
 #name i.on::after{opacity:1;transition:opacity .22s linear}
 #name.go-in i.ink::after{opacity:1;transition:opacity .3s linear calc(var(--c)*26ms + var(--r)*30ms)}
-footer>p{padding-block:22px 34px;color:var(--mu);font-size:16px;max-width:none}
 
 @media(max-width:860px){
  nav a:not(:last-child){display:none}nav{padding:0;background:none}nav a:last-child{min-height:44px}
