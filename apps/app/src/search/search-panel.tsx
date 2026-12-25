@@ -17,7 +17,7 @@ import {
   Repeat,
   Search,
 } from 'lucide-react'
-import { type KeyboardEvent, useDeferredValue, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Key } from '../shell/keys/key-cap'
 import { showKeys, useComputer } from '../shell/keys/store'
 import { TaskSheet } from '../tasks/task-sheet'
@@ -55,6 +55,8 @@ export function SearchPanel({ open, onClose, onAddTask, onAddHabit }: SearchPane
   const [words, setWords] = useState(() => keptSearch() ?? '')
   const [tries, setTries] = useState(0)
   const [chosen, setChosen] = useState<string>()
+  /** Enter was pressed, and the list doesn't show what was typed yet. */
+  const [entered, setEntered] = useState(false)
   const [recent] = useState(lately)
   const [task, setTask] = useState<{ id: string; open: boolean; key: number }>()
   const computer = useComputer()
@@ -70,6 +72,7 @@ export function SearchPanel({ open, onClose, onAddTask, onAddHabit }: SearchPane
   const keep = (next: string) => {
     setWords(next)
     setChosen(undefined)
+    setEntered(false)
     keepSearch(next)
   }
   /** Leaves for a screen. Back comes back to where the search was opened, not to the search. */
@@ -155,8 +158,23 @@ export function SearchPanel({ open, onClose, onAddTask, onAddHabit }: SearchPane
   // Everything that matched, also what is left out of the list.
   const count = shown.reduce((sum, { choices, more }) => sum + (more ?? choices.length), 0)
 
+  // Until then the first line is one of the old list, and Enter would open the wrong thing.
+  const isSettled = wanted === words.trim() && (!wanted || !!find || !!error)
+  const line = current && optionId(current.key)
+  useEffect(() => {
+    if (!entered || !isSettled) return
+    setEntered(false)
+    if (line) document.getElementById(line)?.click()
+  }, [entered, isSettled, line])
+
   const press = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing || !current) return
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (!event.repeat) setEntered(true)
+      return
+    }
+    if (!current) return
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
     if (step) {
       event.preventDefault()
@@ -164,9 +182,6 @@ export function SearchPanel({ open, onClose, onAddTask, onAddHabit }: SearchPane
       if (!next) return
       setChosen(next.key)
       document.getElementById(optionId(next.key))?.scrollIntoView({ block: 'nearest' })
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      if (!event.repeat) document.getElementById(optionId(current.key))?.click()
     }
   }
 

@@ -145,6 +145,24 @@ test('adds a task, a habit and an entry', async ({ page, openApp }) => {
   await expect(page.getByRole('textbox', { name: 'Text', exact: true })).toBeFocused()
 })
 
+test('Enter right after typing opens what was typed, not what stood there before', async ({
+  page,
+  openApp,
+}) => {
+  await openApp(page, [], '/progress')
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(chosen(page)).toContainText('Add a task')
+  // Faster than the list can follow, as on a slow phone.
+  await field(page).evaluate(async (input: HTMLInputElement) => {
+    const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') ?? {}
+    set?.call(input, 'new entry')
+    input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    await Promise.resolve()
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  await expect(page).toHaveURL(/\/journal\/.+new=true$/)
+})
+
 test('goals, plans and milestones link to their own screens', async ({
   page,
   openApp,
