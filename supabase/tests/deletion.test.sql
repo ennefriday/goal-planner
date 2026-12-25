@@ -44,7 +44,7 @@ create function pg_temp.everything() returns text language sql as $$
   select tests.push_code(
     tests.change('categories', 'g area', '{"name": "Music", "icon": "music", "color": "mental"}', '100 days'),
     tests.change('categories', 'own area', '{"name": "Art", "icon": "brush", "color": "career"}', '100 days'),
-    pg_temp.child('goals', 'g', pg_temp.link('category_id', 'g area')),
+    pg_temp.child('goals', 'g', pg_temp.link('category_id', 'g area') || '{"color": "personal"}'),
     pg_temp.child('plans', 'p', pg_temp.link('goal_id', 'g')),
     pg_temp.child('milestones', 'm', pg_temp.link('plan_id', 'p')),
     pg_temp.child('milestones', 'm of goal', pg_temp.link('goal_id', 'g')),
