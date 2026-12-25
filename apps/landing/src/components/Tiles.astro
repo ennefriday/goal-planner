@@ -1,0 +1,54 @@
+---
+import { tilesOf, type Word } from '../lib/letters'
+
+interface Props {
+  word: Word
+  columns: number
+  label: string
+}
+const { word, columns, label } = Astro.props
+---
+
+<div class="tiles" data-columns={columns} role="img" aria-label={label}>
+  {tilesOf(word, columns).map(({ area, kind }) => <i class={kind} data-area={area} />)}
+</div>
+<style is:inline set:html={`.tiles{--columns:${columns}}`}></style>
+
+<style is:global>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: clamp(1.5px, 0.32vw, 6px);
+    touch-action: pan-y;
+  }
+  .tiles i {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 24%;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .tiles .ink {
+    background: var(--area-tint);
+  }
+  .tiles .corner {
+    visibility: hidden;
+  }
+  .tiles i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--area);
+    opacity: 0;
+    transition: opacity 0.9s linear;
+  }
+  .tiles .on::after {
+    opacity: 1;
+    transition: opacity 0.22s linear;
+  }
+  .tiles.reached .ink::after,
+  :root:not(.js) .tiles .ink::after {
+    opacity: 1;
+    transition: opacity 0.3s linear var(--wait, 0ms);
+  }
+</style>

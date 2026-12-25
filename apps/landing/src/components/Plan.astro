@@ -1,0 +1,126 @@
+---
+import { AMOUNTS, FIRST_GOAL, planFor, stepsTo } from '../lib/goals'
+---
+
+<section class="over" id="plan" data-area={planFor(FIRST_GOAL).area}>
+  <div class="in">
+    <div>
+      <h2>Plan it all, or hardly at all.</h2>
+      <p class="lead">
+        A goal can go straight to one daily habit. Or put steps in between, now or later.
+      </p>
+      <div class="choice live" id="amount" role="group" aria-label="How much plan">
+        {AMOUNTS.map((name, i) => <button aria-pressed={i === 2 ? 'true' : 'false'}>{name}</button>)}
+      </div>
+    </div>
+    <ol id="path">
+      {
+        stepsTo(FIRST_GOAL, 2).map(({ kind, name }) => (
+          <li>
+            <div>
+              <span>{kind}</span>
+              <b>{name}</b>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style is:global>
+  #plan {
+    background: var(--area);
+    color: var(--on-area);
+    transition: background-color 0.4s;
+    padding-block: clamp(88px, 15vh, 170px);
+  }
+  #plan .in {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(40px, 7vw, 120px);
+  }
+  #plan .lead {
+    color: inherit;
+    margin: 22px 0 34px;
+  }
+  #plan :focus-visible {
+    outline-color: var(--on-area);
+  }
+  #amount {
+    background: color-mix(in srgb, var(--on-area) 14%, transparent);
+  }
+  #amount button[aria-pressed="true"] {
+    background: var(--on-area);
+    color: var(--area);
+  }
+  #path {
+    display: grid;
+    align-content: start;
+    min-height: 31rem;
+  }
+  #path li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 20px;
+    padding-bottom: 30px;
+  }
+  #path li::before {
+    content: "";
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3.5px solid var(--on-area);
+    background: var(--area);
+    z-index: 1;
+  }
+  #path li:last-child::before {
+    border-radius: 11px;
+    background: var(--on-area);
+  }
+  #path li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 15.2px;
+    top: 34px;
+    bottom: 0;
+    width: 3.5px;
+    background: var(--on-area);
+  }
+  #path b {
+    display: block;
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  #path li:last-child b {
+    font-size: clamp(2.25rem, 4.6vw, 4rem);
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+  }
+  #path span {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  #path .new {
+    animation: step 0.5s var(--ease-out) both;
+    animation-delay: calc(var(--i) * 60ms);
+  }
+  @keyframes step {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+  @media (max-width: 860px) {
+    #plan .in {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #path {
+      min-height: 0;
+    }
+  }
+</style>

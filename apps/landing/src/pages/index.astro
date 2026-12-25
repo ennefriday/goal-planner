@@ -1,0 +1,48 @@
+---
+import Computer from '../components/Computer.astro'
+import Day from '../components/Day.astro'
+import End from '../components/End.astro'
+import Get from '../components/Get.astro'
+import Journal from '../components/Journal.astro'
+import Look from '../components/Look.astro'
+import Miss from '../components/Miss.astro'
+import Opening from '../components/Opening.astro'
+import Plan from '../components/Plan.astro'
+import Questions from '../components/Questions.astro'
+import Year from '../components/Year.astro'
+import Page from '../layouts/Page.astro'
+---
+
+<Page
+  title="Goalwren: a goal and habit app that fills in your day"
+  description="A goal and habit app where every part of your life has a colour, and each thing you do fills in today."
+>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <main>
+    <Opening />
+    <Day />
+    <Plan />
+    <Miss />
+    <Look />
+    <Journal />
+    <Computer />
+    <Year />
+    <Get />
+    <Questions />
+  </main>
+  <End />
+</Page>
+<script>
+  import '../scripts/home'
+</script>
+
+<style is:global>
+  #sky {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100lvh;
+    z-index: 0;
+    pointer-events: none;
+  }
+</style>

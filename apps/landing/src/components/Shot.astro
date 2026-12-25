@@ -1,0 +1,38 @@
+---
+import { SIZES, WIDTHS } from '../lib/shots'
+
+interface Props {
+  /** "p-" is the phone and "d-" the computer. */
+  name: string
+  alt: string
+  /** How wide it is on the page. */
+  sizes: string
+}
+const { name, alt, sizes } = Astro.props
+const urls = import.meta.glob<string>('../images/[pd]-*.webp', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+})
+const kind = name.startsWith('p-') ? 'phone' : 'desk'
+const url = (theme: string, width: number) => {
+  const file = `../images/${name}-${theme}-${width}.webp`
+  if (!urls[file]) throw new Error(`${file} is missing`)
+  return urls[file]
+}
+const set = (theme: string) => WIDTHS[kind].map((width) => `${url(theme, width)} ${width}w`).join()
+---
+
+{/* theme.ts puts the visitor's own choice in the place of the device's. */}
+<picture>
+  <source data-night media="(prefers-color-scheme: dark)" srcset={set('dark')} {sizes} />
+  <img
+    src={url('light', WIDTHS[kind][1])}
+    srcset={set('light')}
+    {sizes}
+    {alt}
+    {...SIZES[kind]}
+    loading="lazy"
+    decoding="async"
+  />
+</picture>

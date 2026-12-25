@@ -1,0 +1,20 @@
+import type { Config } from '../src/config'
+
+/** As if everything was out. All of it is made up, and nobody can ever have these addresses. */
+export const LAUNCHED: Config = {
+  site: 'https://goalwren.invalid',
+  android: {
+    version: '1.0.0',
+    date: '2027-01-31',
+    bytes: 24_300_000,
+    url: 'https://files.goalwren.invalid/goalwren-1.0.0.apk',
+  },
+  windows: {
+    version: '1.0.1',
+    date: '2027-02-02',
+    bytes: 6_100_000,
+    url: 'https://files.goalwren.invalid/goalwren-1.0.1.exe',
+  },
+  webApp: 'https://app.goalwren.invalid/',
+  formKey: '00000000-0000-0000-0000-000000000000',
+}

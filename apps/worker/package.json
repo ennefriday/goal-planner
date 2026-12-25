@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "wrangler deploy --dry-run --outdir dist && wrangler deploy --dry-run -c ../app/wrangler.jsonc",
+    "build": "wrangler deploy --dry-run --outdir dist && wrangler deploy --dry-run -c ../app/wrangler.jsonc && wrangler deploy --dry-run -c ../landing/wrangler.jsonc",
     "deploy": "wrangler deploy",
     "deploy:web": "wrangler deploy -c ../app/wrangler.jsonc",
+    "deploy:landing": "wrangler deploy -c ../landing/wrangler.jsonc",
     "types": "tsc -p .",
     "test:db": "TEST_PACKAGE=$PWD bash ../../packages/data/test-db/run.sh"
   },
