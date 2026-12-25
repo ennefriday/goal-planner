@@ -60,7 +60,7 @@ it('gives the server the same words, channel and buttons as the phone', () => {
 it('cuts the far end when the texts are too long, and says so there', () => {
   const long = facts(9, 'é'.repeat(180))
   const full = planForServer(long, moment, [])
-  const { items } = planForServer(long, moment, [], 40_000)
+  const { items } = planForServer(long, moment, [], { mostBytes: 40_000 })
   expect(items.length).toBeLessThan(full.items.length)
   expect(new TextEncoder().encode(JSON.stringify(items)).length).toBeLessThanOrEqual(40_000)
   expect(items.at(-1)?.title).toBe('Reminders are paused')

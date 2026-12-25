@@ -1,8 +1,9 @@
 /**
- * The one file for giving the user a file of their own. Android opens its share menu. Everywhere else, Windows
- * included, it is a download: WebView2 handles one by itself, so the Windows app needs no plugin or permission.
+ * The one file for giving the user a file of their own. Android and iPhone open their share menu. Everywhere else,
+ * Windows included, it is a download: WebView2 handles one by itself, so the Windows app needs no plugin or permission.
  */
 import { Capacitor } from '@capacitor/core'
+import { browser } from './browser'
 
 export interface OutFile {
   name: string
@@ -19,6 +20,8 @@ const onAndroid = () => Capacitor.getPlatform() === 'android'
 /** On Android the share menu takes all files at once. */
 export async function saveFiles(files: OutFile[]): Promise<'shared' | 'downloaded' | 'cancelled'> {
   if (!onAndroid()) {
+    const shared = await shareInBrowser(files)
+    if (shared) return shared
     for (const file of files) download(file)
     return 'downloaded'
   }
@@ -46,6 +49,20 @@ export async function saveFiles(files: OutFile[]): Promise<'shared' | 'downloade
   }
   // Not removed yet: the app that was chosen may still be reading them. See `removeSharedFiles`.
   return 'shared'
+}
+
+/** An app on the home screen of an iPhone has no downloads to look at, but its share menu has "Save to Files". */
+async function shareInBrowser(files: OutFile[]): Promise<'shared' | 'cancelled' | null> {
+  if (browser().phone !== 'iphone') return null
+  const share = { files: files.map(({ name, type, text }) => new File([text], name, { type })) }
+  if (!navigator.canShare?.(share)) return null
+  try {
+    await navigator.share(share)
+    return 'shared'
+  } catch (error) {
+    // Anything but closing the menu: a download still works.
+    return (error as Error).name === 'AbortError' ? 'cancelled' : null
+  }
 }
 
 /** Removes what was shared. Call it when the user has moved on, and when the app starts. */

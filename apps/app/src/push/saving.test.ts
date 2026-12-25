@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const phone = vi.hoisted(() => ({
   access: { notifications: 'on', silenced: [] as string[] },
   hasPlay: true,
+  /** An iPhone. */
+  pushOnly: false,
   give: (_token: string) => {},
   calls: [] as string[],
   followed: vi.fn(),
@@ -19,6 +21,7 @@ vi.mock('@goalwren/platform/push', () => ({
     return phone.hasPlay
   },
   followPush: phone.followed,
+  isPushOnly: () => phone.pushOnly,
   forgetPush: async () => void phone.calls.push('forget'),
   unregisterFromPush: async () => void phone.calls.push('unregister'),
 }))
@@ -32,6 +35,8 @@ vi.stubGlobal('localStorage', {
   getItem: (key: string) => notes.get(key) ?? null,
   setItem: (key: string, value: string) => notes.set(key, value),
 })
+vi.stubGlobal('addEventListener', () => {})
+vi.stubGlobal('removeEventListener', () => {})
 vi.stubGlobal('document', {
   visibilityState: 'visible',
   addEventListener() {},
@@ -100,7 +105,12 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: new Date('2026-12-23T05:00:00Z') })
   vi.clearAllMocks()
   notes.clear()
-  Object.assign(phone, { access: { notifications: 'on', silenced: [] }, hasPlay: true, calls: [] })
+  Object.assign(phone, {
+    access: { notifications: 'on', silenced: [] },
+    hasPlay: true,
+    pushOnly: false,
+    calls: [],
+  })
   saved = []
   answer = 'done'
   await restart()
@@ -250,6 +260,87 @@ describe('saving', () => {
     await use()
     await restart('someone else')
     expect(await isCovered()).toBe(false)
+  })
+})
+
+describe('on an iPhone', () => {
+  /** Something changed, and the reminders were planned again. */
+  const change = async (given = facts()) => {
+    await push.serverPart(given, moment())
+    push.saveSoon()
+  }
+  const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+  beforeEach(async () => {
+    phone.pushOnly = true
+    await restart()
+    phone.give('token')
+  })
+
+  it('the server has everything, seconds after a change, and changes go together', async () => {
+    await change()
+    await wait(2000)
+    await change(facts('07:00'))
+    await wait(2900)
+    expect(saved).toEqual([])
+    await wait(100)
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.items[0]).toMatchObject({ at: '2026-12-23T06:00:00.000Z', title: 'Pray' })
+    expect(saved[0]?.items.at(-1)).toMatchObject({ title: 'Reminders are paused' })
+    await change(facts('08:00'))
+    await wait(3000)
+    expect(saved).toHaveLength(2)
+  })
+
+  it('nothing is sent for a reminder that has come, but once a day all of it', async () => {
+    await change()
+    await wait(3000)
+    await wait(2 * HOUR)
+    await change()
+    await wait(HOUR)
+    expect(saved).toHaveLength(1)
+    await wait(21 * HOUR)
+    await change()
+    await wait(3000)
+    expect(saved).toHaveLength(2)
+  })
+
+  it('a failed one is tried again, and what is put away goes at once', async () => {
+    answer = 'failed'
+    await change()
+    await push.saveForServer()
+    expect(saved).toHaveLength(1)
+    answer = 'done'
+    await wait(60_000)
+    expect(saved).toHaveLength(2)
+    await wait(HOUR)
+    expect(saved).toHaveLength(2)
+  })
+
+  it('switched off, or no longer allowed, the list is empty at once, also after a restart', async () => {
+    await change()
+    await wait(3000)
+    phone.access.notifications = 'off'
+    phone.calls = []
+    await restart()
+    await wait(0)
+    expect(phone.calls).toEqual([])
+    await change()
+    await wait(3000)
+    expect(saved[1]).toMatchObject({ token: 'token', items: [] })
+  })
+
+  it('a test survives a change that comes before it', async () => {
+    await change()
+    const slots = [{ type: 'habit' as const, id: 'x', day: '2026-12-23', time: '05:02' }]
+    const at = '2026-12-23T05:02:00.000Z'
+    await push.sendThroughServer({ id: 5, at, title: 'Test', body: '', category: 'x', slots })
+    await change(facts('07:00'))
+    await wait(3000)
+    expect(saved[1]?.items.at(-1)).toMatchObject({ title: 'Test' })
+    await wait(2 * 60_000)
+    await change(facts('08:00'))
+    await wait(3000)
+    expect(saved[2]?.items.at(-1)).toMatchObject({ title: 'Reminders are paused' })
   })
 })
 

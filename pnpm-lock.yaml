@@ -259,6 +259,15 @@ importers:
       '@capgo/capacitor-social-login':
         specifier: 9.0.3
         version: 9.0.3(@capacitor/core@9.2.1)
+      '@firebase/app':
+        specifier: 0.16.8
+        version: 0.16.8
+      '@firebase/installations':
+        specifier: 0.6.25
+        version: 0.6.25(@firebase/app@0.16.8)
+      '@firebase/messaging':
+        specifier: 0.13.4
+        version: 0.13.4(@firebase/app@0.16.8)
       '@goalwren/domain':
         specifier: workspace:*
         version: link:../domain
@@ -732,6 +741,35 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@firebase/app@0.16.8':
+    resolution: {integrity: sha512-S2FpkaySmG+sUTJ93c8GwySfUOKSLaHJVuQokWHoZmH3qrQQKvWk3A3lYfKu7ytpBbsppNB/+WbJDzOvaoGKlA==}
+    engines: {node: '>=24.12.0'}
+
+  '@firebase/component@0.7.6':
+    resolution: {integrity: sha512-M9+ay4ux2loCZdhZtzTiQZCuP3TSfJRQ4jBKRUj5iPZyJj7Rxch/9PL2DijRV8142Ma8fpdo7tu0Bh1IGtDi5w==}
+    engines: {node: '>=24.12.0'}
+
+  '@firebase/installations@0.6.25':
+    resolution: {integrity: sha512-FY8+T2unLWEhyO3j9gdUV1/alEBjuN96jbl+KrgHXChGdgKtTdB9Imd14Ya+VXaZimi2H2gtR33fXVLPtl+UEg==}
+    peerDependencies:
+      '@firebase/app': 0.x
+
+  '@firebase/logger@0.5.2':
+    resolution: {integrity: sha512-J2VO4NFTc0xQFrxV1B/lm5balicm9cwuX2acR9Yn41fN8KgUeQFo+VJV222IqW2FPSXKDu9uo5WdQFWf9TPbYg==}
+    engines: {node: '>=20.0.0'}
+
+  '@firebase/messaging-interop-types@0.2.6':
+    resolution: {integrity: sha512-MVzvkKe2V4H2dHu5oOxRfeKQcfTwWmCgnzsC4V1q3ixun5iiL8riCZ2qI35rDhCL4glPGiu0jHxDbpVNuTKfow==}
+
+  '@firebase/messaging@0.13.4':
+    resolution: {integrity: sha512-fRRdUoMl4+C/v1VH1XifdMXCGYWHf8uuUdjK4PTgRDhdc/kypfJS885zx46brZJhRjvdAMmQcJrFZSvf3cva4g==}
+    peerDependencies:
+      '@firebase/app': 0.x
+
+  '@firebase/util@1.15.4':
+    resolution: {integrity: sha512-gH8uzWK4Iar/utbiSDqYTaCFVI9rGDGgbGt6eebInKmobQ+jm5aWvDPsFG8YJ9aP+rk/gOYNWa7XFSTS1+aXbA==}
+    engines: {node: '>=24.12.0'}
 
   '@floating-ui/core@1.8.1':
     resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
@@ -2054,6 +2092,9 @@ packages:
     resolution: {integrity: sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA==}
     engines: {node: '>=20.0.0'}
 
+  idb@7.1.1:
+    resolution: {integrity: sha512-gchesWBzyvGHRO9W8tzUWFDycow5gwjvFKfyV9FF32Y7F50yZMp7mP+T2mJIWFx49zicqyC4uefHM17o6xKIVQ==}
+
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
 
@@ -3243,6 +3284,47 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@firebase/app@0.16.8':
+    dependencies:
+      '@firebase/component': 0.7.6
+      '@firebase/logger': 0.5.2
+      '@firebase/util': 1.15.4
+      idb: 7.1.1
+      tslib: 2.9.1
+
+  '@firebase/component@0.7.6':
+    dependencies:
+      '@firebase/util': 1.15.4
+      tslib: 2.9.1
+
+  '@firebase/installations@0.6.25(@firebase/app@0.16.8)':
+    dependencies:
+      '@firebase/app': 0.16.8
+      '@firebase/component': 0.7.6
+      '@firebase/util': 1.15.4
+      idb: 7.1.1
+      tslib: 2.9.1
+
+  '@firebase/logger@0.5.2':
+    dependencies:
+      tslib: 2.9.1
+
+  '@firebase/messaging-interop-types@0.2.6': {}
+
+  '@firebase/messaging@0.13.4(@firebase/app@0.16.8)':
+    dependencies:
+      '@firebase/app': 0.16.8
+      '@firebase/component': 0.7.6
+      '@firebase/installations': 0.6.25(@firebase/app@0.16.8)
+      '@firebase/messaging-interop-types': 0.2.6
+      '@firebase/util': 1.15.4
+      idb: 7.1.1
+      tslib: 2.9.1
+
+  '@firebase/util@1.15.4':
+    dependencies:
+      tslib: 2.9.1
+
   '@floating-ui/core@1.8.1':
     dependencies:
       '@floating-ui/utils': 0.2.13
@@ -4394,6 +4476,8 @@ snapshots:
       - utf-8-validate
 
   iceberg-js@0.8.1: {}
+
+  idb@7.1.1: {}
 
   inherits@2.0.4: {}
 

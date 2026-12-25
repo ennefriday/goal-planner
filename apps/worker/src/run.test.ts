@@ -41,7 +41,7 @@ const lastLog = () => JSON.parse(logs.at(-1) ?? '{}')
 it('nothing is due: one request, and no word to Google', async () => {
   await run(envWith())
   expect(outside.calls).toHaveLength(1)
-  expect(outside.taken).toEqual([{ secret: SECRET, max_pushes: 40 }])
+  expect(outside.taken).toEqual([{ secret: SECRET, max_pushes: 40, platforms: ['android', 'web'] }])
   expect(outside.calls[0]?.headers.get('apikey')).toBe('public-key')
   expect(logs).toEqual(['{"message":"Done."}'])
 })
@@ -132,6 +132,12 @@ it.each<[string, () => Answer, object, object]>([
     () => firebaseError(403, 'PERMISSION_DENIED', 'SENDER_ID_MISMATCH'),
     { gone: false, retry: true },
     { later: 1, SENDER_ID_MISMATCH: 1 },
+  ],
+  [
+    'a browser’s service that refuses our web key: only that push waits',
+    () => firebaseError(401, 'UNAUTHENTICATED', 'THIRD_PARTY_AUTH_ERROR'),
+    { gone: false, retry: true },
+    { later: 1, THIRD_PARTY_AUTH_ERROR: 1 },
   ],
   [
     'an address that is not there: the same',

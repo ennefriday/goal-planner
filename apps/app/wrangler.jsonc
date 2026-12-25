@@ -1,0 +1,15 @@
+{
+  "$schema": "../worker/node_modules/wrangler/config-schema.json",
+  // The web version: only files, no code of ours runs there. GitHub puts it on Cloudflare from `main`.
+  "name": "goalwren-web",
+  "compatibility_date": "2026-12-17",
+  // Its address until there is a domain. See docs/DEVICES.md before changing it.
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "./dist-web",
+    // Every address of the app is the same page.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -14,6 +14,13 @@ export function devices(store: Store) {
   const { db, device } = store
   const dayAt = (at: string | number, dayEndsAt: number): Day =>
     dayOf(new Date(at), device.timeZone(), dayEndsAt)
+  const hasOther = async (id: string, platforms: (string | null)[]): Promise<boolean> => {
+    const since = new Date(device.now() - SEEN_LATELY).toISOString()
+    return live(await db.devices.toArray()).some(
+      (each) =>
+        each.id !== id && platforms.includes(each.platform) && (each.lastSeenAt ?? '') > since,
+    )
+  }
   return {
     /** Tells the others that this one is in use. Writes at most once a day. */
     seen: (id: string, platform: DevicePlatform, appVersion: string): Promise<void> =>
@@ -25,12 +32,10 @@ export function devices(store: Store) {
         await writer.save('devices', id, { platform, appVersion, lastSeenAt: writer.at })
       }),
 
-    /** Is there another phone that may have reminders of this account? */
-    hasOtherPhone: async (id: string): Promise<boolean> => {
-      const since = new Date(device.now() - SEEN_LATELY).toISOString()
-      return live(await db.devices.toArray()).some(
-        (each) => each.id !== id && each.platform === 'android' && (each.lastSeenAt ?? '') > since,
-      )
-    },
+    /** Is there another phone with the Android app that may have reminders of this account? */
+    hasOtherPhone: (id: string): Promise<boolean> => hasOther(id, ['android']),
+
+    /** Is there another device that the server may send reminders to? An iPhone uses the web version. */
+    hasOtherReached: (id: string): Promise<boolean> => hasOther(id, ['android', 'web']),
   }
 }

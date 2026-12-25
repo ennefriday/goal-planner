@@ -220,7 +220,7 @@ export function SearchPanel({ open, onClose, onAddTask, onAddHabit }: SearchPane
           className="h-12 min-w-0 flex-1 bg-transparent px-1 font-semibold text-title outline-none placeholder:text-muted"
         />
       </search>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-[max(0.5rem,env(safe-area-inset-bottom)-var(--keyboard,0px))]">
         <p role="status" className="px-2 pt-3 text-label text-muted empty:pt-0">
           {wanted && found && countWords(count)}
         </p>

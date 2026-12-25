@@ -2,6 +2,7 @@ import { pushServer } from '@goalwren/data'
 import { useData, useLive, useToday } from '@goalwren/data/react'
 import { hasOwnReminder } from '@goalwren/domain'
 import { connect } from '@goalwren/platform/auth'
+import { isPushOnly } from '@goalwren/platform/push'
 import { remindersSupported } from '@goalwren/platform/reminders'
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -27,7 +28,8 @@ function Follow() {
       if (document.visibilityState === 'hidden') putAway()
       else replanNow()
     }
-    const stopPush = startPush({ user: userId, server: pushServer(connect), onChange })
+    const server = pushServer(connect, isPushOnly() ? 'web' : 'android')
+    const stopPush = startPush({ user: userId, server, onChange })
     return () => {
       stopPush()
       stopPlanning()

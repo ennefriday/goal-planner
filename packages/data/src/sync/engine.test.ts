@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { IDBFactory } from 'fake-indexeddb'
+import { forceCloseDatabase, IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { dataOf, openStore } from '../open'
 import type { Store } from '../store'
@@ -360,6 +360,25 @@ describe('another tab', () => {
     expect(here.mock.calls).toEqual([['closed']])
     newer.close()
     warn.mockRestore()
+  })
+
+  it('hears nothing when an iPhone closes the database behind it, and goes on', async () => {
+    const here = lost()
+    const old = store.db.backendDB()
+    forceCloseDatabase(old as never)
+    await vi.waitFor(() => expect(store.db.isOpen() && store.db.backendDB() !== old).toBe(true))
+    await addTask('After the pause')
+    expect((await store.db.tasks.toArray()).map(({ title }) => title)).toContain('After the pause')
+    expect(here).not.toHaveBeenCalled()
+  })
+
+  it('hears of it when the database can’t be opened again', async () => {
+    const here = lost()
+    vi.spyOn(store.db, 'open').mockRejectedValue(
+      new Error('Connection to Indexed Database server lost'),
+    )
+    forceCloseDatabase(store.db.backendDB() as never)
+    await vi.waitFor(() => expect(here.mock.calls).toEqual([['closed']]))
   })
 
   it('hears nothing when it closes by itself', () => {
