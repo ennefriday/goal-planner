@@ -1,6 +1,8 @@
+import { platform } from '@goalwren/platform/device'
 import { Disclosure } from '@goalwren/ui/components'
 import { useState } from 'react'
 import { SeeWelcomeAgain } from '../onboarding/again'
+import { NewVersion } from '../updates/new-version'
 
 const PRIVACY = [
   'Saved on this device first, so it works offline.',
@@ -8,8 +10,12 @@ const PRIVACY = [
   'The journal lock keeps others out on this device. It is not encryption.',
 ]
 
-/** The code's licences, as the build wrote them, and the font's, which is no code. */
-const FILES = ['/licenses.md', '/urbanist-licence.txt']
+/** The code's licences, as the build wrote them, and the font's, which is no code. Windows has a part in Rust. */
+const files = () => [
+  '/licenses.md',
+  ...(platform() === 'windows' ? ['/licenses-windows.md'] : []),
+  '/urbanist-licence.txt',
+]
 
 const read = async (file: string) => {
   const answer = await fetch(file)
@@ -25,7 +31,7 @@ function Licences() {
     setOpen(!open)
     if (open || text) return
     setText(undefined)
-    Promise.all(FILES.map(read)).then(
+    Promise.all(files().map(read)).then(
       (texts) => setText(texts.join('\n\n')),
       (error) => {
         console.error('Licences', error)
@@ -59,6 +65,7 @@ export function About() {
   return (
     <>
       <p className="font-semibold">Goalwren {__APP_VERSION__}</p>
+      <NewVersion />
       <ul aria-label="Privacy" className="rounded-lg bg-surface">
         {PRIVACY.map((line) => (
           <li

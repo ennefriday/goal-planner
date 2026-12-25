@@ -9,6 +9,8 @@ import { BadgeSheet } from '../badges/mosaic'
 import { usePartOfDay } from '../check-in/use-part-of-day'
 import { useKept } from '../kept'
 import { Screen } from '../shell/screen'
+import { NewVersion } from '../updates/new-version'
+import { useNewVersion } from '../updates/updates'
 import './news.css'
 import { NewsRow } from './row'
 import { useVisit } from './use-visit'
@@ -25,6 +27,7 @@ function Open({ today }: { today: Day }) {
   const [tries, setTries] = useState(0)
   const { value, error } = useLive((data) => data.news.list(), [today, part, tries])
   const { items, since } = useVisit(useKept(value))
+  const newVersion = useNewVersion()
   const [opened, setOpened] = useState<{ badge: Badge; open: boolean }>()
 
   if (error) {
@@ -39,8 +42,14 @@ function Open({ today }: { today: Day }) {
   if (!items) return <Frame>{waiting}</Frame>
   return (
     <Frame>
+      {/* It isn't stored, so it isn't in the list and the bell doesn't know of it. */}
+      {newVersion && (
+        <div className="pb-6">
+          <NewVersion />
+        </div>
+      )}
       {items.length === 0 ? (
-        <EmptyState>Nothing new.</EmptyState>
+        !newVersion && <EmptyState>Nothing new.</EmptyState>
       ) : (
         <div className="flex flex-col gap-6">
           {byDay(items).map(([day, rows]) => (

@@ -154,7 +154,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.windows == 'true'
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    outputs:
+      update: ${{ steps.release.outputs.ready }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -166,6 +168,9 @@ jobs:
         with:
           workspaces: apps/app/src-tauri
       - run: pnpm install --frozen-lockfile
+      # Really sets reminders in this Windows, lists them and takes them away.
+      - run: cargo test --locked -p goalwren-reminders -- --nocapture --test-threads=1
+        working-directory: apps/app/src-tauri
       # bash, because PowerShell can drop the "--" before the cargo options.
       - run: pnpm --filter @goalwren/app run desktop:build --config src-tauri/tauri.dev.conf.json -- --locked
         shell: bash
@@ -175,6 +180,39 @@ jobs:
           path: apps/app/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 14
+      # After the upload, so that a test installer is there to try also when this fails.
+      - run: apps/app/scripts/installed.ps1
+        shell: pwsh
+
+      # The real app, signed so that installed ones take it as an update. Without the key it isn't built, and this is
+      # green. `pubkey` and `endpoints` in tauri.conf.json have to be set too. See docs/setup/windows.md.
+      - id: release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set="$(node -p "const u = require('./apps/app/src-tauri/tauri.conf.json').plugins.updater; !!u.pubkey && u.endpoints.length > 0")"
+          [ "$KEY" = true ] && [ "$set" = true ] && ready=true || ready=false
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          [ "$ready" = true ] || echo "::notice::No update was made for the Windows app: its key or its address is not set. See docs/setup/windows.md."
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      # Only this step gets the key.
+      - if: steps.release.outputs.ready == 'true'
+        run: pnpm --filter @goalwren/app run desktop:build --config src-tauri/tauri.signed.conf.json -- --locked
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - if: steps.release.outputs.ready == 'true'
+        run: node apps/app/scripts/windows-update.ts windows-update
+      # The files of /windows on the web address, for the job that puts the web version there.
+      - if: steps.release.outputs.ready == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: goalwren-windows-update
+          path: windows-update
+          if-no-files-found: error
+          retention-days: 90
 
   # Puts the Worker on Cloudflare, once everything else has passed. Without the two keys it does nothing and is green.
   worker:
@@ -235,8 +273,13 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.keys.outputs.there == 'true'
         run: pnpm --filter @goalwren/app web
-      # What the Windows app updates itself from goes into apps/app/dist-web/windows here: latest.json and the installer.
-      # Everything that isn't in dist-web is gone from the address after this.
+      # What the Windows app updates itself from: latest.json and the installer. Everything that isn't in dist-web is
+      # gone from the address after this.
+      - if: steps.keys.outputs.there == 'true' && needs.windows.outputs.update == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: goalwren-windows-update
+          path: apps/app/dist-web/windows
       - if: steps.keys.outputs.there == 'true'
         run: pnpm --filter @goalwren/worker run deploy:web
         env:

@@ -20,7 +20,7 @@ Screen → storage layer → Dexie (on device) → outbox → Supabase
 apps/
   app/            React app: screens, routes, components
     android/      Capacitor project, and our own code for push
-    src-tauri/    Windows project
+    src-tauri/    Windows project: the window, updates, and in reminders/ what talks to Windows' notifications
     web/          What only the web version has: icons, headers, service worker
   site/           Astro landing page
   worker/         Cloudflare Worker: sends push. It wakes by the clock and has no web address
@@ -61,7 +61,7 @@ fails the build if a screen imports Dexie or Supabase.
 | Built with | Capacitor | Tauri | Vite build on Cloudflare |
 | Installed from | APK on the landing page | Installer on the landing page | Web address, add to home screen |
 | Offline | Yes | Yes | Yes, after the first visit |
-| Timed reminders | On the device, offline | On the device while Goalwren runs, tray included | Push from the server, needs internet |
+| Timed reminders | On the device, offline | On the device, offline, also with the app closed | Push from the server, needs internet |
 | Login storage | Encrypted with a key in the phone's Keystore | Browser storage in the app's private folder | Browser storage |
 
 Only the web version uses a service worker. It is a build of its own, `pnpm web` in `apps/app`, which adds what is in
@@ -116,6 +116,7 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
 - Android limits exact alarms. The user is asked for permission with a clear reason. If they refuse,
   reminders still come but may be up to an hour late.
 - Some low-cost phones stop background apps. Settings includes a "Reminders not arriving?" check.
+- **Windows** keeps them itself for the same 7 days (`docs/DEVICES.md`).
 - **Push** adds what a phone can't do alone: reminders for days 8 to 21, and taking away what was ticked on another
   device. The app plans, Supabase keeps, the Worker sends, and our own Android service shows it, also while the app is
   closed.

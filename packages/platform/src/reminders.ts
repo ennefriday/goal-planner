@@ -8,6 +8,15 @@ import {
   type ReminderSlot,
   readSlots,
 } from '@goalwren/domain'
+import {
+  applyOnComputer,
+  clearComputer,
+  computerAccess,
+  onComputerAction,
+  openWindowsSettings,
+  setOnComputer,
+} from './computer-reminders'
+import { platform } from './device'
 import type { PushedReminder } from './push-notes'
 import { onWebTap, shownNotifications, webPush } from './web-push'
 
@@ -27,6 +36,7 @@ const SEVERAL = 'reminder-several'
 const HIGH = 4
 
 export const SNOOZE_MINUTES = 10
+const SNOOZE = `Snooze ${SNOOZE_MINUTES} min`
 
 export type ReminderAccess = {
   supported: boolean
@@ -62,12 +72,13 @@ const UNSUPPORTED: ReminderAccess = {
   silenced: [],
 }
 
+const onPhone = () => Capacitor.getPlatform() === 'android'
+const onComputer = () => platform() === 'windows'
 /** An iPhone. The server sends its reminders, so nothing is ever set here. */
 const onIPhone = () => webPush() === 'ready'
-/** This phone sets its reminders itself. */
-const setsOwn = () => Capacitor.getPlatform() === 'android'
 
-export const remindersSupported = (): boolean => setsOwn() || onIPhone()
+/** Does this device remind? A phone or computer by itself, also offline, and an iPhone through the server. */
+export const remindersSupported = (): boolean => onPhone() || onComputer() || onIPhone()
 
 const WEB_ACCESS = { granted: 'on', default: 'ask', denied: 'off' } as const
 
@@ -76,7 +87,8 @@ export async function reminderAccess(): Promise<ReminderAccess> {
     const notifications = WEB_ACCESS[Notification.permission]
     return { supported: true, notifications, exact: true, silenced: [] }
   }
-  if (!setsOwn()) return UNSUPPORTED
+  if (onComputer()) return computerAccess()
+  if (!onPhone()) return UNSUPPORTED
   const [{ display }, { exact_alarm }, { channels }] = await Promise.all([
     LocalNotifications.checkPermissions(),
     LocalNotifications.checkExactNotificationSetting(),
@@ -92,13 +104,19 @@ export async function reminderAccess(): Promise<ReminderAccess> {
 /** On an iPhone, call it from a tap and before waiting for anything, or it doesn't ask. */
 export async function askForReminders() {
   if (onIPhone()) await Notification.requestPermission()
-  if (setsOwn()) await LocalNotifications.requestPermissions()
+  if (onPhone()) await LocalNotifications.requestPermissions()
   return reminderAccess()
 }
 
 /** Opens the phone's "Alarms & reminders" screen and reports what the user left it as. */
 export async function openExactAlarmSettings() {
-  if (setsOwn()) await LocalNotifications.changeExactNotificationSetting()
+  if (onPhone()) await LocalNotifications.changeExactNotificationSetting()
+  return reminderAccess()
+}
+
+/** Opens the page of Windows' settings where Goalwren can be allowed again. */
+export async function openNotificationSettings() {
+  if (onComputer()) await openWindowsSettings()
   return reminderAccess()
 }
 
@@ -107,7 +125,7 @@ async function prepare() {
   for (const type of NOTIFY_TYPES) {
     await LocalNotifications.createChannel({ ...CHANNELS[type], importance: HIGH, vibration: true })
   }
-  const snooze = { id: 'snooze', title: `Snooze ${SNOOZE_MINUTES} min` }
+  const snooze = { id: 'snooze', title: SNOOZE }
   await LocalNotifications.registerActionTypes({
     types: [
       { id: ONE, actions: [{ id: 'done', title: 'Done' }, snooze] },
@@ -127,12 +145,19 @@ function channelOf({ slots }: Reminder, silenced: readonly NotifyType[]): string
   return CHANNELS[type].id
 }
 
-function buttonsOf({ slots }: Reminder): string | undefined {
-  const [first, ...others] = slots
-  if (!first) return ONE
-  if (first.type === 'paused') return undefined
-  return others.length === 0 && canBeDone(first) ? ONE : SEVERAL
+export type Buttons = 'one' | 'several' | 'none'
+
+/** Done and Snooze for one thing that can be ticked, and for the test. */
+function buttonsFor([first, ...others]: readonly ReminderSlot[]): Buttons {
+  if (!first) return 'one'
+  if (first.type === 'paused') return 'none'
+  return others.length === 0 && canBeDone(first) ? 'one' : 'several'
 }
+
+const ACTIONS = { one: ONE, several: SEVERAL, none: undefined }
+const buttonsOf = ({ slots }: Reminder): string | undefined => ACTIONS[buttonsFor(slots)]
+
+const ON_COMPUTER = { buttons: buttonsFor, snooze: SNOOZE }
 
 /** Can it be ticked from its notification? */
 export const canBeDone = ({ type }: ReminderSlot): boolean => type === 'habit' || type === 'task'
@@ -154,7 +179,7 @@ export function forServer(reminder: Reminder, silenced: readonly NotifyType[]) {
 
 /** The channels and buttons have to be on the phone before a push that uses them. */
 export async function prepareForPush(): Promise<void> {
-  if (setsOwn()) await prepare()
+  if (onPhone()) await prepare()
 }
 
 async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) {
@@ -181,10 +206,11 @@ async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) 
 }
 
 export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutcome> {
-  if (!setsOwn()) return { ok: false, reason: 'unsupported' }
+  if (!onPhone() && !onComputer()) return { ok: false, reason: 'unsupported' }
   // The plugin would show a past time at once, so refuse it here. This also catches bad dates.
   if (!(reminder.at.getTime() > Date.now())) return { ok: false, reason: 'past' }
   try {
+    if (onComputer()) return await setOnComputer(reminder, ON_COMPUTER)
     const access = await reminderAccess()
     if (access.notifications !== 'on') return { ok: false, reason: 'off' }
     await send([reminder], access)
@@ -202,7 +228,7 @@ export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutc
 let setSinceStart = false
 
 /**
- * Makes the phone's reminders match the plan, changing only what differs. Reminders on the screen that
+ * Makes this device's reminders match the plan, changing only what differs. Reminders on the screen that
  * `isNeeded` no longer wants are taken away. The test reminder is left alone.
  */
 export async function applyReminders(
@@ -215,7 +241,8 @@ export async function applyReminders(
       if (slots.length > 0 && !isNeeded(slots)) shown.close()
     }
   }
-  if (!setsOwn()) return
+  if (onComputer()) return applyOnComputer(plan, isNeeded, ON_COMPUTER)
+  if (!onPhone()) return
   // The plugin's list also holds reminders that have come and were not swiped away.
   const { notifications } = await LocalNotifications.getPending()
   const known = notifications.flatMap((notification) => {
@@ -260,7 +287,8 @@ const textOf = ({ title, body, at, slots }: Reminder) =>
 /** Removes every reminder, set or on the screen. For signing out. */
 export async function clearReminders() {
   if (onIPhone()) for (const shown of await shownNotifications()) shown.close()
-  if (!setsOwn()) return
+  if (onComputer()) return clearComputer()
+  if (!onPhone()) return
   await LocalNotifications.cancelAll()
   await LocalNotifications.removeAllDeliveredNotifications()
 }
@@ -288,7 +316,8 @@ export function onReminderAction(callback: (action: ReminderAction) => void): ()
       callback({ ...tap, at: new Date(at), slots: readSlots(slots), action: 'open' }),
     )
   }
-  if (!setsOwn()) return () => {}
+  if (onComputer()) return onComputerAction(callback)
+  if (!onPhone()) return () => {}
   const listener = LocalNotifications.addListener(
     'localNotificationActionPerformed',
     ({ actionId, notification }) => {

@@ -3,7 +3,9 @@ import { remindersSupported } from '@goalwren/platform/reminders'
 import { ErrorState, Loading, Skeleton, Switch } from '@goalwren/ui/components'
 import { Bell } from 'lucide-react'
 import { ReminderHelp } from './help'
+import { onComputer, useRemindsHere } from './here'
 import { IPhoneNeeds } from './iphone'
+import { OnComputer } from './on-computer'
 import { isFine, Permission } from './permission'
 import { QuietHoursSetting } from './quiet-hours'
 import { TestReminders } from './test-reminders'
@@ -15,7 +17,9 @@ import { useNotifySettings } from './use-notify-settings'
 export function NotificationsPage() {
   const { settings, error, update, setQuiet } = useNotifySettings()
   const phone = usePhoneAccess()
-  const onPhone = remindersSupported()
+  const here = useRemindsHere()
+  const canRemind = remindersSupported()
+  const onPhone = canRemind && !onComputer()
 
   if (error) {
     return (
@@ -26,7 +30,7 @@ export function NotificationsPage() {
       />
     )
   }
-  if (!settings || (onPhone && !phone.access && !phone.failed)) {
+  if (!settings || (canRemind && !phone.access && !phone.failed)) {
     return (
       <Loading label="Opening your notifications">
         <Skeleton shape="row" />
@@ -35,12 +39,12 @@ export function NotificationsPage() {
   }
   const { enabled, quiet } = settings
   const needs = webPush()
-  const isOn = enabled && isFine(phone.access) && !phone.failed
+  const isFineHere = enabled && isFine(phone.access) && !phone.failed
   const state = isPushOnly()
-    ? isOn && 'On, with an internet connection'
+    ? isFineHere && 'On, with an internet connection'
     : onPhone
-      ? isOn && 'On, at the exact time'
-      : needs === 'none' && 'They come on your Android phone'
+      ? isFineHere && 'On, at the exact time'
+      : !canRemind && needs === 'none' && 'They come on your Android phone'
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-lg bg-surface px-pad-md py-1.5">
@@ -53,12 +57,13 @@ export function NotificationsPage() {
         />
         {onPhone && enabled && <Permission {...phone} />}
         {enabled && <IPhoneNeeds what={needs} />}
+        {onComputer() && enabled && <OnComputer here={here} phone={phone} />}
       </div>
       {enabled && (
         <div className="flex animate-unfold flex-col gap-8">
           <Types settings={settings} update={update} silenced={phone.access?.silenced ?? []} />
           <QuietHoursSetting quiet={quiet} setQuiet={setQuiet} />
-          {onPhone && (
+          {canRemind && here.isOn && (
             <div className="border-line border-b">
               {phone.access?.notifications === 'on' && <TestReminders onFailed={phone.look} />}
               {!isPushOnly() && <ReminderHelp />}
