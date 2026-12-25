@@ -230,6 +230,41 @@ $('qa').innerHTML = [
   ['What happens if I delete a goal?', 'It waits in the trash for 30 days. Its tasks and habits stay, with their history.'],
 ].map(([q, a]) => `<details><summary>${q}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>${a}</p></details>`).join('')
 
+/* The end. The name stands in 41 by 9 tiles without the four corners: 365. Each letter has a colour. */
+const LETTERS = [
+  ['health', '01111 10000 10000 10011 10001 10001 01110'],
+  ['education', '0000 0000 0110 1001 1001 1001 0110'],
+  ['financial', '0000 0000 0111 1001 1001 1001 0111'],
+  ['career', '1 1 1 1 1 1 1'],
+  ['relationships', '00000 00000 10001 10001 10101 10101 01010'],
+  ['education', '000 000 101 110 100 100 100'],
+  ['personal', '0000 0000 0110 1001 1111 1000 0111'],
+  ['health', '0000 0000 1110 1001 1001 1001 1001'],
+]
+const COLUMNS = 41, ROWS = 9
+const letterAt = {}
+let from = 2
+for (const [area, rows] of LETTERS) {
+  const lines = rows.split(' ')
+  lines.forEach((line, r) => [...line].forEach((dot, c) => { if (dot === '1') letterAt[`${from + c} ${r + 1}`] = area }))
+  from += lines[0].length + 1
+}
+const SKIES = ['mental', 'financial', 'education', 'health', 'relationships', 'spiritual', 'personal', 'career']
+$('name').innerHTML = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
+  const c = i % COLUMNS, r = Math.floor(i / COLUMNS), area = letterAt[`${c} ${r}`]
+  const corner = (c === 0 || c === COLUMNS - 1) && (r === 0 || r === ROWS - 1)
+  return `<i class="${corner ? 'gap' : area ? 'ink' : ''}" data-a="${area || SKIES[(c * 3 + r * 5 + (c * r) % 7) % 8]}" style="--c:${c};--r:${r}"></i>`
+}).join('')
+new IntersectionObserver(([e]) => $('name').classList.toggle('go-in', e.isIntersecting), { threshold: 0.35 }).observe($('name'))
+// A pointer or a finger colours what it passes, and that fades again.
+$('name').onpointermove = $('name').onpointerdown = (e) => {
+  const tile = document.elementFromPoint(e.clientX, e.clientY)
+  if (tile?.parentElement !== $('name') || tile.classList.contains('on')) return
+  tile.classList.add('on')
+  setTimeout(() => tile.classList.remove('on'), 500)
+}
+$('for').onclick = (e) => { const a = e.target.closest('a'); if (a) get(a.textContent) }
+
 /* The visitor's words travel through the page */
 function choose(words) {
   wish = words
