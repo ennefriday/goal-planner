@@ -1,0 +1,74 @@
+---
+import { DEVICES, WAYS } from '../lib/devices'
+import { NAME } from '../lib/letters'
+import Small from './Small.astro'
+import Tiles from './Tiles.astro'
+---
+
+<footer>
+  <div class="in end">
+    <div>
+      <h2>Tomorrow starts<br />pale again.</h2>
+      <a class="go" href="#get">Get the app</a>
+    </div>
+    <nav aria-label="Footer">
+      <ul>
+        <li><b>This page</b></li>
+        <li><a class="under" href="#day">One day</a></li>
+        <li><a class="under" href="#miss">A missed day</a></li>
+        <li><a class="under" href="#own">The journal</a></li>
+        <li><a class="under" href="#year">One year</a></li>
+        <li><a class="under" href="#faq">Questions</a></li>
+      </ul>
+      <ul>
+        <li><b>Get it for</b></li>
+        {
+          DEVICES.map((device) => (
+            <li>
+              <a class="under" href="#get" data-for={device}>
+                {WAYS[device].name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+  <Small href="/privacy">Privacy</Small>
+  <Tiles word={NAME} columns={41} label="Goalwren, spelled in 365 tiles" />
+</footer>
+
+<style is:global>
+  footer {
+    display: flow-root;
+    background: var(--bg);
+    overflow: clip;
+  }
+  footer .end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 48px 80px;
+    padding-top: clamp(90px, 15vh, 170px);
+  }
+  footer .go {
+    margin-top: 34px;
+  }
+  footer nav {
+    display: flex;
+    gap: clamp(44px, 6vw, 110px);
+  }
+  footer li b {
+    display: block;
+    padding: 9px 0;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  footer nav a {
+    font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  }
+  footer .tiles {
+    margin: 20px clamp(8px, 1.2vw, 20px) clamp(8px, 1.2vw, 20px);
+  }
+</style>

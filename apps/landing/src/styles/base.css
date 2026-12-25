@@ -1,0 +1,270 @@
+/* Stands in while Urbanist is on its way. It takes the same room, so nothing jumps when the letters change. */
+@font-face {
+  font-family: "Urbanist Fallback";
+  font-weight: 100 600;
+  src: local("Roboto"), local("Arial"), local("Liberation Sans");
+  size-adjust: 98%;
+  ascent-override: 97%;
+  descent-override: 25.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Urbanist Fallback";
+  font-weight: 601 900;
+  src: local("Roboto Bold"), local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 94%;
+  ascent-override: 101%;
+  descent-override: 26.5%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --wide: 1280px;
+  --side: clamp(18px, 4vw, 48px);
+  --edge: max(var(--side), calc((100vw - var(--wide)) / 2));
+}
+/* The logo on a dark ground: DESIGN.md, "The logo". */
+:root[data-theme="dark"] {
+  --mark-3: #8f7cc9;
+  --mark-4: #6a57a3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --mark-3: #8f7cc9;
+    --mark-4: #6a57a3;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    500 1.125rem / 1.5 "Urbanist Variable",
+    "Urbanist Fallback",
+    system-ui,
+    sans-serif;
+  overflow-x: clip;
+  --pick: var(--area);
+  --on-pick: var(--on-area);
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+h2 {
+  font-size: clamp(2.5rem, 6.4vw, 5.75rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+a {
+  color: inherit;
+}
+::selection {
+  background: var(--pick);
+  color: var(--on-pick);
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.in {
+  max-width: calc(var(--wide) + 2 * var(--side));
+  margin-inline: auto;
+  padding-inline: var(--side);
+}
+.lead {
+  font-size: clamp(1.125rem, 1.5vw, 1.375rem);
+  line-height: 1.45;
+  color: var(--muted);
+  max-width: 34em;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease-out);
+}
+.go.soft {
+  background: var(--surface);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .go:hover {
+    transform: translateY(-2px);
+  }
+}
+.go:active {
+  transform: scale(0.97);
+}
+/* A link on its own. A line runs in under it. */
+.under {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 2px no-repeat;
+  transition: background-size 0.3s var(--ease-out);
+}
+@media (hover: hover) {
+  .under:hover {
+    background-size: 100% 2px;
+  }
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* A row of choices, one of which is on. */
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 18px;
+  background: var(--surface);
+}
+.choice button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.choice button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* The blocks lie behind the whole page. A part with `over` covers them. */
+main,
+footer {
+  position: relative;
+  z-index: 1;
+}
+.over {
+  position: relative;
+  background: var(--bg);
+}
+.top-first :is(.over, footer) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100vh;
+}
+/* Words of which one is shown at a time. */
+.words {
+  transition: opacity 0.35s;
+}
+
+/* What needs a script is not there without one. */
+:root:not(.js) .live {
+  /* biome-ignore lint/complexity/noImportantStyles: whatever its own way of being shown */
+  display: none !important;
+}
+
+.phone {
+  position: relative;
+  aspect-ratio: 390 / 844;
+  border-radius: 13.4% / 6.2%;
+  /* The edge of a phone is black in both themes. */
+  background: #0b0a10;
+  box-shadow:
+    0 40px 80px -20px rgb(0 0 0 / 0.38),
+    0 0 0 1px rgb(255 255 255 / 0.12) inset;
+}
+.glass {
+  position: absolute;
+  inset: 1.25% 2.7%;
+  border-radius: 11.6% / 5.2%;
+  overflow: hidden;
+  background: var(--bg);
+}
+.phone img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+@media (max-width: 860px) {
+  .choice button {
+    padding: 0 10px;
+    font-size: 0.90625rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    /* biome-ignore-start lint/complexity/noImportantStyles: the visitor's wish wins over every part */
+    transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: until here */
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

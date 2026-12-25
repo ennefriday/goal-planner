@@ -177,7 +177,7 @@ Its `push_token` stays empty: the address is nobody else's business.
 |---|---|
 | `apply_changes(changes)` | Applies a batch in one step: all of it or none |
 | `pull_changes(since, limit)` | Returns the user's rows changed after a number |
-| `purge_trash()` | Daily: applies the 30-day rules in `DOMAIN-RULES.md` |
+| `purge_trash()` | Every hour, by the database's own clock: applies the 30-day rules in `DOMAIN-RULES.md` |
 | `delete_account()` | Removes everything for the signed-in user |
 | `save_push_plan(device, platform, token, items)` | Keeps what this device wants sent, and when |
 | `drop_push_plan(device)` | Forgets this device, when signing out |

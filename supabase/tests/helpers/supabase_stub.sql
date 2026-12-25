@@ -21,6 +21,11 @@ alter default privileges for role postgres in schema public
 alter default privileges for role postgres in schema public
   grant all on sequences to postgres, anon, authenticated, service_role;
 
+-- On Supabase `postgres` may switch this on itself. Here only a superuser can. The grants are the ones Supabase gives.
+create extension pg_cron with schema pg_catalog;
+grant usage on schema cron to postgres;
+grant all on all tables in schema cron to postgres;
+
 create schema auth authorization supabase_auth_admin;
 grant usage on schema auth to postgres, anon, authenticated, service_role;
 create table auth.users (

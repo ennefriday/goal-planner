@@ -28,6 +28,8 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Keyboard shortcuts and one search for the whole app (Phase 8) | Built and tested in the browser |
 | iPhone web version (Phase 8) | Built, tested in a browser with made-up Apple and Firebase answers. Needs the Cloudflare keys, the Firebase web values and a real iPhone |
 | Push (Phase 7, part 2) | Built and tested without a real push. Needs the keys (`setup/push.md`, part 2) and the user's phone |
+| Landing page (Phase 9, design approved by the user on 2026-12-25) | Built and tested in the browser. Goes online with the Cloudflare keys. Needs a try on real phones |
+| New logo: two corals over two violets, chosen by the user on 2026-12-25 | In the apps, the web version, the emails and the landing page. The user has to paste the two emails into Supabase again |
 | Calendar, progress charts and the weekly review (Phase 6, plan approved by the user on 2026-12-24) | Built and tested in the browser. Needs the user's phone |
 | Welcome, badges, movement and settings (Phase 5) | Built and tested in the browser. Needs the user's phone |
 | Check-in, journal with its lock, and routines (Phase 4) | Built and tested in the browser. Needs the user's phone |
