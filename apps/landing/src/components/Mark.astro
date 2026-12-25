@@ -1,0 +1,14 @@
+---
+// The one source of the logo. It is part of the page, so that it can follow the theme.
+import icon from '../../../app/public/icon.svg?raw'
+---
+
+<span class="mark" aria-hidden="true" set:html={icon} />
+
+<style is:global>
+  .mark svg {
+    display: block;
+    width: 23px;
+    height: 23px;
+  }
+</style>
