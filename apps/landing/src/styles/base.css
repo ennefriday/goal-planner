@@ -149,6 +149,23 @@ a {
 .go:active {
   transform: scale(0.97);
 }
+/* A link on its own. A line runs in under it. */
+.under {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 2px no-repeat;
+  transition: background-size 0.3s var(--ease-out);
+}
+@media (hover: hover) {
+  .under:hover {
+    background-size: 100% 2px;
+  }
+}
 .sr {
   position: absolute;
   width: 1px;

@@ -38,9 +38,29 @@ async function open(scene: 'one' | 'year', size: { width: number; height: number
 /** Only the blocks and their shadows, on nothing. */
 async function blocks(page: Page): Promise<Buffer> {
   await page.addStyleTag({
-    content: 'body{background:none!important}body>:not(#sky){visibility:hidden!important}.words *{visibility:hidden!important}',
+    content:
+      'body{background:none!important}body>:not(#sky){visibility:hidden!important}.words *{visibility:hidden!important}',
   })
   return page.screenshot({ omitBackground: true })
+}
+
+/** The filled year under the headline, with the logo from its one source. */
+async function share(year: Buffer) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, bypassCSP: true })
+  await page.goto(`http://localhost:${PORT}/404`)
+  await page.evaluate((picture) => {
+    const logo = document.querySelector('.logo')?.outerHTML
+    document.body.innerHTML = `<div style="position:fixed;inset:0;overflow:hidden;padding:44px 56px;background:var(--bg)">
+      <div style="display:flex;justify-content:space-between;align-items:center;zoom:1.35">${logo}
+        <style>.logo{order:2;margin:0!important;padding:0!important}</style>
+        <b style="font-size:84px;letter-spacing:-.055em;line-height:1">One day I’ll…</b></div>
+      <img src="data:image/png;base64,${picture}" style="width:100%;margin-top:34px"></div>`
+  }, year.toString('base64'))
+  await page.waitForTimeout(500)
+  await sharp(await page.screenshot())
+    .jpeg({ quality: 86 })
+    .toFile(join(images, 'share.jpg'))
+  await page.close()
 }
 
 try {
@@ -49,12 +69,15 @@ try {
       for (const scene of ['one', 'year'] as const) {
         const page = await open(scene, size, dark)
         const picture = sharp(await blocks(page))
-        // The year is cut out. The opening keeps its place beside the words.
-        const cut = scene === 'year' ? sharp(await picture.trim({ threshold: 1 }).toBuffer()) : picture
-        await cut
-          .resize({ width: shape === 'wide' ? 1600 : 780, withoutEnlargement: true })
-          .webp({ quality: 80, alphaQuality: 90 })
+        // Cut out, except where it keeps its place beside the words.
+        const beside = scene === 'one' && shape === 'wide'
+        const still = beside ? picture : sharp(await picture.trim({ threshold: 1 }).toBuffer())
+        const width = shape === 'tall' ? 640 : beside ? 1600 : 1240
+        await still
+          .resize({ width, withoutEnlargement: true })
+          .webp({ quality: 74, alphaQuality: 80, effort: 6 })
           .toFile(join(images, `still-${scene}-${shape}-${dark ? 'dark' : 'light'}.webp`))
+        if (scene === 'year' && shape === 'wide' && !dark) await share(await still.png().toBuffer())
         await page.close()
       }
 } finally {

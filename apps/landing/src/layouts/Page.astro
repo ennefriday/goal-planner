@@ -6,6 +6,7 @@ import latin from '@fontsource-variable/urbanist/files/urbanist-latin-wght-norma
 import icon from '../../../app/public/icon.svg?url'
 import Header from '../components/Header.astro'
 import { CONFIG } from '../config'
+import share from '../images/share.jpg?url'
 import firstPaint from '../scripts/first-paint.js?raw'
 
 interface Props {
@@ -53,7 +54,7 @@ const app = {
         <>
           <link rel="canonical" href={address} />
           <meta property="og:url" content={address} />
-          <meta property="og:image" content={`${site}/share.png`} />
+          <meta property="og:image" content={`${site}${share}`} />
           <meta property="og:image:width" content="1200" />
           <meta property="og:image:height" content="630" />
           <meta
