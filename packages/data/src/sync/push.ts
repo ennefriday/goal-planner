@@ -36,8 +36,11 @@ export interface PushServer {
 /** The most that `tell_devices` takes at once. */
 const MOST_TOLD = 100
 
-/** `connect` gives the client. It is only called when there is something to do. */
-export function pushServer(connect: () => Promise<SupabaseLike>): PushServer {
+/** `connect` gives the client. It is only called when there is something to do. `platform` is for saving. */
+export function pushServer(
+  connect: () => Promise<SupabaseLike>,
+  platform: 'android' | 'web' = 'android',
+): PushServer {
   async function call(name: string, args: Record<string, unknown>): Promise<PushAnswer> {
     try {
       const { error, status } = await (await connect()).rpc(name, args)
@@ -49,8 +52,7 @@ export function pushServer(connect: () => Promise<SupabaseLike>): PushServer {
     }
   }
   return {
-    save: (device, token, items) =>
-      call('save_push_plan', { device, platform: 'android', token, items }),
+    save: (device, token, items) => call('save_push_plan', { device, platform, token, items }),
     drop: (device) => call('drop_push_plan', { device }),
     async tell(device, done) {
       for (let from = 0; from < done.length; from += MOST_TOLD) {

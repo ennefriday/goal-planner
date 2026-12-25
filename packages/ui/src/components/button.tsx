@@ -85,7 +85,7 @@ export function FloatingButton({
       type={type}
       aria-label={label}
       data-floating
-      className="pressable fixed! right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 grid size-14 place-items-center rounded-md bg-primary text-on-primary shadow-float desk:hidden"
+      className="pressable fixed! right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 grid size-14 place-items-center rounded-md bg-primary text-on-primary shadow-float desk:hidden"
     >
       <Icon aria-hidden className="size-6" strokeWidth={2.4} />
     </button>

@@ -174,6 +174,12 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 166 | One search for the whole app, over whatever screen is there. It also opens screens and adds things. Its own page is gone. | One place to look, on the phone and with Ctrl+K | Claude |
 | 167 | Ctrl+K does nothing while a sheet is open. Single keys are also off in a running routine, the weekly review and the welcome. | Nothing half written gets lost | Claude |
 | 168 | "Opened last" keeps only ids and addresses, on the device. The journal is never in this search. | Private words stay where they are | Claude |
+| 169 | The Start menu shortcut on Windows names a "toast activator" with nothing behind it. | Without it a reminder is gone as soon as its banner is. Proven on GitHub's Windows | Claude, from Microsoft's guide |
+| 170 | The web version has our own small service worker instead of Workbox. A new version is used the next time the app opens. | An iPhone may end the app before a waiting version gets its turn | Claude |
+| 171 | Push to iPhones goes through Firebase too, only from the home screen app. An iPad counts as an iPhone. | One way of sending, and the owner copies only public values | Claude |
+| 172 | An iPhone sets no reminders itself, so the server has all 21 days and gets each change after about 3 seconds. | A web app can't set its own, and a tick has to take its reminder back | Claude |
+| 173 | A phone with Android is shown "Get the app" on the web address only once there is a download. | Nobody should be sent to something that isn't there | Claude |
+| 174 | On an iPhone the export opens the share menu. | An app on the home screen has no downloads to look at | Claude |
 
 ## To recheck before release
 

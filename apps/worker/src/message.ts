@@ -7,41 +7,53 @@ const LIFETIME = 4 * 3600
 /** Firebase allows 4,096 bytes, names of the fields included. */
 const MOST_BYTES = 4000
 const MOST_TITLE = 400
+/**
+ * A browser gets it as JSON and encrypted, which takes room, and Apple allows 4,096 bytes for all of that. So it gets less
+ * of a long text than fits on its screen, and enough slots to know what to open.
+ */
+const WEB = { title: 200, body: 500, slots: 15 }
 
 /** Firebase is moving from registration tokens to installation ids, and wants to be told which one it gets. */
 type Target = { token: string } | { fid: string }
 
-export type Message = Target & {
-  data: Record<string, string>
-  android: { priority: 'HIGH' | 'NORMAL'; ttl: string }
-}
+export type Message = Target & { data: Record<string, string> } & (
+    | { android: { priority: 'HIGH' | 'NORMAL'; ttl: string } }
+    | { webpush: { headers: { Urgency: 'high'; TTL: string } } }
+  )
 
-type Device = Pick<Job, 'user' | 'token'>
+type Device = Pick<Job, 'user' | 'token' | 'platform'>
 
 const targetOf = ({ token }: Device): Target =>
   /^[\w-]{22}$/.test(token) ? { fid: token } : { token }
 
 export function showMessage(device: Device, item: Item): Message {
   const { id, at, title, body, category, buttons, slots } = item
+  const isWeb = device.platform === 'web'
   const data = {
     v: VERSION,
     kind: 'show',
     user: device.user,
     id: String(id),
     at,
-    title: cut(title, MOST_TITLE),
+    title: cut(title, isWeb ? WEB.title : MOST_TITLE),
     category,
     ...(buttons && { buttons }),
-    slots: JSON.stringify(slots),
+    slots: JSON.stringify(isWeb ? slots.slice(0, WEB.slots) : slots),
     body: '',
   }
-  data.body = cut(body, MOST_BYTES - sizeOf(data))
+  data.body = cut(body, isWeb ? WEB.body : MOST_BYTES - sizeOf(data))
   const left = Math.floor((Date.parse(at) - Date.now()) / 1000) + LIFETIME
   const ttl = Math.min(Math.max(left, 1), LIFETIME)
-  return { ...targetOf(device), data, android: { priority: 'HIGH', ttl: `${ttl}s` } }
+  const how = isWeb
+    ? { webpush: { headers: { Urgency: 'high' as const, TTL: `${ttl}` } } }
+    : { android: { priority: 'HIGH' as const, ttl: `${ttl}s` } }
+  return { ...targetOf(device), data, ...how }
 }
 
-/** Shows nothing, so it must not ask for hurry: Google then takes the hurry from the ones that do show something. */
+/**
+ * For Android only: a browser has to show something for every push. This shows nothing, so it must not ask for hurry.
+ * Google would then take the hurry from the ones that do show something.
+ */
 export function clearMessage(device: Device, slots: Slot[]): Message {
   const data = { v: VERSION, kind: 'clear', user: device.user, slots: JSON.stringify(slots) }
   return { ...targetOf(device), data, android: { priority: 'NORMAL', ttl: `${LIFETIME}s` } }

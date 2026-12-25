@@ -21,6 +21,7 @@ apps/
   app/            React app: screens, routes, components
     android/      Capacitor project, and our own code for push
     src-tauri/    Windows project: the window, updates, and in reminders/ what talks to Windows' notifications
+    web/          What only the web version has: icons, headers, service worker
   site/           Astro landing page
   worker/         Cloudflare Worker: sends push. It wakes by the clock and has no web address
 packages/
@@ -63,7 +64,22 @@ fails the build if a screen imports Dexie or Supabase.
 | Timed reminders | On the device, offline | On the device, offline, also with the app closed | Push from the server, needs internet |
 | Login storage | Encrypted with a key in the phone's Keystore | Browser storage in the app's private folder | Browser storage |
 
-Only the web version uses a service worker.
+Only the web version uses a service worker. It is a build of its own, `pnpm web` in `apps/app`, which adds what is in
+`apps/app/web`. The plain build, for Android and Windows, has none of it.
+
+## Web version
+
+```
+apps/app/web/static          manifest, icons, opening screens, `_headers`, all copied as they are
+apps/app/web/plugin.ts       the tags in the page, and the list of files for the service worker
+apps/app/web/worker          the service worker: files.ts keeps the app, push.ts shows reminders
+apps/app/src/web             registering it, and the screen about the home screen
+packages/platform/src        browser.ts: which phone and browser. web-push.ts: push on an iPhone
+apps/app/wrangler.jsonc      the Cloudflare Worker `goalwren-web`, which has only files and no code
+```
+
+How it opens offline, changes versions and reminds is in `docs/DEVICES.md`, part 2. The tests are in `apps/app/e2e/web`, with
+their own configuration (`pnpm --filter @goalwren/app e2e:web`).
 
 ## Login
 
@@ -113,7 +129,7 @@ apps/app/src/push  when to save, whether the server still has the right list, te
 apps/app/android   PushService: checks the account, then goes through the reminder plugin
 ```
 
-- **Web version:** the server part is ready. The rest comes with Phase 8.
+- **On an iPhone** the server sends every reminder, and the web version's service worker shows it.
 - Timing, limits and known gaps are in `docs/NOTIFICATIONS.md`.
 
 ## Android signing key

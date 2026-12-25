@@ -53,14 +53,19 @@ export class Store {
   /**
    * Calls back when the database is taken away from under this tab: `deleted` by a sign-out in another tab, or
    * `closed` for a newer version of the app or by the browser. Nothing can be read or saved after that.
+   *
+   * An iPhone also closes it while the app is in the background. Then it is opened again, and nobody notices.
    */
   onLost(callback: (how: 'deleted' | 'closed') => void): void {
-    let how: 'deleted' | 'closed' = 'closed'
+    let how: 'deleted' | 'closed' | undefined
     this.db.on('versionchange', (event) => {
-      if (event.newVersion === null) how = 'deleted'
+      how = event.newVersion === null ? 'deleted' : 'closed'
     })
     this.db.on('close', () => {
-      if (!this.leaving) callback(how)
+      if (this.leaving) return
+      if (how) return callback(how)
+      // Dexie says it first and closes after that.
+      queueMicrotask(() => this.db.open().catch(() => callback('closed')))
     })
   }
 

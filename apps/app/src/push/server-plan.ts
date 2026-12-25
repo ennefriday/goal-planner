@@ -26,11 +26,11 @@ export function planForServer(
   facts: ReminderFacts,
   moment: ReminderMoment,
   silenced: readonly NotifyType[],
-  mostBytes = MOST_BYTES,
+  { mostBytes = MOST_BYTES, serverOnly = false } = {},
 ): ServerPlan {
   let most: number | undefined
   for (;;) {
-    const shared = shareReminders(facts, moment, most)
+    const shared = shareReminders(facts, moment, most, serverOnly)
     const items = shared.server.map((planned) => forServer(toReminder(planned), silenced))
     if (items.length < 2 || bytesOf(items) <= mostBytes) {
       return { ...shared, items, list: listOf(items) }

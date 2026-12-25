@@ -5,7 +5,10 @@ import { useBackToClose } from './back'
 import { Button, IconButton } from './button'
 import { cx } from './cx'
 
-/** Sets `--keyboard` on browsers that draw the on-screen keyboard over the page: how much of the page it covers. */
+/**
+ * Sets `--keyboard` on browsers that draw the on-screen keyboard over the page: how much of the page it covers. It also
+ * covers the room at the bottom of an iPhone, so take it off `env(safe-area-inset-bottom)`.
+ */
 export function aboveKeyboard(node: HTMLElement) {
   const view = window.visualViewport
   if (!view) return
@@ -103,7 +106,7 @@ export function Panel({ open, onClose, title, initialFocus, children }: PanelPro
         <Dialog.Content
           {...raised}
           aria-describedby={undefined}
-          className="fixed inset-x-0 top-0 bottom-(--keyboard,0px) z-20 mx-auto flex flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] text-ink outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in desk:top-[12dvh] desk:bottom-auto desk:max-h-[min(38rem,76dvh)] desk:w-[calc(100%-2rem)] desk:max-w-xl desk:rounded-lg desk:pt-0 desk:shadow-float"
+          className="fixed inset-x-0 top-0 bottom-(--keyboard,0px) z-20 mx-auto flex flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in desk:top-[12dvh] desk:bottom-auto desk:max-h-[min(38rem,76dvh)] desk:w-[calc(100%-2rem)] desk:max-w-xl desk:rounded-lg desk:px-0 desk:pt-0 desk:shadow-float"
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           {children}
@@ -145,7 +148,7 @@ function Frame({
           <div
             className={cx(
               'px-pad-lg',
-              footer ? 'pb-2' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]',
+              footer ? 'pb-2' : 'pb-[max(1.5rem,env(safe-area-inset-bottom)-var(--keyboard,0px))]',
             )}
           >
             {description && (
@@ -154,7 +157,7 @@ function Frame({
             {children}
           </div>
           {footer && (
-            <footer className="sheet-edge bottom-0 flex flex-col gap-2 px-pad-lg pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] desk:flex-row desk:justify-end">
+            <footer className="sheet-edge bottom-0 flex flex-col gap-2 px-pad-lg pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom)-var(--keyboard,0px))] desk:flex-row desk:justify-end">
               {footer}
             </footer>
           )}

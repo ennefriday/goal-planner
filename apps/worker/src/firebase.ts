@@ -45,6 +45,8 @@ function outcomeOf(status: number, error: FirebaseError): { outcome: Outcome; co
   if (code === 'UNREGISTERED') return { outcome: 'gone', code }
   // The key belongs to another Firebase project than the app. The phone's token is fine.
   if (code === 'SENDER_ID_MISMATCH') return { outcome: 'later', code }
+  // Only browsers are affected: their push service doesn't take the project's web key. Android goes on.
+  if (code === 'THIRD_PARTY_AUTH_ERROR') return { outcome: 'later', code }
   if (status === 400) {
     const isToken =
       details.some(({ fieldViolations }) =>

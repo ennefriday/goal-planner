@@ -16,6 +16,15 @@ it('saves as this phone', async () => {
     token: 'token',
     items: [],
   })
+  await pushServer(async () => ({ rpc }) as unknown as SupabaseLike, 'web').save(
+    DEVICE,
+    'token',
+    [],
+  )
+  expect(rpc).toHaveBeenLastCalledWith(
+    'save_push_plan',
+    expect.objectContaining({ platform: 'web' }),
+  )
 })
 
 it.each([

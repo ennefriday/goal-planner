@@ -8,4 +8,8 @@
   const dark =
     choice === 'dark' || (choice === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  // The bar of the phone or browser above the page. The colours are `--bg` in packages/ui/src/tokens.css.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', dark ? '#121118' : '#ffffff')
 }

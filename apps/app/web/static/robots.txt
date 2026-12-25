@@ -1,0 +1,4 @@
+# The app itself stays out of search results by its "X-Robots-Tag: noindex" header. A search engine only sees that
+# header if it may look, so nothing is closed here.
+User-agent: *
+Disallow:

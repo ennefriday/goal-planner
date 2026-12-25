@@ -131,10 +131,15 @@ export const item = (id: number, changes: Partial<Item> = {}): Item => ({
 })
 
 let leases = 0
-export const job = (token: string, show: Item[], clear: Slot[] = []): Job => ({
+export const job = (
+  token: string,
+  show: Item[],
+  clear: Slot[] = [],
+  platform = 'android',
+): Job => ({
   lease: `lease-${++leases}`,
   user: `user of ${token}`,
-  platform: 'android',
+  platform,
   token,
   show,
   clear,

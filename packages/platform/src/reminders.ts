@@ -17,6 +17,8 @@ import {
   setOnComputer,
 } from './computer-reminders'
 import { platform } from './device'
+import type { PushedReminder } from './push-notes'
+import { onWebTap, shownNotifications, webPush } from './web-push'
 
 /** What Android's settings list, each with its own switch and sound. An id must never change, or the choice is lost. */
 const CHANNELS: Record<NotifyType, { id: string; name: string }> = {
@@ -72,11 +74,19 @@ const UNSUPPORTED: ReminderAccess = {
 
 const onPhone = () => Capacitor.getPlatform() === 'android'
 const onComputer = () => platform() === 'windows'
+/** An iPhone. The server sends its reminders, so nothing is ever set here. */
+const onIPhone = () => webPush() === 'ready'
 
-/** Can this device remind by itself, also offline and with the app closed? */
-export const remindersSupported = () => onPhone() || onComputer()
+/** Does this device remind? A phone or computer by itself, also offline, and an iPhone through the server. */
+export const remindersSupported = (): boolean => onPhone() || onComputer() || onIPhone()
+
+const WEB_ACCESS = { granted: 'on', default: 'ask', denied: 'off' } as const
 
 export async function reminderAccess(): Promise<ReminderAccess> {
+  if (onIPhone()) {
+    const notifications = WEB_ACCESS[Notification.permission]
+    return { supported: true, notifications, exact: true, silenced: [] }
+  }
   if (onComputer()) return computerAccess()
   if (!onPhone()) return UNSUPPORTED
   const [{ display }, { exact_alarm }, { channels }] = await Promise.all([
@@ -91,7 +101,9 @@ export async function reminderAccess(): Promise<ReminderAccess> {
   return { supported: true, notifications, exact: exact_alarm === 'granted', silenced }
 }
 
+/** On an iPhone, call it from a tap and before waiting for anything, or it doesn't ask. */
 export async function askForReminders() {
+  if (onIPhone()) await Notification.requestPermission()
   if (onPhone()) await LocalNotifications.requestPermissions()
   return reminderAccess()
 }
@@ -194,7 +206,7 @@ async function send(reminders: Reminder[], { exact, silenced }: ReminderAccess) 
 }
 
 export async function scheduleReminder(reminder: Reminder): Promise<ScheduleOutcome> {
-  if (!remindersSupported()) return { ok: false, reason: 'unsupported' }
+  if (!onPhone() && !onComputer()) return { ok: false, reason: 'unsupported' }
   // The plugin would show a past time at once, so refuse it here. This also catches bad dates.
   if (!(reminder.at.getTime() > Date.now())) return { ok: false, reason: 'past' }
   try {
@@ -223,6 +235,12 @@ export async function applyReminders(
   plan: Reminder[],
   isNeeded: (slots: readonly ReminderSlot[]) => boolean,
 ) {
+  if (onIPhone()) {
+    for (const shown of await shownNotifications()) {
+      const slots = readSlots((shown.data as PushedReminder | null)?.slots)
+      if (slots.length > 0 && !isNeeded(slots)) shown.close()
+    }
+  }
   if (onComputer()) return applyOnComputer(plan, isNeeded, ON_COMPUTER)
   if (!onPhone()) return
   // The plugin's list also holds reminders that have come and were not swiped away.
@@ -268,6 +286,7 @@ const textOf = ({ title, body, at, slots }: Reminder) =>
 
 /** Removes every reminder, set or on the screen. For signing out. */
 export async function clearReminders() {
+  if (onIPhone()) for (const shown of await shownNotifications()) shown.close()
   if (onComputer()) return clearComputer()
   if (!onPhone()) return
   await LocalNotifications.cancelAll()
@@ -292,6 +311,11 @@ function toReminder(source: {
  * a tap that opened a closed app is held until someone listens. Returns a function that stops.
  */
 export function onReminderAction(callback: (action: ReminderAction) => void): () => void {
+  if (onIPhone()) {
+    return onWebTap(({ at, slots, ...tap }) =>
+      callback({ ...tap, at: new Date(at), slots: readSlots(slots), action: 'open' }),
+    )
+  }
   if (onComputer()) return onComputerAction(callback)
   if (!onPhone()) return () => {}
   const listener = LocalNotifications.addListener(

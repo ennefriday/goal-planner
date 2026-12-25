@@ -19,7 +19,7 @@ function world({ hasPhone = true } = {}) {
       },
     },
     {
-      devices: { hasOtherPhone: async () => hasPhone },
+      devices: { hasOtherReached: async () => hasPhone },
       stoppedBy: async (changes) =>
         changes.filter(({ id }) => id !== 'rename').map(({ id }) => ({ type: 'task', id })),
     },

@@ -24,7 +24,9 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Screen plan for Phases 1 and 2 (`SCREENS.md`) | Built |
 | Screen plan for Phase 4: check-in, journal, routines (`SCREENS.md`) | Approved by the user on 2026-12-24. Built |
 | Every notification on the phone, its settings, and the bell (Phase 7, part 1, plan approved by the user on 2026-12-24) | Built and tested in the browser and on an imitated phone. Needs the user's phone |
-| iPhone web version and Windows (Phase 8, plan approved by the user on 2026-12-24) | Being built |
+| Windows: reminders, window, updates (Phase 8, plan approved by the user on 2026-12-24) | Built. On GitHub's Windows a reminder came with the app closed, and stayed. A click on one needs the user's computer. Updates need the web address and the signing key |
+| Keyboard shortcuts and one search for the whole app (Phase 8) | Built and tested in the browser |
+| iPhone web version (Phase 8) | Built, tested in a browser with made-up Apple and Firebase answers. Needs the Cloudflare keys, the Firebase web values and a real iPhone |
 | Push (Phase 7, part 2) | Built and tested without a real push. Needs the keys (`setup/push.md`, part 2) and the user's phone |
 | Calendar, progress charts and the weekly review (Phase 6, plan approved by the user on 2026-12-24) | Built and tested in the browser. Needs the user's phone |
 | Welcome, badges, movement and settings (Phase 5) | Built and tested in the browser. Needs the user's phone |
@@ -50,7 +52,9 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
 | Google Cloud project for sign-in: part 2 of `setup/sign-in.md` | Google sign-in |
 | Two safe places to keep the Android signing key | Phase 0 |
-| Cloudflare: two-factor on, then part 2 of `setup/push.md` once it is written | Push (Phase 7, part 2) |
+| Cloudflare: two-factor on, then part 2 of `setup/push.md` | Push (Phase 7, part 2) and the iPhone version's address |
+| Firebase web app and web push certificate: part 3 of `setup/push.md` | Reminders on an iPhone |
+| Signing key for Windows updates: `setup/windows.md` | Updates on Windows, before others get the app |
 | Model and Android version of the test phone | Phase 0 |
 
 Steps for each will be given when its phase starts. Never paste keys or passwords into chat or the repo.

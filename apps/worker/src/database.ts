@@ -44,7 +44,10 @@ export interface JobResult {
 }
 
 export async function takePushes(env: Env, most: number): Promise<Job[]> {
-  const response = await call(env, 'take_pushes', { max_pushes: most })
+  const response = await call(env, 'take_pushes', {
+    max_pushes: most,
+    platforms: ['android', 'web'],
+  })
   return response.json<Job[]>()
 }
 
