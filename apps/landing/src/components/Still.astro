@@ -16,7 +16,7 @@ const night = '(prefers-color-scheme: dark)'
 
 {/* A photograph of the blocks. It stays unread, and isn't fetched, where the blocks can be drawn: story.ts. */}
 <noscript class="still">
-  <picture class={`still-${scene}`}>
+  <picture class={`photo still-${scene}`}>
     <source data-night={upright} media={`${upright} and ${night}`} srcset={url('tall', 'dark')} />
     <source data-night media={night} srcset={url('wide', 'dark')} />
     <source media={upright} srcset={url('tall', 'light')} />

@@ -96,6 +96,24 @@ test('with letters twice as large nothing is cut off or covered', async ({ page 
   }
 })
 
+test('on a low screen, or with large letters, nothing lies over anything else', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await open(page)
+  await expect(page.locator('html')).toHaveClass(/large/)
+  await expect(page.locator('#say li')).toHaveCount(6)
+  for (const words of await page.locator('#say li').all())
+    await expect(words).toHaveCSS('opacity', '1')
+  await expect(page.locator('.still-one')).toBeVisible()
+  // Turned upright, the scenes hold still again and the blocks come.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('html')).not.toHaveClass(/large/)
+  await settled(page)
+  const isFlat = await page.evaluate(() => document.documentElement.classList.contains('flat'))
+  if (!isFlat) await expect(page.locator('.still-one')).toBeHidden()
+})
+
 test('a small phone shows the promise and both buttons at once', async ({ page, isMobile }) => {
   test.skip(!isMobile)
   await page.setViewportSize({ width: 320, height: 640 })

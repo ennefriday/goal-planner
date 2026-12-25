@@ -4,7 +4,7 @@
  */
 import { clamp, ease } from '../../lib/ease'
 import { areaAt, DAYS, type Hue } from '../../lib/year'
-import { cameraFor, lookFor } from './camera'
+import { type Clear, cameraFor, lookFor } from './camera'
 import { type Colours, readColours } from './colours'
 import { gpuFor, PER_BLOCK } from './gpu'
 import { chance, mix, mix3, type Vec3 } from './maths'
@@ -26,8 +26,8 @@ export interface Scene {
   night: boolean
   /** Whether any of it is on the screen. */
   on: boolean
-  /** Where the words of the opening end on an upright screen, in pixels. */
-  clear: number
+  /** Where the words end, in pixels from the top. */
+  clear: Clear
 }
 
 interface Block {
