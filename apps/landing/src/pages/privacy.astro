@@ -1,4 +1,151 @@
 ---
+import Small from '../components/Small.astro'
+import { CONFIG } from '../config'
 import Page from '../layouts/Page.astro'
+
+/** Each of these is true of the app as it is. When the app changes, so does this page: docs/LANDING.md, "Privacy". */
+const PARTS = [
+  {
+    heading: 'What Goalwren keeps',
+    words: [
+      'Your email address, and what you put in: goals, plans, tasks, habits, check-ins and journal, with your settings and time zone. It also notes which kinds of device you use, their app version and when each was last used.',
+    ],
+  },
+  {
+    heading: 'Where it is kept',
+    words: [
+      'First on your device. Then, over a secure connection, in a database at a company called Supabase, so that your other devices have it too.',
+    ],
+  },
+  {
+    heading: 'Who can read it',
+    words: [
+      'You, on any device where you’re signed in. Other users can’t.',
+      'It isn’t end-to-end encrypted. Whoever runs Goalwren and its database could technically read what is in it, your journal included.',
+    ],
+  },
+  {
+    heading: 'The journal lock',
+    words: [
+      'A PIN or your fingerprint keeps the journal closed to someone who picks up your device. It hides the entries. It doesn’t encrypt them.',
+    ],
+  },
+  {
+    heading: 'Reminders',
+    words: [
+      'Android and Windows set their own reminders. If you allow notifications on a phone, our server keeps up to three weeks of coming ones as well. Cloudflare sends those on time, and Google’s Firebase brings them to your phone. On an iPhone they also pass through Apple.',
+      'They can name a habit, a task or a goal. They never hold anything from your journal or check-ins.',
+    ],
+  },
+  {
+    heading: 'Emails',
+    words: [
+      'You get a code when you sign up and when you need a new password. An outside email service delivers it, so that service sees your address.',
+    ],
+  },
+  {
+    heading: 'Taking it with you',
+    words: [
+      'Settings, Your data, Export makes two files: one with everything, and one with your journal as plain text. Your PIN and your login aren’t in them.',
+    ],
+  },
+  {
+    heading: 'Deleting',
+    words: [
+      'What you delete waits in the trash for 30 days, and you can bring it back until then.',
+      'Settings, Account, Delete account removes your account and everything in it from our database, and from the device you do it on. That can’t be undone.',
+    ],
+  },
+  {
+    heading: 'Ads and tracking',
+    words: ['There are none. The app has no ads, no analytics and no trackers.'],
+  },
+  {
+    heading: 'This page',
+    words: [
+      'It sets no cookies and counts no visitors. The goal you type at the top stays in your browser. If you choose light or dark, your browser remembers that. Cloudflare hosts the page and, like any host, sees the internet address you visit from.',
+      ...(CONFIG.formKey
+        ? [
+            'What you send with the contact form goes through a service called Web3Forms to our inbox.',
+          ]
+        : []),
+    ],
+  },
+]
 ---
-<Page title="x" description="x" found={false}><main></main></Page>
+
+<Page
+  title="Privacy: Goalwren"
+  description="What Goalwren keeps, where it is kept, and who can read it."
+>
+  <main id="privacy" class="in">
+    <h1>What we keep, and who can read it</h1>
+    <div>
+      {
+        PARTS.map(({ heading, words }) => (
+          <section>
+            <h2>{heading}</h2>
+            <div>
+              {words.map((text) => (
+                <p>{text}</p>
+              ))}
+            </div>
+          </section>
+        ))
+      }
+      <p class="when">Last changed on 25 December 2026.</p>
+    </div>
+  </main>
+  <footer class="plain"><Small href="/">Back to Goalwren</Small></footer>
+</Page>
+<script>
+  import { startTheme } from '../scripts/theme'
+
+  startTheme()
+</script>
+
+<style is:global>
+  #privacy {
+    padding-block: clamp(120px, 20vh, 200px) 0;
+  }
+  #privacy h1 {
+    max-width: 12em;
+    margin-bottom: clamp(48px, 9vh, 100px);
+    font-size: clamp(2.5rem, 6.4vw, 5.75rem);
+    font-weight: 700;
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+  #privacy section {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 10px 80px;
+    padding-block: 28px 32px;
+    border-top: 1px solid var(--line);
+  }
+  #privacy h2 {
+    font-size: clamp(1.25rem, 1.9vw, 1.625rem);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+  #privacy section p {
+    max-width: 36em;
+  }
+  #privacy p + p {
+    margin-top: 12px;
+  }
+  #privacy .when {
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+  footer.plain {
+    padding-bottom: 24px;
+  }
+  @media (max-width: 860px) {
+    #privacy section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

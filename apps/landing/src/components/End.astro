@@ -1,7 +1,7 @@
 ---
 import { DEVICES, WAYS } from '../lib/devices'
 import { NAME } from '../lib/letters'
-import Theme from './Theme.astro'
+import Small from './Small.astro'
 import Tiles from './Tiles.astro'
 ---
 
@@ -14,18 +14,18 @@ import Tiles from './Tiles.astro'
     <nav aria-label="Footer">
       <ul>
         <li><b>This page</b></li>
-        <li><a href="#day">One day</a></li>
-        <li><a href="#miss">A missed day</a></li>
-        <li><a href="#own">The journal</a></li>
-        <li><a href="#year">One year</a></li>
-        <li><a href="#faq">Questions</a></li>
+        <li><a class="under" href="#day">One day</a></li>
+        <li><a class="under" href="#miss">A missed day</a></li>
+        <li><a class="under" href="#own">The journal</a></li>
+        <li><a class="under" href="#year">One year</a></li>
+        <li><a class="under" href="#faq">Questions</a></li>
       </ul>
       <ul>
         <li><b>Get it for</b></li>
         {
           DEVICES.map((device) => (
             <li>
-              <a href="#get" data-for={device}>
+              <a class="under" href="#get" data-for={device}>
                 {WAYS[device].name}
               </a>
             </li>
@@ -34,7 +34,7 @@ import Tiles from './Tiles.astro'
       </ul>
     </nav>
   </div>
-  <div class="in small"><Theme /><a href="/privacy">Privacy</a></div>
+  <Small href="/privacy">Privacy</Small>
   <Tiles word={NAME} columns={41} label="Goalwren, spelled in 365 tiles" />
 </footer>
 
@@ -65,35 +65,8 @@ import Tiles from './Tiles.astro'
     font-size: 1rem;
     font-weight: 600;
   }
-  footer :is(nav, .small) a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 6px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    text-decoration: none;
-    background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 2px no-repeat;
-    transition: background-size 0.3s var(--ease-out);
-  }
   footer nav a {
     font-size: clamp(1.125rem, 1.5vw, 1.375rem);
-  }
-  @media (hover: hover) {
-    footer :is(nav, .small) a:hover {
-      background-size: 100% 2px;
-    }
-  }
-  footer .small {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    margin-top: clamp(40px, 7vh, 80px);
-  }
-  footer .small a {
-    color: var(--muted);
-    font-size: 1rem;
   }
   footer .tiles {
     margin: 20px clamp(8px, 1.2vw, 20px) clamp(8px, 1.2vw, 20px);
