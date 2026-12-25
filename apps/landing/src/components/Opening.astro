@@ -65,9 +65,13 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   #ask {
     padding-top: clamp(96px, 15vh, 170px);
   }
+  #ask {
+    /* Never wider than "run 10 km" may be, whatever the size of the letters. */
+    --size: min(clamp(3.25rem, 8.6vw, 8.75rem), 16.5vw);
+  }
   #ask h1,
   #wish {
-    font-size: clamp(3.25rem, 8.6vw, 8.75rem);
+    font-size: var(--size);
     font-weight: 700;
     line-height: 0.92;
     letter-spacing: -0.055em;
@@ -94,7 +98,7 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   .line {
     position: relative;
     width: min(100%, 5.3em);
-    font-size: clamp(3.25rem, 8.6vw, 8.75rem);
+    font-size: var(--size);
   }
   .line::after {
     content: "";
@@ -203,8 +207,8 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     }
   }
 
-  /* Without the blocks, or without a script, nothing is held in place. The words follow one another. */
-  :is(:root:not(.js), .flat) {
+  /* Without the blocks, without a script or without the room (room.ts), nothing is held in place. The words follow one another. */
+  :is(:root:not(.js), .flat, .large) {
     & #one,
     & #year {
       height: auto;
@@ -230,6 +234,9 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       min-height: 100svh;
     }
   }
+  :root:is(.js:not(.flat, .large)) .photo {
+    display: none;
+  }
   :root:not(.js) #ask .lead {
     margin-top: 26px;
   }
@@ -238,7 +245,15 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     width: 100%;
     pointer-events: none;
   }
+  /* A phone on its side: under the words, without the empty part above the blocks. */
   @media (min-aspect-ratio: 9/10) {
+    .still-one img {
+      height: 40vw;
+      object-fit: cover;
+      object-position: bottom;
+    }
+  }
+  @media (min-aspect-ratio: 9/10) and (min-height: 480px) {
     .still-one img {
       position: absolute;
       inset: auto 0 0 auto;

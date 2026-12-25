@@ -11,7 +11,7 @@ const wide: View = {
   width: 1440,
   height: 900,
   tall: false,
-  clear: 0,
+  clear: { field: 0, week: 0, year: 0 },
 }
 const upright: View = { ...wide, width: 390, height: 844, tall: true }
 
@@ -28,6 +28,14 @@ test('from above, the whole year is on the screen, lying and upright', () => {
     ] as const)
       for (const place of camera(view).onScreen([x, 0.5, z]))
         expect(Math.abs(place)).toBeLessThan(1)
+})
+
+test('the year makes room for the words above it', () => {
+  const view = { ...upright, height: 640, width: 320, clear: { field: 0, week: 0, year: 240 } }
+  const top = 0.5 - camera(view).onScreen([0, 0.5, -12.7])[1] / 2
+  const bottom = 0.5 - camera(view).onScreen([0, 0.5, 12.7])[1] / 2
+  expect(top * view.height).toBeGreaterThan(236)
+  expect(bottom).toBeLessThan(1)
 })
 
 test('the place under the pointer is where that place is drawn', () => {

@@ -2,10 +2,11 @@ import { clamp, ease } from '../lib/ease'
 import { planFor } from '../lib/goals'
 import { DAYS, type Hue, MISSED } from '../lib/year'
 import type { Blocks } from './blocks/blocks'
-import { all, byId, calm } from './dom'
+import { byId, calm } from './dom'
 import { goalNow, onGoal } from './goal'
+import { endOf, isHeld, makeRoom, onResize, showStills } from './room'
 import { onScroll, progressOf } from './scroll'
-import { dressPictures, isNight, onTheme } from './theme'
+import { isNight, onTheme } from './theme'
 import { weekday } from './week'
 
 /** So many days of the opening are done. The button fills in the rest. */
@@ -14,9 +15,16 @@ let front = START
 const inField = (day: number) => day < front
 
 let blocks: Blocks | null = null
+let started = false
 
 /** The words at the top and at the end take turns, also before there are any blocks. */
 export function startWords() {
+  makeRoom()
+  onResize(() => {
+    makeRoom()
+    // The phone was turned upright, and now there is room.
+    void startBlocks()
+  })
   const one = byId('one')
   const year = byId('year')
   const show = (id: string, on: boolean) => byId(id).classList.toggle('on', on)
@@ -30,16 +38,16 @@ export function startWords() {
   })
   // Someone who comes back to the sentence with the keyboard sees it again.
   byId('ask').addEventListener('focusin', () => {
-    if (!byId('ask').classList.contains('on')) scrollTo({ top: 0, behavior: 'instant' })
+    if (isHeld() && !byId('ask').classList.contains('on')) scrollTo({ top: 0, behavior: 'instant' })
   })
   byId('ask')
     .querySelector('form')
     ?.addEventListener('submit', async (event) => {
       event.preventDefault()
       byId('wish').blur()
-      if (blocks) await fillYear()
+      if (isHeld()) await fillYear()
       const top = (one.offsetHeight - innerHeight) * 0.8
-      if (blocks) scrollTo({ top, behavior: calm ? 'auto' : 'smooth' })
+      if (isHeld()) scrollTo({ top, behavior: calm ? 'auto' : 'smooth' })
       else byId('week').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' })
     })
 }
@@ -59,12 +67,11 @@ async function fillYear() {
 
 const areaNow = () => planFor(goalNow()).area as Hue
 
-/** Where the words of the opening end. On an upright screen the blocks lie under them. */
-function endOfWords(): number {
-  const ask = byId('ask')
-  const end = ask.querySelector('.acts')?.getBoundingClientRect().bottom ?? 0
-  return end - ask.getBoundingClientRect().top
-}
+const clear = () => ({
+  field: endOf('ask'),
+  week: endOf('week'),
+  year: Math.max(endOf('near'), endOf('far')),
+})
 
 /** The name of each weekday goes under its tower. */
 function placeNames(towers: [x: number, y: number][] | null) {
@@ -91,7 +98,7 @@ async function makeBlocks(): Promise<Blocks | null> {
       colours: readColours(isNight()),
       night: isNight(),
       on: true,
-      clear: endOfWords(),
+      clear: clear(),
     },
     onDraw: placeNames,
   })
@@ -99,21 +106,20 @@ async function makeBlocks(): Promise<Blocks | null> {
   return made
 }
 
-/** In the place of the blocks: photographs of them, which until now nobody fetched. */
-function showStills() {
-  document.documentElement.classList.add('flat')
-  for (const still of all('noscript.still')) still.outerHTML = still.textContent ?? ''
-  dressPictures()
-}
-
 /** The blocks follow the page. */
 export async function startBlocks() {
+  if (!isHeld() || started) return
+  started = true
   // Without WebGL 2, or when the connection goes just now.
   blocks = await makeBlocks().catch(() => null)
-  if (!blocks) return showStills()
+  if (!blocks) {
+    document.documentElement.classList.add('flat')
+    return showStills()
+  }
   const drawn = blocks
   const [one, year, names] = [byId('one'), byId('year'), byId('names')]
   onScroll(() => {
+    if (!isHeld()) return drawn.set({ on: false })
     const opening = progressOf(one)
     const end = progressOf(year)
     if (end.seen) {
@@ -130,14 +136,9 @@ export async function startBlocks() {
     if (opening.at === 0 && front >= DAYS) front = START
   })
   onGoal(() => drawn.set({ area: areaNow() }))
-  let width = innerWidth
-  addEventListener('resize', () => {
-    // On a phone the height changes as the address bar goes. That is no reason to start again.
-    if (innerWidth !== width || innerWidth > 860) {
-      width = innerWidth
-      drawn.resize()
-    }
-    drawn.set({ clear: endOfWords() })
+  onResize(() => {
+    drawn.resize()
+    drawn.set({ clear: clear() })
   })
   if (!calm && matchMedia('(hover: hover)').matches) {
     addEventListener('pointermove', (event) => drawn.point([event.clientX, event.clientY]), {

@@ -42,7 +42,8 @@ const home = Astro.routePattern === '/' ? '' : '/'
     min-height: 48px;
     border-radius: 16px;
     background: var(--bg);
-    font-size: 1.375rem;
+    /* Large letters may grow until the two share the line. */
+    font-size: min(1.375rem, 7vw);
     font-weight: 700;
     letter-spacing: -0.03em;
     text-decoration: none;
@@ -59,7 +60,7 @@ const home = Astro.routePattern === '/' ? '' : '/'
     display: flex;
     align-items: center;
     border-radius: 12px;
-    font-size: 1rem;
+    font-size: min(1rem, 5vw);
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;

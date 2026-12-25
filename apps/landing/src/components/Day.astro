@@ -244,8 +244,8 @@ const ALT =
     }
   }
 
-  /* Without a script: the full day beside its six moments. */
-  :root:not(.js) {
+  /* Without a script, or without the room (room.ts): the full day beside its six moments. */
+  :is(:root:not(.js), .large) {
     & #day,
     & #day .stage {
       height: auto;
@@ -267,6 +267,12 @@ const ALT =
       width: min(80vw, 300px);
       flex: none;
     }
+    & :is(#clock, #ring) {
+      display: none;
+    }
+    & #screens picture:last-child {
+      opacity: 1;
+    }
     & #screens picture:not(:last-child) {
       display: none;
     }
@@ -284,6 +290,8 @@ const ALT =
       grid-area: auto;
       justify-self: start;
       max-width: none;
+      opacity: 1;
+      transform: none;
     }
   }
 </style>

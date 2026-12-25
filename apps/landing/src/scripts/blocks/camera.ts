@@ -80,8 +80,14 @@ export interface View {
   width: number
   height: number
   tall: boolean
-  /** Where the words of the opening end on an upright screen, in pixels. */
-  clear: number
+  /** Where the words end in each scene, in pixels from the top. */
+  clear: Clear
+}
+
+export interface Clear {
+  field: number
+  week: number
+  year: number
 }
 
 /** Where the camera is for what the page shows. */
@@ -91,27 +97,49 @@ export function lookFor({ scene, week, year, width, height, tall, clear }: View)
   const fit = (w: number, h: number, wide: number, high: number) =>
     Math.max((h * ZOOM) / 2 / high, (w * ZOOM) / 2 / wide / aspect)
 
+  /**
+   * Something this wide and high, as large as designed and in its place, unless words are there. Then it goes lower, and
+   * gets smaller if it has to. `under` is the room that it needs below itself.
+   */
+  const below = (
+    w: number,
+    h: number,
+    share: [number, number],
+    y: number,
+    end: number,
+    under: number,
+  ) => {
+    const room = Math.max(0.15, (height - end - 8 - under) / height)
+    const dist = fit(w, h, share[0], Math.min(share[1], room))
+    const half = (h * ZOOM) / 2 / dist
+    return { dist, y: Math.min(y, 1 - (2 * (end + 8)) / height - half) }
+  }
+
   if (scene === 'field') {
     const t = ease(week)
     const wide = clamp((aspect - 0.6) / 1.1)
     const dist = tall ? fit(15, 15, 0.86, 1) : fit(29, 13, 0.79, 0.72)
-    const towers = tall ? fit(17.5, 9.4, 0.96, 0.5) : fit(24, 9.4, 0.8, 0.46)
-    const shift = tall ? [0.1, 1 - (2 * (clear + width * 0.47)) / height] : [0.66, -0.42]
+    const shift = tall ? [0.1, 1 - (2 * (clear.field + width * 0.47)) / height] : [0.66, -0.42]
+    const towers = tall
+      ? below(17.5, 9.4, [0.96, 0.5], -0.36, clear.week, 60)
+      : below(24, 9.4, [0.8, 0.46], -0.38, clear.week, 60)
     return {
       target: mix3([0, 0, 0], [0, 4, 0], t),
       yaw: mix(mix(-0.62, -0.66, wide), -0.16, t),
       pitch: mix(mix(0.72, 0.52, wide), 0.2, t),
-      dist: mix(dist, towers, t),
-      shift: [mix(shift[0] ?? 0, 0, t), mix(shift[1] ?? 0, tall ? -0.36 : -0.38, t)],
+      dist: mix(dist, towers.dist, t),
+      shift: [mix(shift[0] ?? 0, 0, t), mix(shift[1] ?? 0, towers.y, t)],
     }
   }
   const t = ease(year)
-  const above = tall ? fit(15.4, 25.4, 0.92, 0.66) : fit(25.4, 15.4, 0.88, 0.7)
+  const above = tall
+    ? below(15.4, 25.4, [0.92, 0.66], -0.2, clear.year, 12)
+    : below(25.4, 15.4, [0.88, 0.7], -0.17, clear.year, 12)
   return {
     target: mix3([tall ? 1 : -3, 1, 2], [0, 0, 0], t),
     yaw: mix(-0.75, 0, t),
     pitch: mix(0.2, Math.PI / 2, t),
-    dist: mix(tall ? 26 : 19, above, t),
-    shift: [0, mix(-0.28, tall ? -0.2 : -0.17, t)],
+    dist: mix(tall ? 26 : 19, above.dist, t),
+    shift: [0, mix(-0.28, above.y, t)],
   }
 }
