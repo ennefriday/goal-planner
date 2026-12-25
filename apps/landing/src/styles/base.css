@@ -3,18 +3,18 @@
   font-family: "Urbanist Fallback";
   font-weight: 100 600;
   src: local("Roboto"), local("Arial"), local("Liberation Sans");
-  size-adjust: 97%;
-  ascent-override: 98%;
-  descent-override: 26%;
+  size-adjust: 98%;
+  ascent-override: 97%;
+  descent-override: 25.5%;
   line-gap-override: 0%;
 }
 @font-face {
   font-family: "Urbanist Fallback";
   font-weight: 601 900;
   src: local("Roboto Bold"), local("Arial Bold"), local("Liberation Sans Bold");
-  size-adjust: 97%;
-  ascent-override: 98%;
-  descent-override: 26%;
+  size-adjust: 94%;
+  ascent-override: 101%;
+  descent-override: 26.5%;
   line-gap-override: 0%;
 }
 
@@ -206,15 +206,13 @@ footer {
   position: relative;
   background: var(--bg);
 }
+.top-first :is(.over, footer) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100vh;
+}
 /* Words of which one is shown at a time. */
 .words {
-  transition:
-    opacity 0.35s,
-    transform 0.5s var(--ease-out),
-    visibility 0s 0.35s;
-}
-.words.on {
-  transition-delay: 0s;
+  transition: opacity 0.35s;
 }
 
 /* What needs a script is not there without one. */

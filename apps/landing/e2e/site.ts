@@ -1,0 +1,57 @@
+import { test as base, expect, type Page } from '@playwright/test'
+
+export { expect }
+
+/**
+ * On every page, in every test: no errors, nothing that the security policy stops, and not one request to another server.
+ */
+export const test = base.extend<{ launched: string; wrong: string[] }>({
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names from here
+  launched: async ({}, use, info) => use(info.config.metadata.launched),
+  wrong: [
+    async ({ context }, use) => {
+      const wrong: string[] = []
+      context.on('weberror', (error) => wrong.push(String(error.error())))
+      context.on('console', (message) => {
+        const text = message.text()
+        // The page for an address that isn't there, a connection that a test cuts, and WebGL on a computer without a chip.
+        const isExpected = /status of 404|Failed to load|GL Driver|GPU stall/.test(text)
+        if (message.type() === 'error' && !isExpected) wrong.push(text)
+      })
+      await context.route(/^https?:\/\/(?!localhost)/, async (route) => {
+        wrong.push(`Asked for ${route.request().url()}`)
+        await route.abort()
+      })
+      await use(wrong)
+      expect(wrong).toEqual([])
+    },
+    { auto: true },
+  ],
+})
+
+/** Goes to a part of the page at once. `share` is how far into a tall one, from 0 to 1. */
+export async function goTo(page: Page, id: string, share = 0) {
+  await page.evaluate(
+    ([id, share]) => {
+      const box = document.getElementById(id)?.getBoundingClientRect() ?? new DOMRect()
+      const way = Math.max(0, box.height - innerHeight)
+      scrollTo({ top: scrollY + box.top + way * share, behavior: 'instant' })
+    },
+    [id, share] as const,
+  )
+}
+
+/** All parts have started: the last one is the contact form's, just before the blocks. */
+export async function open(page: Page, url = '/') {
+  await page.goto(url)
+  await expect(page.locator('#there')).not.toHaveText('There’s today.')
+  await expect(page.locator('footer')).toHaveCSS('content-visibility', 'visible')
+  await page.waitForFunction(() => document.querySelector('[data-device].on'))
+}
+
+/** The blocks are there, or this browser can't draw them. */
+export const settled = (page: Page) =>
+  page.waitForFunction(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#sky')
+    return document.documentElement.classList.contains('flat') || canvas?.width !== 300
+  })
