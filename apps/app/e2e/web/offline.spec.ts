@@ -34,7 +34,7 @@ async function another(context: BrowserContext, server: FakeSupabase, path: stri
 }
 
 const PLACES =
-  '/ /goals /goals/tasks /habits /routines /calendar /journal /journal/new /progress /news /search /settings/data /?code=1'
+  '/ /goals /goals/tasks /habits /routines /calendar /journal /journal/new /progress /news /settings/data /?code=1'
 
 test('after the first visit every address opens without a connection, and keeps what is typed', async ({
   page,
@@ -52,6 +52,9 @@ test('after the first visit every address opens without a connection, and keeps 
     await expect(page.getByText('Something broke')).toHaveCount(0)
   }
   // The heavy parts come only when they are needed.
+  await page.goto('/goals/tasks')
+  await page.getByRole('main').getByRole('button', { name: 'Search' }).click()
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeVisible()
   await page.goto('/journal/new')
   await page
     .getByRole('textbox', { name: 'Text', exact: true })

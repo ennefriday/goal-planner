@@ -139,7 +139,6 @@ test.describe('without our service worker', () => {
       '/goals/tasks',
       `/habits/${PRAY}`,
       '/routines',
-      '/search',
       '/settings/reminders',
       '/settings/day',
       '/journal/new',
@@ -149,6 +148,12 @@ test.describe('without our service worker', () => {
       await check(path)
     }
     await page.goto('/goals/tasks')
+    await page.getByRole('main').getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('combobox', { name: 'Search' }).fill('pray')
+    await expect(page.getByRole('option').filter({ hasText: 'Pray' })).toBeVisible()
+    await check('Search')
+    await page.goBack()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('button', { name: 'Add task' }).filter({ visible: true }).click()
     const sheet = page.getByRole('dialog', { name: 'Add a task' })
     await sheet.getByLabel('Name').fill('Call Ada')

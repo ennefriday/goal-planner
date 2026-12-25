@@ -169,7 +169,7 @@ Built. Not yet on Cloudflare, and never opened on a real iPhone.
 |---|---|
 | Closes the database behind an app that sleeps | It is opened again, and nothing on the screen changes. Only if that fails does the app reload |
 | Has no downloads in a home screen app | The export opens the share menu, with "Save to Files" |
-| Keeps the room at the bottom also while the keyboard covers it | Sheets and the journal's toolbar take it off |
+| Keeps the room at the bottom also while the keyboard covers it | Sheets, the search and the journal's toolbar take it off |
 | Dates and times ignore the width they are given, and show nothing while empty | They get their width, and "Not set" |
 | The camera takes room on the side when it is turned | The page, the tabs and the Add button stay clear of it |
 | Turns numbers and dates into links | Switched off |

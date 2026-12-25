@@ -106,7 +106,7 @@ export function Panel({ open, onClose, title, initialFocus, children }: PanelPro
         <Dialog.Content
           {...raised}
           aria-describedby={undefined}
-          className="fixed inset-x-0 top-0 bottom-(--keyboard,0px) z-20 mx-auto flex flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] text-ink outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in desk:top-[12dvh] desk:bottom-auto desk:max-h-[min(38rem,76dvh)] desk:w-[calc(100%-2rem)] desk:max-w-xl desk:rounded-lg desk:pt-0 desk:shadow-float"
+          className="fixed inset-x-0 top-0 bottom-(--keyboard,0px) z-20 mx-auto flex flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in desk:top-[12dvh] desk:bottom-auto desk:max-h-[min(38rem,76dvh)] desk:w-[calc(100%-2rem)] desk:max-w-xl desk:rounded-lg desk:px-0 desk:pt-0 desk:shadow-float"
         >
           <Dialog.Title className="sr-only">{title}</Dialog.Title>
           {children}
