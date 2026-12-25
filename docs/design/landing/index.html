@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goalwren landing page</title>
+<meta name="claude:search" content="Landing page for a goal and habit app. The visitor finishes the sentence One day I'll, above a sculpture of 365 coloured blocks that rearranges into a week and a year while scrolling. Real app screens show one day filling with colour, a streak after a missed day, a locked journal and the computer version. Also: homepage, marketing site, product page.">
+<meta name="description" content="A goal and habit app where every part of your life has a colour, and each thing you do fills in today.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><div class="in">
+ <a class="logo" href="#one"><span class="mark" aria-hidden="true"><i style="background:#f4614e"></i><i style="background:#ffc93a"></i><i style="background:#49b6e0"></i><i style="background:#58ce97"></i></span>Goalwren</a>
+ <nav aria-label="Main"><a href="#day">A day</a><a href="#look">Inside</a><a href="#faq">Questions</a><a href="#get">Get the app</a></nav>
+</div></header>
+<main>
+<section id="one" data-a="health"><div>
+ <div class="words" id="ask"><form class="in" autocomplete="off">
+  <h1><label for="wish">One day I’ll</label></h1>
+  <div class="line"><input id="wish" maxlength="34" placeholder="run 10 km" enterkeyhint="go"></div>
+  <div class="picks" id="picks" role="group" aria-label="Examples"></div>
+  <p class="lead">Goalwren is a goal and habit app. Every part of your life has a colour, and each thing you do fills in today.</p>
+  <div class="acts"><a class="go" href="#get">Get the app</a><button class="go soft">Fill the year</button></div>
+ </form></div>
+ <div class="words" id="week" inert><div class="in"><h2>There’s no One Day on the calendar.<br><span id="there">There’s today.</span></h2><p class="lead" id="count"></p></div></div>
+ <div id="names" aria-hidden="true"></div>
+</div></section>
+
+<section class="over" id="day"><div>
+ <h2 class="sr">A day with Goalwren</h2>
+ <div id="clock" aria-hidden="true"></div>
+ <div class="phone"><div class="glass" id="frames"></div>
+  <div id="ring" aria-hidden="true"><span class="mark"><i style="background:#f4614e"></i><i style="background:#ffc93a"></i><i style="background:#49b6e0"></i><i style="background:#58ce97"></i></span><p><b></b><q style="quotes:none"></q></p><span>now</span></div></div>
+ <div id="say"><ol class="in"></ol></div>
+</div></section>
+
+<section class="over" id="plan" data-a="health"><div class="in">
+ <div><h2>Plan it all, or hardly at all.</h2><p class="lead">A goal can go straight to one daily habit. Or put steps in between, now or later.</p>
+ <div class="seg" id="seg" role="group" aria-label="How much plan"></div></div>
+ <ol id="path" aria-live="polite"></ol>
+</div></section>
+
+<section class="over" id="miss"><div class="in">
+ <div class="top"><h2>Then you miss a day.</h2><p class="lead">The streak starts again from one. The days you did stay yours. Tap any day to miss it, or to put it back.</p></div>
+ <div id="bars" role="group" aria-label="Thirty days of one habit"></div>
+ <dl id="sum" aria-live="polite"></dl>
+</div></section>
+
+<section class="over" id="look">
+ <div class="in bar"><h2>See how it’s going.</h2><div class="arrows"><button id="prev" aria-label="Earlier screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><button id="next" aria-label="More screens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div></div>
+ <ul id="rail" tabindex="0" aria-label="Screens of the app"></ul>
+</section>
+
+<section class="over" id="own"><div class="in">
+ <div class="top"><div><h2>Write what you<br>wouldn’t post.</h2><p class="lead">The journal has its own lock, with a PIN or your fingerprint.</p></div><button class="go" id="lock" aria-pressed="false">Unlock this entry</button></div>
+ <p id="entry" aria-hidden="true"></p>
+</div></section>
+
+<section class="over" id="desk"><div class="in">
+ <div class="top"><h2>Tick it on your phone. It’s ticked on your computer.</h2><div><p class="lead">The same account on Android, Windows and iPhone. On a keyboard, everything is one shortcut away.</p>
+ <button class="keys" id="find" aria-pressed="false"><kbd>Ctrl</kbd><kbd>K</kbd><span>Try the search</span></button></div></div>
+ <div class="both"><div class="win" id="win"><img data-img="d-today" alt="Goalwren on a computer: today’s tiles, five of nine done"><img data-img="d-search" alt=""></div>
+ <div class="phone"><div class="glass"><img data-img="p-day-4" alt="The same day on the phone"></div></div></div>
+</div></section>
+
+<section id="year"><div>
+ <div class="words" id="near"><div class="in"><h2>Up close, one day<br>looks like nothing.</h2></div></div>
+ <div class="words" id="far" inert><div class="in"><h2>Step back. It’s a year.</h2><div><p class="lead">31 days were missed. You can still see the picture.</p></div></div></div>
+</div></section>
+
+<section class="over" id="get"><div class="in">
+ <h2>Put today in it.</h2>
+ <div class="seg" id="dev" role="group" aria-label="Your device"></div>
+ <ol id="how"></ol><p class="lead" id="note"></p>
+</div></section>
+
+<section class="over" id="faq"><div class="in"><h2>Questions</h2><div id="qa"></div></div></section>
+</main>
+<footer><div class="in"><span class="logo"><span class="mark" aria-hidden="true"><i style="background:#f4614e"></i><i style="background:#ffc93a"></i><i style="background:#49b6e0"></i><i style="background:#58ce97"></i></span>Goalwren</span><p>The screens show the real app with a made-up day.</p></div></footer>
+<script type="module" src="page.js"></script>
+</body>
+</html>

@@ -180,6 +180,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 172 | An iPhone sets no reminders itself, so the server has all 21 days and gets each change after about 3 seconds. | A web app can't set its own, and a tick has to take its reminder back | Claude |
 | 173 | A phone with Android is shown "Get the app" on the web address only once there is a download. | Nobody should be sent to something that isn't there | Claude |
 | 174 | On an iPhone the export opens the share menu. | An app on the home screen has no downloads to look at | Claude |
+| 175 | The landing page was redesigned: 365 solid blocks that rearrange from a field to a week to a year, and real screens instead of drawings. | The user asked for a far better and more modern page. The first one never showed the app | Claude, at the user's wish |
+| 176 | On the landing page only, blocks may have light and shadow, and headlines may be larger than in `DESIGN.md`. | One object that carries the page needs weight | Claude |
 
 ## To recheck before release
 
