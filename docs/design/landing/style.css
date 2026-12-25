@@ -182,7 +182,7 @@ summary{min-height:78px;display:flex;align-items:center;justify-content:space-be
 summary::-webkit-details-marker{display:none}summary svg{flex:none;width:26px;transition:transform .25s var(--ease)}[open] summary svg{transform:rotate(45deg)}
 details p{padding:0 40px 28px 0;color:var(--mu);max-width:38em}
 /* The end: the name in 365 tiles */
-footer{background:var(--bg);overflow:clip}
+footer{display:flow-root;background:var(--bg);overflow:clip}
 footer .end{display:flex;flex-wrap:wrap;justify-content:space-between;gap:48px 80px;padding-top:clamp(90px,15vh,170px)}
 footer .go{margin-top:34px}
 footer nav{display:flex;gap:clamp(44px,6vw,110px);padding:0;background:none}
