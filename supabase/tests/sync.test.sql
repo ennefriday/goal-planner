@@ -353,5 +353,22 @@ select is((select remind from tasks where id = tests.id('reminds')), '1h', 'and 
 select is(tests.push_code(tests.change('tasks', 'reminds', '{"remind": "soon"}')), 'bad_value remind', 'Only what the app knows');
 select is(tests.push(tests.change('tasks', 'reminds', '{"remind": null}')) ->> 'ok', 'true', 'Empty is at its time');
 
+-- A goal's own colour
+select is(tests.push(tests.change('goals', 'coloured', '{"title": "Read", "color": "personal"}', '3 hours')) ->> 'ok', 'true',
+  'A goal can have a colour of its own');
+select is((select color from goals where id = tests.id('coloured')), 'personal', 'and it is saved');
+select tests.push(tests.change('goals', 'coloured', '{"title": "Read more", "why": "Calm"}', '1 hour'));
+select is((select color from goals where id = tests.id('coloured')), 'personal',
+  'A later edit by an app that does not know it leaves it alone');
+select tests.push(tests.change('goals', 'coloured', '{"color": "mental"}', '2 hours'));
+select is((select title || ' ' || color from goals where id = tests.id('coloured')), 'Read more mental',
+  'The latest edit wins for the colour alone');
+select is(tests.push(tests.change('goals', 'coloured', '{"color": "health"}', '150 minutes')) -> 'results' -> 0 ->> 'status',
+  'outdated', 'and an earlier one is too late');
+select is(tests.push_code(tests.change('goals', 'coloured', '{"color": "red"}')), 'bad_value color', 'Only one of the ten');
+select is(tests.push(tests.change('goals', 'coloured', '{"color": null}')) ->> 'ok', 'true', 'Empty is the colour of its area');
+select is((select row -> 'row' -> 'color' from jsonb_array_elements(public.pull_changes() -> 'rows') row
+  where row -> 'row' ->> 'id' = tests.id('coloured')::text), 'null', 'and the other devices hear about it');
+
 select * from finish();
 rollback;
