@@ -33,6 +33,14 @@ function Install([string[]]$options) {
   (Start-Process $setup.FullName -ArgumentList $options -Wait -PassThru).ExitCode -eq 0
 }
 function Get-Running { @(Get-Process goalwren-dev -ErrorAction SilentlyContinue) }
+# By its title. The app also has helper windows that nobody sees but Windows calls visible, so a process's
+# MainWindowHandle and CloseMainWindow can mean one of those.
+Add-Type -Namespace Goalwren -Name Windows -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr a, IntPtr b);
+'@
+function Get-Window { [Goalwren.Windows]::FindWindow([NullString]::Value, $name) }
 function Get-Shortcut([string]$property) {
   $folder = (New-Object -ComObject Shell.Application).Namespace([Environment]::GetFolderPath('Programs'))
   $folder.ParseName("$name.lnk").ExtendedProperty("System.AppUserModel.$property")
@@ -85,7 +93,7 @@ Show-Machine
 
 Check 'an address opens the closed app, and its window shows' {
   Start-Process $address
-  Wait-Until 60 { @(Get-Running | Where-Object MainWindowHandle -ne 0).Count -eq 1 }
+  Wait-Until 60 { [Goalwren.Windows]::IsWindowVisible((Get-Window)) }
 }
 Check 'a second start leaves only the first' {
   $first = (Get-Running)[0].Id
@@ -96,7 +104,9 @@ Check 'a second start leaves only the first' {
   $running.Count -eq 1 -and $running[0].Id -eq $first
 }
 Check 'it closes' {
-  [void](Get-Running)[0].CloseMainWindow()
+  # What the X in the corner sends.
+  $close = 0x0010
+  if (-not [Goalwren.Windows]::PostMessage((Get-Window), $close, 0, 0)) { return $false }
   Wait-Until 20 { (Get-Running).Count -eq 0 }
 }
 Check 'it remembers its window' { Test-Path "$env:APPDATA\$id\.window-state.json" }
