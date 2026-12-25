@@ -55,6 +55,7 @@ pnpm --filter @goalwren/app run desktop:build    # makes the installer
 | Folder | Holds |
 |---|---|
 | `apps/app` | The app: screens, routes, Android and Windows projects |
+| `apps/landing` | The landing page |
 | `apps/worker` | The small server part that sends push notifications |
 | `packages/data` | Storage on the device and sync |
 | `packages/domain` | Pure logic: dates, streaks, progress |
