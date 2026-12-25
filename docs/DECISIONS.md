@@ -182,6 +182,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 174 | On an iPhone the export opens the share menu. | An app on the home screen has no downloads to look at | Claude |
 | 175 | The landing page was redesigned: 365 solid blocks that rearrange from a field to a week to a year, and real screens instead of drawings. | The user asked for a far better and more modern page. The first one never showed the app | Claude, at the user's wish |
 | 176 | On the landing page only, blocks may have light and shadow, and headlines may be larger than in `DESIGN.md`. | One object that carries the page needs weight | Claude |
+| 177 | The logo is four tiles in two corals over two violets. On a dark ground the violets are lighter. It replaces number 36. | The first colours looked like Microsoft's logo | User, out of four |
+| 178 | A goal can have a colour of its own, one of the ten. Everything in it follows, and the areas keep theirs. | Asked for on 2026-12-25 | User |
+| 179 | The landing page design is approved, with the footer that spells the name in 365 tiles. | – | User, 2026-12-25 |
 
 ## To recheck before release
 
