@@ -5,6 +5,7 @@ import { WelcomeFirst } from '../onboarding/welcome-first'
 import { TellOthers } from '../push/tell-others'
 import { Reminders } from '../reminders/reminders'
 import { SignedIn } from '../session/signed-in'
+import { Keys } from '../shell/keys/keys'
 import { Nav } from '../shell/nav'
 import { Screen } from '../shell/screen'
 
@@ -25,6 +26,7 @@ function Root() {
             <Outlet />
           </main>
           <Nav />
+          <Keys />
           <Rewards />
         </WelcomeFirst>
       </SignedIn>

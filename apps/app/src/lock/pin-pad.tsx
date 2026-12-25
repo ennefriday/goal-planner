@@ -52,7 +52,8 @@ export function PinPad({
 
   const dots = digits || Math.max(LEAST, value.length)
   return (
-    <div className="flex w-full max-w-72 flex-col gap-5">
+    // While this is up, digits are the PIN, and no key does anything else.
+    <div data-pin className="flex w-full max-w-72 flex-col gap-5">
       <div className="flex flex-col items-center gap-3">
         <p className="sr-only" role="status">
           {value.length} of {digits || `${LEAST} to ${MOST}`} digits
