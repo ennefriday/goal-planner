@@ -37,6 +37,7 @@ const MOTIONS: Record<string, Keyframe[]> = {
   eye: POP,
   'eye-off': POP,
   'layout-grid': POP,
+  palette: SWING,
   pause: POP,
   play: POP,
   'rows-3': POP,

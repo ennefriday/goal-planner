@@ -1,6 +1,7 @@
 import { type GoalSummary, InputError } from '@goalwren/data'
 import { useData, useLive } from '@goalwren/data/react'
 import {
+  AreaBadge,
   Button,
   ConfirmSheet,
   Disclosure,
@@ -10,11 +11,12 @@ import {
   TextField,
 } from '@goalwren/ui/components'
 import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
-import { areaOf, saveArea } from '../habits/area'
+import { chosenArea, saveArea } from '../habits/area'
 import { AreaPicker } from '../habits/area-picker'
 import { problemOf } from '../problem'
 import {
   changesOf,
+  colourWords,
   datesWords,
   formOf,
   type GoalForm,
@@ -24,6 +26,7 @@ import {
   type Part,
   partOf,
 } from './form'
+import { GoalColour } from './goal-colour'
 import { MeasureFields } from './measure-fields'
 
 type GoalSheetProps = {
@@ -55,6 +58,8 @@ export function GoalSheet({ open, onClose, goal, part: first, onAdded }: GoalShe
     setForm((now) => ({ ...now, ...change }))
     setErrors({})
   }
+  const look = chosenArea(form, areas)
+  const colour = form.colour ?? look.area
   const close = () => (isChanged(form, before) ? setAsking(true) : onClose())
 
   useEffect(() => {
@@ -113,17 +118,23 @@ export function GoalSheet({ open, onClose, goal, part: first, onAdded }: GoalShe
         }
       >
         <form ref={formBox} id={formId} noValidate onSubmit={save}>
-          <div className="pb-5">
-            <TextField
-              ref={nameField}
-              label="Name"
-              name="title"
-              placeholder="Run 10 km"
-              enterKeyHint="done"
-              value={form.title}
-              onChange={(event) => set({ title: event.target.value })}
-              error={errors.title}
-            />
+          <div className="flex items-start gap-3 pb-5">
+            {/* Its colour and icon as they will be. A new key lets them arrive again with each choice. */}
+            <span key={`${colour}-${look.areaIcon}`} className="mt-8 shrink-0 animate-rise-in">
+              <AreaBadge area={colour} icon={look.areaIcon} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <TextField
+                ref={nameField}
+                label="Name"
+                name="title"
+                placeholder="Run 10 km"
+                enterKeyHint="done"
+                value={form.title}
+                onChange={(event) => set({ title: event.target.value })}
+                error={errors.title}
+              />
+            </div>
           </div>
           {part(
             'why',
@@ -141,10 +152,18 @@ export function GoalSheet({ open, onClose, goal, part: first, onAdded }: GoalShe
           {part(
             'area',
             'Life area',
-            form.newArea
-              ? form.newArea.name || 'New area'
-              : areaOf(areas.find((area) => area.id === form.categoryId) ?? null).areaName,
+            look.areaName,
             <AreaPicker form={form} set={set} error={errors.newArea} />,
+          )}
+          {part(
+            'colour',
+            'Colour',
+            colourWords(form),
+            <GoalColour
+              colour={form.colour}
+              look={look}
+              onChange={(next) => set({ colour: next })}
+            />,
           )}
           {part(
             'dates',

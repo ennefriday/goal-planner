@@ -204,13 +204,14 @@ export function progress(store: Store) {
 
     /** What was done, by life area, in the user's order. */
     areas: async (span: Span): Promise<About & { areas: AreaShare[] }> => {
+      const all = await db.categories.toArray()
+      // As they are themselves, whatever colour a goal in them has.
+      const areaById = new Map(all.map((area) => [area.id, area]))
       // Without an area, an item is under Others, as in the forms.
-      const others = live(await db.categories.toArray()).find(
-        ({ isDefault, color }) => isDefault && color === 'others',
-      )
+      const others = live(all).find(({ isDefault, color }) => isDefault && color === 'others')
       const areas = new Map<string | null, AreaShare>()
       for (const item of await doneIn(store, span)) {
-        const area = item.area ?? others ?? null
+        const area = areaById.get(item.area?.id ?? '') ?? others ?? null
         const share = areas.get(area?.id ?? null) ?? { area, value: 0 }
         share.value++
         areas.set(area?.id ?? null, share)

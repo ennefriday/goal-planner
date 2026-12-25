@@ -331,7 +331,7 @@ async function duplicate(writer: Writer, id: string): Promise<string> {
 
   const title = cleanText(`${goal.title.slice(0, 293)} (copy)`)
   const newGoal = await writer.create('goals', {
-    ...pick(goal, 'why', 'notes', 'categoryId', 'sort'),
+    ...pick(goal, 'why', 'notes', 'categoryId', 'color', 'sort'),
     ...pick(goal, 'progressMode', 'numberStart', 'numberTarget', 'numberUnit'),
     title,
     startDate: ahead(goal.startDate),

@@ -40,6 +40,7 @@ const goals: SeedGoal[] = [
     id: goalId(2),
     title: LONG,
     area: 'education',
+    colour: 'personal',
     deadline: daysAgo(3),
     number: { target: 1_500_000, unit: 'naira in the savings account', updates: [[5, 900_000]] },
   },
@@ -49,7 +50,7 @@ const goals: SeedGoal[] = [
   { id: goalId(6), title: 'Old idea', area: 'spiritual', status: 'cancelled' },
 ]
 const PATHS = goals.map(({ id }) => `/goals/${id}`)
-const PARTS = ['Why it matters', 'Life area', 'Dates', 'How to measure it', 'Notes']
+const PARTS = ['Why it matters', 'Life area', 'Colour', 'Dates', 'How to measure it', 'Notes']
 
 async function visit(page: Page, path: string) {
   await page.goto(path)
@@ -70,6 +71,14 @@ async function openEverything(page: Page) {
 const SHEETS: [name: string, path: string, open: (page: Page) => Promise<void>][] = [
   ['filters', '/goals', (page) => button(page, 'Filter and sort').click()],
   ['menu', `/goals/${goalId(1)}`, (page) => button(page, 'Goal actions').click()],
+  [
+    'colour',
+    `/goals/${goalId(1)}`,
+    async (page) => {
+      await button(page, 'Goal actions').click()
+      await button(page, 'Colour').click()
+    },
+  ],
   ['add', `/goals/${goalId(1)}`, (page) => button(page, 'Add').click()],
   [
     'delete',

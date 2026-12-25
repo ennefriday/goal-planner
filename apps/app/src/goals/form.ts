@@ -1,11 +1,14 @@
 import type { GoalSummary } from '@goalwren/data'
 import { type Day, dayWords, numberWords, parseNumber } from '@goalwren/domain'
+import { type Area, COLOUR_NAMES } from '@goalwren/ui/areas'
 import type { AreaChoice } from '../habits/area'
 
 /** The goal form as it is typed. Numbers stay text until they are saved. */
 export interface GoalForm extends AreaChoice {
   title: string
   why: string
+  /** The goal's own colour, or null for its area's. */
+  colour: Area | null
   startDate: Day
   targetDate: Day
   measure: GoalSummary['goal']['progressMode']
@@ -20,6 +23,7 @@ const NEW: GoalForm = {
   why: '',
   categoryId: null,
   newArea: null,
+  colour: null,
   startDate: '',
   targetDate: '',
   measure: 'steps',
@@ -38,6 +42,7 @@ export function formOf(goal?: GoalSummary['goal']): GoalForm {
     why: goal.why ?? '',
     categoryId: goal.categoryId,
     newArea: null,
+    colour: goal.color ?? null,
     startDate: goal.startDate ?? '',
     targetDate: goal.targetDate ?? '',
     measure: goal.progressMode,
@@ -63,6 +68,7 @@ export function changesOf(form: GoalForm, before: GoalForm) {
     ...(changed('why') && { why: form.why }),
     ...(changed('notes') && { notes: form.notes }),
     ...(changed('categoryId') && { categoryId: form.categoryId }),
+    ...(changed('colour') && { color: form.colour }),
     ...(changed('startDate') && { startDate: form.startDate || null }),
     ...(changed('targetDate') && { targetDate: form.targetDate || null }),
     ...(changed('measure') && { progressMode: form.measure }),
@@ -75,13 +81,14 @@ export function changesOf(form: GoalForm, before: GoalForm) {
 export const newGoalOf = (form: GoalForm) => ({ ...changesOf(form, NEW), title: form.title })
 
 /** The parts of the form that open and close. */
-export type Part = 'why' | 'area' | 'dates' | 'measure' | 'notes'
+export type Part = 'why' | 'area' | 'colour' | 'dates' | 'measure' | 'notes'
 
 const PARTS: Record<string, Part> = {
   why: 'why',
   notes: 'notes',
   categoryId: 'area',
   newArea: 'area',
+  color: 'colour',
   startDate: 'dates',
   targetDate: 'dates',
   progressMode: 'measure',
@@ -100,6 +107,11 @@ export function datesWords({ startDate, targetDate }: GoalForm): string {
   if (targetDate) return `By ${dayWords(targetDate, DATE)}`
   return startDate ? `From ${dayWords(startDate, DATE)}` : 'No deadline'
 }
+
+/** What a goal without a colour of its own is. */
+export const AREAS_COLOUR = 'Same as its area'
+export const colourWords = ({ colour }: GoalForm): string =>
+  colour ? COLOUR_NAMES[colour] : AREAS_COLOUR
 
 export function measureWords({ measure, start, target, unit }: GoalForm): string {
   if (measure === 'steps') return 'By its steps'

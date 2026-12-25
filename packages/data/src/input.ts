@@ -130,6 +130,7 @@ export const goalPatch = some({
   why: note(5000),
   notes: note(50_000),
   categoryId: z.nullable(id),
+  color: z.nullable(color),
   progressMode: z.enum(['steps', 'number', 'manual'], 'Choose how to measure it'),
   numberStart: z.nullable(amount),
   numberTarget: z.nullable(amount),

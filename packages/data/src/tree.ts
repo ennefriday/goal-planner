@@ -1,7 +1,7 @@
 /** Finding an item's goal and life area. Items store only their nearest parent. */
 import { type GoalMeasure, goalProgress } from '@goalwren/domain'
 import type { Database } from './db'
-import type { Row, TableName } from './tables'
+import { blank, type Row, type TableName } from './tables'
 
 export type Goal = Row<'goals'>
 export type Category = Row<'categories'>
@@ -48,21 +48,37 @@ export async function goalIdOf(db: Database, item: Parented): Promise<string | n
 export interface Place {
   /** Null for a standalone item, or while its goal is in the trash. */
   goal: Goal | null
-  /** The life area that gives the item its colour. */
+  /**
+   * The life area the item is in, as it looks on this item: with the goal's own colour, if the user gave it one.
+   * Whatever is about the areas themselves reads `categories` instead.
+   */
   area: Category | null
+}
+
+/** Others, for a device that hasn't received its life areas yet. */
+const OTHERS: Category = {
+  ...{ id: '', createdAt: '', updatedAt: '', deletedAt: null, rev: 0 },
+  ...blank('categories'),
+  ...{ name: 'Others', icon: 'shapes', color: 'others', isDefault: true },
+}
+
+/** The area of items whose goal is known. This is the one place that decides which colour something has. */
+export function placesIn(goals: Goal[], categories: Category[]) {
+  const goalById = new Map(goals.map((goal) => [goal.id, goal]))
+  // A deleted area too: what is in it keeps its colour.
+  const areaById = new Map(categories.map((category) => [category.id, category]))
+  return (goalId: string | null, item: Parented): Place => {
+    const goal = goalById.get(goalId ?? '')
+    const area = areaById.get((goal ? goal.categoryId : item.categoryId) ?? '') ?? null
+    if (!goal || goal.deletedAt) return { goal: null, area }
+    return { goal, area: goal.color ? { ...(area ?? OTHERS), color: goal.color } : area }
+  }
 }
 
 /** Finds the goal and life area of many items without asking for the same rows again. */
 export async function placer(db: Database): Promise<(item: Parented) => Promise<Place>> {
-  const [goals, categories] = await Promise.all([db.goals.toArray(), db.categories.toArray()])
-  const goalById = new Map(goals.map((goal) => [goal.id, goal]))
-  // A deleted area too: what is in it keeps its colour.
-  const areaById = new Map(categories.map((category) => [category.id, category]))
-  return async (item) => {
-    const goal = goalById.get((await goalIdOf(db, item)) ?? '')
-    const area = areaById.get((goal ? goal.categoryId : item.categoryId) ?? '') ?? null
-    return { goal: goal && !goal.deletedAt ? goal : null, area }
-  }
+  const placeOf = placesIn(...(await Promise.all([db.goals.toArray(), db.categories.toArray()])))
+  return async (item) => placeOf(await goalIdOf(db, item), item)
 }
 
 /** The plans, milestones and tasks under a goal, plan or milestone, trashed ones included. */

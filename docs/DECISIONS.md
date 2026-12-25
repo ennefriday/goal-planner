@@ -190,6 +190,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 182 | Until a device has a file in `apps/landing/src/config.ts`, the page says it opens at launch and shows no button. The contact form appears with its key. | Never a button that leads nowhere | Claude |
 | 183 | Large text and low screens get the landing page's plain layout with still pictures. | Words must never lie on top of each other | Claude |
 | 184 | The landing page goes online by itself from `main`, without waiting for the app's builds. | It doesn't depend on them | Claude |
+| 185 | A goal without a colour of its own follows its area, also when the area changes. Choosing one of the ten pins it. | The default stays what it was | Claude, from the user's wish |
+| 186 | While a goal is in the trash, its tasks and habits show their area's colour. Restoring it brings its colour back. | Nothing changes by itself when the 30 days are over | Claude |
+| 187 | A goal's colour never touches the numbers or the wall about life areas. | They are about the areas | Claude |
 
 ## To recheck before release
 

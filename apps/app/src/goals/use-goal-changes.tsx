@@ -2,17 +2,18 @@ import type { GoalDetails } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
 import type { Day } from '@goalwren/domain'
 import { tapFeedback } from '@goalwren/platform/haptics'
-import { toast } from '@goalwren/ui/components'
+import { dismissToast, toast } from '@goalwren/ui/components'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { showProblem } from '../problem'
 import { Celebration } from './celebration'
 import { DeleteSheet } from './delete-sheet'
+import { ColourSheet } from './goal-colour'
 import { HabitsQuestion } from './habits-question'
 
 export type GoalChanges = ReturnType<typeof useGoalChanges>
 
-type Question = 'hold' | 'resume' | 'delete' | 'celebrate'
+type Question = 'hold' | 'resume' | 'delete' | 'celebrate' | 'colour'
 
 /**
  * What can happen to a whole goal, and the sheets that go with it. A change is made at once and offers Undo.
@@ -111,6 +112,17 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
     }
   }
 
+  const setColour = (color: typeof goal.color) => {
+    close()
+    const old = goal.color ?? null
+    if (color === old) return
+    return change(
+      () => goals.update(id, { color }),
+      'Colour changed',
+      () => goals.update(id, { color: old }),
+    )
+  }
+
   const isOpen = (question: Question) => asked.open && asked.question === question
   const archive = () =>
     void change(
@@ -134,6 +146,10 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
       ),
     duplicate: () => void duplicate(),
     askDelete: () => ask('delete'),
+    askColour: () => {
+      dismissToast() // it would cover the colours
+      ask('colour')
+    },
     sheets: (
       <>
         <HabitsQuestion
@@ -153,6 +169,12 @@ export function useGoalChanges(details: GoalDetails, today: Day) {
           verb="Resume"
           leave="Leave them paused"
           onAnswer={(yes) => void setGoing(yes)}
+        />
+        <ColourSheet
+          goal={goal}
+          open={isOpen('colour')}
+          onClose={close}
+          onChoose={(colour) => void setColour(colour)}
         />
         <DeleteSheet
           goal={goal}

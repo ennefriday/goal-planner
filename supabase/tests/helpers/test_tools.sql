@@ -71,7 +71,7 @@ insert into tests.samples (table_name, fields) values
   ('notification_settings', '{"type": "habits", "enabled": true, "time": "06:00", "channels": ["push"]}'),
   ('devices', '{"platform": "android", "push_token": "token"}'),
   ('categories', '{"name": "Music", "icon": "music", "color": "mental"}'),
-  ('goals', '{"title": "Goal", "category_id": "@categories", "number_target": 500000}'),
+  ('goals', '{"title": "Goal", "category_id": "@categories", "color": "personal", "number_target": 500000}'),
   ('goal_updates', '{"goal_id": "@goals", "value": 5, "day": "2026-12-20"}'),
   ('goal_progress_days', '{"goal_id": "@goals", "day": "2026-12-20", "percent": 37.5}'),
   ('plans', '{"goal_id": "@goals", "title": "Plan"}'),

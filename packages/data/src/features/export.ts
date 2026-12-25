@@ -122,7 +122,10 @@ export const exporter = (store: Store) => ({
         colour: color,
         builtIn: isDefault,
       })),
-      goals: inOrder(rows.goals).map((goal) => tidy(goal)),
+      goals: inOrder(rows.goals).map(({ color, ...goal }) => ({
+        ...tidy(goal),
+        ...(color && { colour: color }),
+      })),
       goalUpdates: kept(rows.goal_updates)
         .sort(byDay)
         .map((row) => tidy(row)),
