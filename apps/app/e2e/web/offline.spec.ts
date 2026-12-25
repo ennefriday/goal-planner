@@ -139,16 +139,15 @@ test('a new version that is cut off halfway is not used, and goes on later', asy
   await expect(version(page)).toBeVisible()
   await isKept(page)
   site.version = 'next'
-  // The connection goes with the first of its files.
-  const update = page.evaluate(async () => (await navigator.serviceWorker.ready).update())
-  site.asked = []
-  await expect.poll(() => site.asked.includes('/sw.js')).toBe(true)
-  site.down = true
-  await update.catch(() => {})
+  // It is told of the new version, and gets none of its files.
+  site.cutAfter = '/sw.js'
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).update()).catch(() => {})
+  expect(site.down).toBe(true)
   await page.close()
   const opened = await another(context, server, '/settings/about')
   await expect(version(opened)).toHaveText('Goalwren 0.1.0')
 
+  site.cutAfter = undefined
   site.down = false
   await opened.evaluate(async () => (await navigator.serviceWorker.ready).update())
   await expect.poll(async () => (await versions(opened)).length).toBe(2)
