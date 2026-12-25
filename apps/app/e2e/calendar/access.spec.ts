@@ -46,6 +46,8 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: isMobile ? 390 : 1280, height: 2400 })
       await page.emulateMedia({ colorScheme: theme })
       await openCalendar(page, seed, path)
+      // The past days get their shade a moment later, and it fades in. A month ahead has none.
+      if (!path.includes('2027')) await expect(page.locator('[data-shade]').first()).toBeVisible()
       const habits = page.getByRole('button', { name: /^\d habits?$/ }).first()
       if (await habits.isVisible()) await habits.click()
       expect(await problems(page)).toEqual([])
