@@ -7,8 +7,8 @@ and on a computer the keyboard.
 
 ## Part 1: Windows
 
-Built. Not yet proven on a real computer: that a click on a reminder opens the right place, and an update from one version
-to the next. "Try it on Windows" below is the list for that.
+Built. Not yet proven on a real computer: that a reminder comes while Goalwren is closed, that a click on it opens the
+right place, and an update from one version to the next. "Try it on Windows" below is the list for that.
 
 ### Reminders on the computer
 
@@ -33,6 +33,10 @@ click → goalwren://reminder/done/<key> → the installed app → the one that 
 
 - Notifications belong to the app whose id the shortcut in the Start menu carries. Our installer sets it, and also registers
   the address. The test app has its own of both, so the two never mix. **Without that shortcut nothing is shown.**
+- The shortcut also names a "toast activator" (`src-tauri/installer.nsh`), an id behind which there is nothing. Microsoft
+  calls it a stub CLSID. **Without it a reminder is gone as soon as its banner is**: it isn't in the notification centre,
+  so whoever was away never sees it, and the app can't take it away. It allows only clicks that open an address, as ours
+  do. An update adds it to an older installation, and uninstalling removes it with the shortcut.
 - The address holds what was clicked and a random key, and nothing else. What the key stands for is on this computer
   only. Any website could open such an address, but only a key of a reminder that was really set does anything, and only
   what a click on that reminder would. Anything that doesn't look exactly like it is dropped before the page hears of it.
@@ -82,7 +86,7 @@ click → goalwren://reminder/done/<key> → the installed app → the one that 
 | Where | What |
 |---|---|
 | Everywhere | The plan, the switch, clicks and the update line, on an imitated Windows (`e2e/windows`) |
-| GitHub's Windows machine | Really sets, lists and removes reminders. Installs the test app silently, then checks the shortcut, the address, **that a reminder comes while the app is closed**, that an address opens the app, one window only, the update over it and the uninstalling (`apps/app/scripts/installed.ps1`) |
+| GitHub's Windows machine | Really sets, lists and removes reminders. Installs the test app silently, then checks the shortcut, the address, **that a reminder comes while the app is closed and stays**, that an address opens the app, one window only, the update over it and the uninstalling (`apps/app/scripts/installed.ps1`) |
 | Your computer | What needs a hand and an eye: below |
 
 ### Try it on Windows
@@ -94,7 +98,7 @@ info**, **Run anyway**. If you have installed the test app before, install this 
 | # | Do this | Pass when |
 |---|---|---|
 | 1 | Sign in. Open **Settings**, **Notifications** | **Remind me on this computer** is there. It is off if you use the Android app |
-| 2 | Switch it on. **Send a test**, **Send a test reminder**, then **close Goalwren** | It comes a minute later, with the name Goalwren Dev and its icon |
+| 2 | Switch it on. **Send a test**, **Send a test reminder**, then **close Goalwren** | It comes a minute later, with the name Goalwren Dev and its icon. Left alone, it is still in the notification centre later (`Windows` + `N`) |
 | 3 | Press **Done** on it | Goalwren opens, and the list under **Send a test** says **Done at …** |
 | 4 | Add a task for two minutes from now. Close Goalwren. Click the reminder itself, not a button | The task opens |
 | 5 | The same again, but leave Goalwren open behind another window | The window comes to the front. There is only one |
@@ -162,6 +166,7 @@ Android updates and the signing keys (Phase 10), Google sign-in on Windows, a pa
 | Checked on 2026-12-24 | Source |
 |---|---|
 | Windows shows scheduled notifications while the app is closed, at most 4,096, and drops them after five minutes | [Microsoft](https://learn.microsoft.com/en-us/windows/apps/design/shell/tiles-and-notifications/scheduled-toast) |
+| Notifications of an app without a package stay in the notification centre only with a CLSID on that shortcut. It may be a stub, and then only addresses can be opened | [Microsoft](https://github.com/MicrosoftDocs/windows-dev-docs/blob/0444d723df84bdeb4acb8d146167d28bad3c0197/hub/apps/develop/notifications/app-notifications/toast-desktop-apps.md), a page taken down on 2026-04-09 in favour of the Windows App SDK |
 | A desktop app needs a shortcut in the Start menu with its id before it can show notifications | [Microsoft](https://learn.microsoft.com/en-us/windows/win32/shell/enable-desktop-toast-with-appusermodelid) |
 | Updates of a Tauri app have to be signed, and need only a file on a web address | [Tauri](https://v2.tauri.app/plugin/updater/) |
 | Files up to 25 MB can be hosted for free | [Cloudflare](https://developers.cloudflare.com/workers/platform/limits/) |
