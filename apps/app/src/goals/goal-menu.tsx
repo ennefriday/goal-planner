@@ -7,6 +7,7 @@ import {
   CircleX,
   Copy,
   type LucideIcon,
+  Palette,
   Pause,
   Pencil,
   Play,
@@ -29,6 +30,7 @@ export function GoalMenu({ goal, changes, onEdit, open, onClose }: GoalMenuProps
     ? [[ArchiveRestore, 'Bring back', changes.unarchive]]
     : [
         [Pencil, 'Edit', onEdit],
+        [Palette, 'Colour', changes.askColour],
         ...(isOver
           ? [[Play, 'Reopen', changes.reopen] as [LucideIcon, string, () => void]]
           : ([
