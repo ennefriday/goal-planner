@@ -2,6 +2,17 @@ import { test as base, expect, type Page } from '@playwright/test'
 
 export { expect }
 
+/** Pages of which a picture is being taken. Playwright adds a style of its own for that, which Safari's engine refuses. */
+const posing = new WeakSet<Page>()
+export async function picture(page: Page): Promise<Buffer> {
+  posing.add(page)
+  try {
+    return await page.screenshot()
+  } finally {
+    posing.delete(page)
+  }
+}
+
 /**
  * On every page, in every test: no errors, nothing that the security policy stops, and not one request to another server.
  */
@@ -15,7 +26,9 @@ export const test = base.extend<{ launched: string; wrong: string[] }>({
       context.on('console', (message) => {
         const text = message.text()
         // The page for an address that isn't there, a connection that a test cuts, and WebGL on a computer without a chip.
-        const isExpected = /status of 404|Failed to load|GL Driver|GPU stall/.test(text)
+        const isExpected =
+          /status of 404|Failed to load|GL Driver|GPU stall/.test(text) ||
+          (/^Refused to apply a stylesheet/.test(text) && posing.has(message.page() as Page))
         if (message.type() === 'error' && !isExpected) wrong.push(text)
       })
       await context.route(/^https?:\/\/(?!localhost)/, async (route) => {

@@ -1,10 +1,10 @@
 import type { Page } from '@playwright/test'
 import sharp from 'sharp'
-import { expect, goTo, open, settled, test } from './site'
+import { expect, goTo, open, picture, settled, test } from './site'
 
 /** The share of what is on the screen that has a strong colour. */
 async function colourful(page: Page): Promise<number> {
-  const { data, info } = await sharp(await page.screenshot())
+  const { data, info } = await sharp(await picture(page))
     .removeAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
@@ -50,7 +50,7 @@ test('the blocks are drawn at the top and in the year, and only while something 
   await goTo(page, 'miss')
   await page.waitForTimeout(300)
   const away = await frames(page)
-  await page.mouse.wheel(0, 300)
+  await page.evaluate(() => scrollBy({ top: 300, behavior: 'instant' }))
   await page.waitForTimeout(300)
   expect(await frames(page)).toBe(away)
   await goTo(page, 'year', 1)
@@ -70,8 +70,13 @@ test('without WebGL there are still pictures of the blocks, and all the words', 
   await expect.poll(() => colourful(page)).toBeGreaterThan(0.08)
   await expect(page.getByRole('heading', { name: /There’s no One Day/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Up close, one day' })).toBeVisible()
-  await goTo(page, 'far')
-  await expect.poll(() => colourful(page)).toBeGreaterThan(0.2)
+  // Safari doesn't hold its place while something above is still laid out, so it goes there each time.
+  await expect
+    .poll(async () => {
+      await goTo(page, 'far')
+      return colourful(page)
+    })
+    .toBeGreaterThan(0.2)
 })
 
 test('when the connection goes before the blocks came, the page goes on without them', async ({
