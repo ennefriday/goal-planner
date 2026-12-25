@@ -38,16 +38,22 @@ export interface Site {
   version: keyof typeof FOLDERS
   /** Nobody can reach it. */
   down: boolean
+  /** The connection goes right after this file. */
+  cutAfter?: string
+  /** False while the service worker isn't there yet. */
+  hasWorker: boolean
   /** The files it was asked for. */
   asked: string[]
 }
 
 async function open(): Promise<{ site: Site; close: () => void }> {
-  const site: Site = { url: '', version: 'now', down: false, asked: [] }
+  const site: Site = { url: '', version: 'now', down: false, hasWorker: true, asked: [] }
   const server = createServer((request, response) => {
     if (site.down) return void request.socket.destroy()
     const { pathname } = new URL(request.url ?? '/', 'http://site')
     site.asked.push(pathname)
+    if (pathname === '/sw.js' && !site.hasWorker) return void response.writeHead(404).end()
+    if (pathname === site.cutAfter) site.down = true
     const wanted = join(FOLDERS[site.version], pathname)
     const file =
       extname(pathname) && existsSync(wanted) ? wanted : join(FOLDERS[site.version], 'index.html')

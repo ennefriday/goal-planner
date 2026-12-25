@@ -164,7 +164,11 @@ test.describe('without our service worker', () => {
 })
 
 test('opens without a connection, with what was there', async ({ page, server, site }) => {
+  // In WebKit a test can't answer for the server any more once a service worker runs. So that one comes second.
+  site.hasWorker = false
   await open(page, server)
+  site.hasWorker = true
+  await page.reload()
   await isKept(page)
   await page.reload()
   await expect(onToday(page, 'Pray')).toBeVisible()
