@@ -5,6 +5,7 @@ import {
   Button,
   buttonClass,
   Chips,
+  ColourChoice,
   ConfirmSheet,
   Disclosure,
   EmptyState,
@@ -260,6 +261,7 @@ function Choices() {
   const [span, setSpan] = useState<'week' | 'month' | 'year' | 'all'>('week')
   const [days, setDays] = useState<string[]>(['mon', 'wed', 'fri'])
   const [area, setArea] = useState<Area | null>('health')
+  const [colour, setColour] = useState<Area | null>(null)
   const [remind, setRemind] = useState(true)
   const [quiet, setQuiet] = useState(false)
   const [steps, setSteps] = useState([true, false])
@@ -288,6 +290,15 @@ function Choices() {
         />
         <Chips multiple equal label="Days" options={DAYS} value={days} onChange={setDays} />
         <Chips label="Life area" options={AREA_OPTIONS} value={area} onChange={setArea} />
+        <ColourChoice
+          value={colour}
+          onChange={setColour}
+          follows={{
+            label: 'Same as its area',
+            area: area ?? 'others',
+            onChoose: () => setColour(null),
+          }}
+        />
         <div>
           <Switch label="Remind me" checked={remind} onChange={setRemind} />
           <Switch
