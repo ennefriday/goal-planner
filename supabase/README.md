@@ -101,8 +101,8 @@ The first call by a new user makes the profile and the ten life areas. This is n
 ## Other functions
 
 - `delete_account()`: removes the signed-in user and everything they have.
-- `purge_trash()`: for the Worker, daily. Returns `{ "users", "failed", "more" }`. Call again while `more`
-  is true. Report `failed` if it is not 0.
+- `purge_trash()`: called by the database's own clock (`pg_cron`, the job `purge-trash`) once an hour, for up to 100
+  accounts each time. Returns `{ "users", "failed", "more" }`. What each run did stands in `cron.job_run_details`.
 
 ## Push
 

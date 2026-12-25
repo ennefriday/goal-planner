@@ -185,6 +185,11 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 177 | The logo is four tiles in two corals over two violets. On a dark ground the violets are lighter. It replaces number 36. | The first colours looked like Microsoft's logo | User, out of four |
 | 178 | A goal can have a colour of its own, one of the ten. Everything in it follows, and the areas keep theirs. | Asked for on 2026-12-25 | User |
 | 179 | The landing page design is approved, with the footer that spells the name in 365 tiles. | – | User, 2026-12-25 |
+| 180 | The database empties the trash itself, once an hour, with `pg_cron`. The Worker doesn't do it. | Nothing called the clean-up before. This needs no key and works before Cloudflare is set up | Claude |
+| 181 | The landing page is Astro with plain TypeScript, without React or an animation library. | The approved design needs neither, and the page stays at about 21 KB of script | Claude |
+| 182 | Until a device has a file in `apps/landing/src/config.ts`, the page says it opens at launch and shows no button. The contact form appears with its key. | Never a button that leads nowhere | Claude |
+| 183 | Large text and low screens get the landing page's plain layout with still pictures. | Words must never lie on top of each other | Claude |
+| 184 | The landing page goes online by itself from `main`, without waiting for the app's builds. | It doesn't depend on them | Claude |
 
 ## To recheck before release
 

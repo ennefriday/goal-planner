@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests the database on a throwaway Postgres: stub, migrations, pgTAP tests, concurrency test.
-# Needs the Postgres server and pgTAP, for example: apt-get install postgresql-16 postgresql-16-pgtap
+# Needs the Postgres server, pgTAP and pg_cron, for example:
+#   apt-get install postgresql-16 postgresql-16-pgtap postgresql-16-cron
 # Usage: supabase/tests/run.sh [test file...]
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -31,7 +32,8 @@ trap cleanup EXIT
 cd /
 "${as_server[@]}" "$bin/initdb" -D "$work/data" -U supabase_admin -A trust -E UTF8 --locale=C >/dev/null
 "${as_server[@]}" "$bin/pg_ctl" -D "$work/data" -l "$work/server.log" -w \
-  -o "-c listen_addresses='' -c unix_socket_directories='$work' -c fsync=off -c wal_level=logical" start >/dev/null
+  -o "-c listen_addresses='' -c unix_socket_directories='$work' -c fsync=off -c wal_level=logical \
+  -c shared_preload_libraries=pg_cron -c cron.database_name=goalwren -c cron.use_background_workers=on" start >/dev/null
 
 export PGHOST=$work PGUSER=supabase_admin PGDATABASE=goalwren PGOPTIONS='-c client_min_messages=warning'
 unset PGPORT PGPASSWORD PGSERVICE
