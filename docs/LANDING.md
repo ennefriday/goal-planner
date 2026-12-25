@@ -32,6 +32,7 @@ year looks like nothing. From above it is a picture, even with 31 days missed.
 | 9 | "Up close, one day looks like nothing." Then: "Step back. It's a year." | Small days add up, even with gaps | Scroll |
 | 10 | "Put today in it." | How to install | Choose Android, Windows or iPhone |
 | 11 | Questions | Offline, goals, privacy, deleting | Open the answers |
+| – | The end: "Tomorrow starts pale again." | The name in 365 tiles, which fill in on arrival | Colour the tiles, jump to a part, or choose a device |
 
 The streak section uses the real rules from `DOMAIN-RULES.md`. The notifications use the app's real words.
 
@@ -52,6 +53,8 @@ The streak section uses the real rules from `DOMAIN-RULES.md`. The notifications
 - Reduced motion shows each scene finished. Without WebGL the words and screens are all still there.
 - Studied on 21st.dev for structure only: Obsidian (the real product right under the promise), Knock (one object that
   carries the opening), Mollie (screens that slide sideways).
+
+The footer has only links that lead somewhere. Privacy, contact and the source of the downloads join it in Phase 9.
 
 **Still to prove in Phase 9:** 60 frames a second on a low-cost phone, and a still picture where WebGL is missing.
 
