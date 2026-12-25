@@ -278,3 +278,18 @@ test('the search and the list fit with very large text', async ({ page, openApp 
   await settled(page)
   await fits('Keyboard shortcuts')
 })
+
+test('a letter typed before the search is there does nothing else', async ({ page, openApp }) => {
+  await openApp(page)
+  await page.evaluate(() => {
+    const press = (key: string, ctrlKey = false) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true }),
+      )
+    press('k', true)
+    press('n')
+  })
+  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
+  await settled(page)
+  await expect(page.getByRole('dialog', { name: 'Add a task' })).toHaveCount(0)
+})

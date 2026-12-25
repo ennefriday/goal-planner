@@ -1,15 +1,19 @@
 # Landing page
 
-Status: design made, waiting for approval. It is built for real in Phase 9, with Astro.
-Working prototype: `docs/design/landing-prototype.html`.
+Status: redesigned on 2026-12-25, after the user asked for something far better and more modern. Waiting for approval.
+It is built for real in Phase 9, with Astro. Working prototype: `docs/design/landing/` (open it through a local server).
 
 ## The idea
 
-Everyone has a sentence that starts "One day I'll…". The visitor finishes it at the top of the page, and
-their own words travel through the rest: one day, one missed day, then a whole year.
+Everyone has a sentence that starts "One day I'll…". The visitor finishes it at the top of the page, and their own words
+and colour travel through the rest.
 
-The page follows the product's one rule: things are pale until you do them, then they fill with colour.
-It opens as a pale wall and ends as the same wall, filled in, showing a picture.
+**One object carries the story: 365 blocks, one for each day.** They are pale until done, like everything in Goalwren. The
+page never swaps them, it only moves them: a field, then seven towers of weekdays, and at the end a year. Up close that
+year looks like nothing. From above it is a picture, even with 31 days missed.
+
+**Everything else is the real app.** The screens are photographs of Goalwren with a made-up life in it, never drawings.
+`apps/app/e2e/landing/shots.spec.ts` takes them again when the app changes.
 
 **One visitor action:** get the app.
 
@@ -17,18 +21,19 @@ It opens as a pale wall and ends as the same wall, filled in, showing a picture.
 
 | # | Section | What the visitor learns | What they can do |
 |---|---|---|---|
-| 1 | "One day I'll ____" | It's a goal and habit app where life has colours | Type or pick a goal, colour the wall |
-| 2 | "There's no One Day on the calendar. There's Wednesday." | Start today. The real date is shown | – |
-| 3 | "Use as much plan as you need." | Structure is optional | Switch between a habit, a task and milestones |
-| 4 | A day, 06:00 to 21:00 | Reminders, colours, goal links, offline, follow-ups, check-in | Scroll, or tap a tile to jump |
+| 1 | "One day I'll ____" | It's a goal and habit app where life has colours | Type or pick a goal, lift the blocks, fill the year |
+| 2 | "There's no One Day on the calendar. There's Friday." | Start today. The real weekday, and that the next 365 days hold 53 of it | – |
+| 3 | A day, 06:00 to 20:45 | Real screens: reminders, one tap, colours, offline, follow-ups, the check-in | Scroll |
+| 4 | "Plan it all, or hardly at all." | Structure is optional | Switch between a habit, a task and milestones |
 | 5 | "Then you miss a day." | How streaks really work | Tap days to miss them |
-| 6 | "How far have you come?" | How progress is worked out | Move the milestones |
-| 7 | "Write what you wouldn't post." | The journal has a lock | Unlock a sample entry |
-| 8 | "This is a year." | Small days add up, even with gaps | Watch the picture appear |
-| 9 | "Put today in it." | How to install | Choose Android, Windows or iPhone |
-| 10 | Questions | Offline, goals, privacy, deleting | Open the answers |
+| 6 | "See how it's going." | Goal, year, habit, goals, calendar | Slide through real screens |
+| 7 | "Write what you wouldn't post." | The journal has a lock | Take the tiles off a sample entry |
+| 8 | "Tick it on your phone. It's ticked on your computer." | One account on every device | Open the real search |
+| 9 | "Up close, one day looks like nothing." Then: "Step back. It's a year." | Small days add up, even with gaps | Scroll |
+| 10 | "Put today in it." | How to install | Choose Android, Windows or iPhone |
+| 11 | Questions | Offline, goals, privacy, deleting | Open the answers |
 
-The streak and progress sections use the real rules from `DOMAIN-RULES.md`.
+The streak section uses the real rules from `DOMAIN-RULES.md`. The notifications use the app's real words.
 
 ## Words
 
@@ -39,10 +44,16 @@ The streak and progress sections use the real rules from `DOMAIN-RULES.md`.
 
 ## Look and motion
 
-- `DESIGN.md` applies, in both themes. Headlines may go larger here than in the app, up to 8.4rem at the opening.
-- The day section keeps its own light: dark at 6 am, bright by day, dark at 9 pm.
-- Tiles still waiting in the day section have a thin outline, because the background changes behind them.
-- Reduced motion shows the finished picture with no scrolling effects.
+- `DESIGN.md` applies, in both themes. Two exceptions, on this page only: headlines go up to 8.75rem, and the blocks are
+  solid, with light and shadow. Phones and windows float with one soft shadow.
+- The blocks are our own WebGL 2, about 17 KB and no library (`blocks.js`). They are drawn only while they can be seen and
+  something changes, with fewer points on a phone, and less sharp when a device can't keep up.
+- The page scrolls as any page does. Nothing holds the wheel or the finger.
+- Reduced motion shows each scene finished. Without WebGL the words and screens are all still there.
+- Studied on 21st.dev for structure only: Obsidian (the real product right under the promise), Knock (one object that
+  carries the opening), Mollie (screens that slide sideways).
+
+**Still to prove in Phase 9:** 60 frames a second on a low-cost phone, and a still picture where WebGL is missing.
 
 ## Download flow
 

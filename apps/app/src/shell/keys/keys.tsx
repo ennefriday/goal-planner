@@ -48,6 +48,8 @@ export function Keys() {
       if (!event.repeat && (!covered || list)) openSearch()
       return
     }
+    // The search was asked for, and its field isn't there yet: what is typed was meant for it.
+    if (useKeys.getState().search) return
     // A screen with no menu has its own way out, and a stray key must not be one.
     if (!useKeys.getState().on || covered || takesWholeScreen(path) || isTyping(event.target))
       return
