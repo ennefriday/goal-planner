@@ -1,15 +1,28 @@
 ---
+import type { ImageMetadata } from 'astro'
+
 interface Props {
   scene: 'one' | 'year'
 }
 const { scene } = Astro.props
-const urls = import.meta.glob<string>('../images/still-*.webp', {
-  query: '?url',
+const pictures = import.meta.glob<ImageMetadata>('../images/still-*.webp', {
   import: 'default',
   eager: true,
 })
-const url = (shape: string, theme: string) =>
-  urls[`../images/still-${scene}-${shape}-${theme}.webp`]
+/** With its size, which keeps its place. Without one, Safari takes it for nothing and never fetches it. */
+const still = (shape: string, theme: string) => {
+  const file = `../images/still-${scene}-${shape}-${theme}.webp`
+  const picture = pictures[file]
+  if (!picture) throw new Error(`${file} is missing`)
+  const { src, width, height } = picture
+  return { src, size: { width, height } }
+}
+const [tallDark, wideDark, tall, wide] = [
+  still('tall', 'dark'),
+  still('wide', 'dark'),
+  still('tall', 'light'),
+  still('wide', 'light'),
+]
 const upright = '(max-aspect-ratio: 9/10)'
 const night = '(prefers-color-scheme: dark)'
 ---
@@ -17,9 +30,9 @@ const night = '(prefers-color-scheme: dark)'
 {/* A photograph of the blocks. It stays unread, and isn't fetched, where the blocks can be drawn: story.ts. */}
 <noscript class="still">
   <picture class={`photo still-${scene}`}>
-    <source data-night={upright} media={`${upright} and ${night}`} srcset={url('tall', 'dark')} />
-    <source data-night media={night} srcset={url('wide', 'dark')} />
-    <source media={upright} srcset={url('tall', 'light')} />
-    <img src={url('wide', 'light')} alt="" loading="lazy" />
+    <source data-night={upright} media={`${upright} and ${night}`} srcset={tallDark.src} {...tallDark.size} />
+    <source data-night media={night} srcset={wideDark.src} {...wideDark.size} />
+    <source media={upright} srcset={tall.src} {...tall.size} />
+    <img src={wide.src} {...wide.size} alt="" loading="lazy" />
   </picture>
 </noscript>
