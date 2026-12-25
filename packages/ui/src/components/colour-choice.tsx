@@ -57,11 +57,11 @@ export function ColourChoice({ value, onChange, follows, hideLabel, atOnce }: Co
   return (
     <fieldset className="min-w-0">
       <legend className={hideLabel ? 'sr-only' : 'mb-2 font-semibold text-label'}>Colour</legend>
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid grid-cols-5 gap-pad-sm">
         {follows && (
           <span
             data-area={follows.area}
-            className="pressable focus-ring-within col-span-full flex min-h-14 items-center gap-3 rounded-md bg-area-tint py-pad-sm pr-3.5 pl-2.5 font-semibold"
+            className="pressable focus-ring-within col-span-full flex min-h-14 items-center gap-pad-sm rounded-md bg-area-tint p-pad-sm font-semibold"
           >
             <Cover
               label={follows.label}
@@ -70,7 +70,7 @@ export function ColourChoice({ value, onChange, follows, hideLabel, atOnce }: Co
               group={group}
             />
             <AreaBadge area={follows.area} icon={follows.icon} />
-            <span className="min-w-0 flex-1 break-words">{follows.label}</span>
+            <span className="min-w-0 flex-1 break-words pl-1">{follows.label}</span>
             <Mark chosen={value === null} />
           </span>
         )}
@@ -78,7 +78,7 @@ export function ColourChoice({ value, onChange, follows, hideLabel, atOnce }: Co
           <span
             key={key}
             data-area={key}
-            className="pressable focus-ring-within relative grid h-14 forced-color-adjust-none place-items-center rounded-md bg-area text-on-area"
+            className="pressable focus-ring-within relative grid aspect-square forced-color-adjust-none place-items-center rounded-md bg-area text-on-area desk:aspect-[3/2]"
           >
             <Cover
               label={COLOUR_NAMES[key]}

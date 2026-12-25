@@ -36,7 +36,7 @@ to 6 (Saturday).
 | Table | Main columns |
 |---|---|
 | `categories` | name, icon, color, sort, is_default |
-| `goals` | title, why, notes, category_id, status, progress_mode, number_start, number_target, number_unit, manual_progress, start_date, target_date, completed_at, archived_at, sort |
+| `goals` | title, why, notes, category_id, color (its own, empty is its area's), status, progress_mode, number_start, number_target, number_unit, manual_progress, start_date, target_date, completed_at, archived_at, sort |
 | `goal_updates` | goal_id, value, day, note (for number goals) |
 | `goal_progress_days` | goal_id, day, percent (one per goal per day) |
 | `plans` | goal_id, title, notes, status, start_date, end_date, sort |
@@ -79,11 +79,12 @@ to 6 (Saturday).
 - Links use the pair `(user_id, id)`, so an item can't be linked to another user's item even if the
   app has a bug.
 - `category_id` on a task or habit is the life area of a standalone item. When the item belongs to a goal,
-  the goal's area is used and this one is ignored. The colour always comes from the area.
+  the goal's area is used and this one is ignored. The colour comes from the area, unless the goal has a `color` of its
+  own. `placesIn` in `packages/data/src/tree.ts` is the one place that decides.
 - A deleted life area is never purged (`purge_trash` skips `categories`), so what is in it keeps its colour. The app
   shows that colour and leaves the area out of every list.
 - When a goal is removed for good, the tasks and habits that were anywhere under it and have no area of their own
-  get the goal's area, so their colour doesn't change. An area the user chose always stays.
+  get the goal's area, so they stay where they were. A colour of the goal's own goes with it. An area the user chose always stays.
 
 ## Fixed ids
 
@@ -206,7 +207,7 @@ The JSON file:
 | `account` | `email`, and `name` if there is one |
 | `settings` | `weekStartsOn`, `dayEndsAt` as `02:00`, `timeZone`, `reminders` |
 | `areas` | `name`, `icon`, `colour`, `builtIn` |
-| `goals`, `goalUpdates`, `goalProgress`, `plans`, `milestones` | As the tables above, with camelCase names |
+| `goals`, `goalUpdates`, `goalProgress`, `plans`, `milestones` | As the tables above, with camelCase names. A goal's own `color` is `colour`, as in `areas` |
 | `tasks` | Each with its `checklist` |
 | `habits` | Each with its `schedules`, `times`, `pauses` and `log` |
 | `routines` | Each with its `steps` and `runs` |

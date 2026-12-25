@@ -169,6 +169,16 @@ first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26
 - The user's own have a name of up to 40 characters, one of the ten colours and an icon. Two areas can't share a name,
   whatever the capitals.
 
+## Colours
+
+- A goal has the colour of its life area, also after the area changes colour. The user can give it one of the ten for
+  itself. "Same as its area" takes that back.
+- What belongs to the goal has the goal's colour everywhere: its plans, milestones, tasks, habits and routines. The icon
+  and the name stay the area's, and so does what counts to it. Whatever is about the areas themselves keeps their colours.
+- A standalone item has the colour of its own area.
+- A goal in the trash gives nothing its colour: its tasks and habits have their area's straight away, so that nothing
+  changes by itself after 30 days. Restoring the goal brings its colour back. An archived goal keeps it.
+
 ## Deletion
 
 | Action | Straight away | After 30 days |
@@ -181,6 +191,6 @@ first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26
 
 - The delete message states exactly what happens. One extra choice also trashes the tasks and habits.
 - Restoring within 30 days reconnects everything.
-- When a goal is gone for good, its tasks and habits keep its life area, so their colour doesn't change.
+- When a goal is gone for good, its tasks and habits keep its life area, and with it their colour.
 - Most people should archive a habit instead of deleting it, so that is offered first.
 - Deleting the account removes everything. `docs/SECURITY.md` will cover the steps.

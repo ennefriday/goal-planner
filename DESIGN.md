@@ -90,7 +90,7 @@ Status: chosen by the user on 2026-12-23 (Mosaic). Not built yet. Values may be 
 **Each part of life has a colour. Doing something fills it in.**
 
 The page is quiet: white or near-black, one typeface, black buttons. Colour belongs to the user's life
-areas, never to decoration. In the morning Today is pale. By evening it is full of colour. That change is
+areas, or to a goal the user gave its own, never to decoration. In the morning Today is pale. By evening it is full of colour. That change is
 the reward, so the app doesn't need points or cheering.
 
 ## Colors
@@ -120,6 +120,7 @@ the reward, so the app doesn't need points or cheering.
 | Others | `#8C8A9B` | `#8C8A9B` | `#161619` | `#EDECEF` | `#32303A` | `shapes` |
 
 - An item takes the area of its goal. A standalone habit or task takes the area the user picks, or Others.
+- A colour means a part of life, or a goal the user gave its own. The icon and the name are always the area's.
 - Custom areas choose from these ten colours, so every colour stays readable.
 - Colour never works alone. Every area also has an icon and a name, and "done" always has a tick.
 - Deep colours are lifted in the dark theme so finished tiles stand out from the page.
@@ -166,7 +167,7 @@ thin line between rows.
 - **Progress bar:** 8px, in the area's solid colour on its tint, with the number beside it.
 - **Badge:** a small tile with its own icon, on Progress. It is pale with a grey icon until it is earned, then solid
   with a check. The fifteen use the area colours except the grey one, placed so that no two neighbours share one. They
-  are the only place where an area colour doesn't mean a part of life.
+  are the only place where an area colour means neither a part of life nor a goal.
 - **Milestone path:** the goal page shows milestones as stops on a path, ending at the goal.
 - **Charts:** area colours for areas, ink for totals. Direct labels where they fit, no gridline clutter.
 - **Empty:** one line saying what goes here and one button. **Loading:** pale blocks in the final layout.
@@ -183,6 +184,7 @@ thin line between rows.
 | Sheet | slides up, 240ms |
 | Icon in the main menu | does one small thing of its own when tapped: a check lands, a flag waves, 420ms |
 | Any other icon | answers once when its button is used, 420ms: a plus turns, a magnifier swings, an arrow nudges, the filter's handles slide, a play, pause, star or check pops. The list is in `icon-motion.ts` |
+| A goal that changes colour | the old colours fade away over the new ones, 400ms |
 | A number that changes | the old one leaves and the new one comes in, up when it grows and down when it shrinks, 320ms |
 | A list that changes | what stays glides to its new place and what is new slides in 12px, 240ms. What is gone fades, 180ms |
 | Part of a form that opens | comes down 8px and fades in, 240ms |
@@ -200,7 +202,7 @@ three new or gone items are another list, not a change to this one, and don't fl
 
 ## Do's and Don'ts
 
-- Do let colour mean one thing: a part of the user's life.
+- Do let colour mean one thing: a part of the user's life, or a goal the user gave its own.
 - Do keep unfinished things pale. Solid colour is earned.
 - Do check each new screen in both themes and in greyscale.
 - Don't use gradients, glows, glass or coloured side stripes.

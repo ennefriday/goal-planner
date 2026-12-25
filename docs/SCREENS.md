@@ -86,7 +86,7 @@ milestone in between.
 ### Goals
 
 - A switch at the top: **Goals** or **Tasks**. Goals opens first. There is no extra tab.
-- Each goal is a card in its area's colour: name, progress as a filling bar, next deadline.
+- Each goal is a card in its area's colour, or in one of its own: name, progress as a filling bar, next deadline.
 - Cards or a compact list. The user can choose, and the device remembers.
 - Search, filter (status, life area, archived) and sort (own order, deadline, progress, newest).
 - Empty: "What do you want to achieve?" and "Add a goal". Nothing found: says so, with "Clear filters".
@@ -97,8 +97,11 @@ One sheet. Only the name is needed. Closed until opened:
 
 1. **Why it matters:** one line, shown at the top of the goal as a reminder
 2. **Life area**
-3. **Dates:** start and deadline
-4. **How to measure it:** its steps (default), a number with a start, target and unit, or by hand
+3. **Colour:** the same as its area, or one of the ten for this goal alone. Everything linked to it follows
+4. **Dates:** start and deadline
+5. **How to measure it:** its steps (default), a number with a start, target and unit, or by hand
+
+Beside the name is the area's icon in the goal's colour, which changes with every choice.
 
 After saving, the new goal opens and offers the first step: a task, a habit, a milestone or a plan.
 
@@ -114,7 +117,10 @@ From top to bottom, and only what the goal really has:
 - **Timeline:** a line of saved daily progress. Shown once there are two days.
 - **Notes**, then **History:** what happened and when.
 - One Add button: Task, Habit, Milestone, Plan.
-- Menu: Edit, Put on hold, Resume, Complete, Cancel, Duplicate, Archive, Delete.
+- Menu: Edit, Colour, Put on hold, Resume, Complete, Cancel, Duplicate, Archive, Delete.
+
+**Colour** opens a small sheet: "Same as its area", then the ten. One tap does it, the page fades to its new colour, and
+Undo takes it back.
 
 At 100% the goal offers "Complete goal", with a short celebration. It never completes by itself. Putting a goal on
 hold asks once whether its habits should pause too. Delete says exactly what goes and what stays.
@@ -218,7 +224,7 @@ and the evening one go separately.
   reorder. Days, time and goal are optional. "Morning" and "Evening" are offered as starting points, and every step in
   them can be changed.
 - **Running one:** full screen, one step at a time in large type, with Done, Skip and Back. A line shows how far it is.
-  Leaving keeps the place for that day. Finishing shows a short, calm ending: the screen fills with the area's colour.
+  Leaving keeps the place for that day. Finishing shows a short, calm ending: the screen fills with its colour.
 - The phone's back button goes through the steps seen, then leaves. Going back changes no answer.
 - An amount habit asks how much. Left alone, Done means the whole target, and the button says so.
 - A finished habit step ticks that habit. A habit ticked elsewhere shows as already done.
@@ -296,7 +302,7 @@ From top to bottom, with one switch for all of it: Week, Month, Year, and arrows
 | **Goals** | Each goal in progress with its line over the period and how far it moved. What is due soonest |
 | **Tasks** | Finished per day, week or month as bars. On time, open and overdue as three plain numbers |
 | **Mood** | A row of faces over the days, with the check-ins counted |
-| **Life areas** | One wall of tiles, each area as large as its share of what was done, with its name and number |
+| **Life areas** | One wall of tiles, each area as large as its share of what was done, with its name and number. Always in the areas' own colours |
 | **Badges** | As now |
 
 - A block with nothing in it yet is one line that says what fills it, never an empty chart.
