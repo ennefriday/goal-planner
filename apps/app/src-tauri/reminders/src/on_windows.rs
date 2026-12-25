@@ -1,5 +1,6 @@
 //! Windows' own scheduled notifications. An app without a package may use them once a shortcut in the Start menu
-//! carries its id, which our installer sees to. `app` is that id everywhere here: the identifier in tauri.conf.json.
+//! carries its id, and they stay in the notification centre if it names a toast activator too. Our installer sees to
+//! both. `app` is that id everywhere here: the identifier in tauri.conf.json.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -44,17 +45,17 @@ pub fn kept(app: &str) -> Result<Kept> {
         .into_iter()
         .filter_map(|toast| mark(toast.Tag().ok()?, toast.Group().ok()?))
         .collect();
-    // Before the very first one there is no history to read, and Windows answers with an error.
-    let shown = ToastNotificationManager::History()
-        .and_then(|history| history.GetHistoryWithId(&HSTRING::from(app)))
-        .map(|toasts| {
-            toasts
-                .into_iter()
-                .filter_map(|toast| mark(toast.Tag().ok()?, toast.Group().ok()?))
-                .collect()
-        })
-        .unwrap_or_default();
+    // Before the very first one there may be no history to read, and Windows answers with an error.
+    let shown = shown(app).unwrap_or_default();
     Ok(Kept { set, shown })
+}
+
+fn shown(app: &str) -> Result<Vec<Mark>> {
+    let toasts = ToastNotificationManager::History()?.GetHistoryWithId(&HSTRING::from(app))?;
+    Ok(toasts
+        .into_iter()
+        .filter_map(|toast| mark(toast.Tag().ok()?, toast.Group().ok()?))
+        .collect())
 }
 
 fn mark(tag: HSTRING, group: HSTRING) -> Option<Mark> {
