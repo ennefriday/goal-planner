@@ -17,9 +17,24 @@ function seed(server: FakeSupabase, me: { id: string }) {
   server.save(me, 'checklist_items', { task_id: task, title: 'Water bottle' })
 }
 
-const field = (page: Page) => page.getByRole('searchbox', { name: 'Name or note' })
-const results = (page: Page) => page.getByRole('main').getByRole('listitem')
-const count = (page: Page) => page.locator('search + [role=status]')
+const search = (page: Page) => page.getByRole('dialog', { name: 'Search' })
+const field = (page: Page) => page.getByRole('combobox', { name: 'Search' })
+const results = (page: Page) => search(page).getByRole('option')
+const chosen = (page: Page) => search(page).getByRole('option', { selected: true })
+const count = (page: Page) => search(page).getByRole('status').first()
+
+/**
+ * Until the sheet over the search has taken Escape from it, which it has once the search stops hearing the
+ * pointer. A test is faster than that, a person isn't.
+ */
+const takenOver = (page: Page) =>
+  expect(page.locator('[data-raised]').first()).toHaveCSS('pointer-events', 'none')
+
+/** Opens the search as a finger or a mouse does, from the task list. */
+async function openSearch(page: Page) {
+  await page.getByRole('main').getByRole('button', { name: 'Search' }).click()
+  await expect(search(page)).toBeVisible()
+}
 
 test('finds things despite typos and accents, and opens them', async ({
   page,
@@ -28,14 +43,15 @@ test('finds things despite typos and accents, and opens them', async ({
   me,
 }) => {
   seed(server, me)
-  await openApp(page, [habit], '/search')
+  await openApp(page, [habit], '/goals/tasks')
+  await openSearch(page)
   await expect(field(page)).toBeFocused()
-  await expect(page.getByText('Find your goals, plans, milestones, tasks')).toBeVisible()
+  await expect(results(page)).toHaveText(['Add a task', 'Add a habit', 'New entry'])
 
   await field(page).fill('marahton')
   await expect(count(page)).toHaveText('4 results')
-  for (const group of ['Goals', 'Plans', 'Milestones']) {
-    await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible()
+  for (const name of ['Goals', 'Plans', 'Milestones']) {
+    await expect(search(page).getByRole('group', { name })).toBeVisible()
   }
   await expect(results(page).filter({ hasText: 'Old marathon plan' })).toContainText('Archived')
   await expect(results(page).filter({ hasText: 'Half marathon' })).toContainText('Run a marathon')
@@ -49,26 +65,84 @@ test('finds things despite typos and accents, and opens them', async ({
   await field(page).fill('zebra')
   await expect(count(page)).toHaveText('Nothing found. Try fewer or shorter words.')
   await field(page).fill('botle')
-  await results(page)
-    .getByRole('button', { name: /Pack the bag/ })
-    .click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await results(page).filter({ hasText: 'Pack the bag' }).click()
+  const task = page.getByRole('dialog', { name: 'Task' })
+  await takenOver(page)
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(task).toHaveCount(0)
+  await expect(search(page)).toBeVisible()
 
   await field(page).fill('ojumo')
-  const link = results(page).getByRole('link', { name: /ojúmọ́/ })
+  const link = results(page).filter({ hasText: 'ojúmọ́' })
   await link.click()
   await expect(page.getByRole('heading', { level: 1, name: habit.name })).toBeVisible()
+  await expect(search(page)).toHaveCount(0)
   await page.goBack()
   await expect(field(page)).toHaveValue('ojumo')
   await expect(link).toBeVisible()
   await restart(page)
   await expect(field(page)).toHaveValue('ojumo')
-  // Nothing is remembered for next time.
-  await page.goto('/habits')
-  await page.goto('/search')
+  // Back once more returns to the screen it was opened over, and the words are gone.
+  await page.goBack()
+  await expect(search(page)).toHaveCount(0)
+  await expect(page).toHaveURL(/\/goals\/tasks$/)
+  await openSearch(page)
   await expect(field(page)).toHaveValue('')
+})
+
+test('empty, it shows what was opened last', async ({ page, openApp, server, me }) => {
+  seed(server, me)
+  await openApp(page, [habit], '/goals/tasks')
+  await openSearch(page)
+  await field(page).fill('ojumo')
+  await results(page).filter({ hasText: 'ojúmọ́' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: habit.name })).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+k')
+  await field(page).fill('news')
+  await results(page).filter({ hasText: 'News' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'News' })).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(
+    search(page).getByRole('group', { name: 'Opened last' }).getByRole('option'),
+  ).toHaveText(['News', /ojúmọ́/])
+})
+
+test('goes to the screens of the app, and Back doesn’t come back to the search', async ({
+  page,
+  openApp,
+}) => {
+  await openApp(page, [], '/')
+  await page.keyboard.press('ControlOrMeta+k')
+  await field(page).fill('trash')
+  await expect(results(page)).toHaveText(['Your dataSettings'])
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/settings\/data$/)
+  await expect(search(page)).toHaveCount(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(search(page)).toHaveCount(0)
+})
+
+test('adds a task, a habit and an entry', async ({ page, openApp }) => {
+  await openApp(page, [], '/progress')
+  const run = async (words: string) => {
+    await page.keyboard.press('ControlOrMeta+k')
+    await field(page).fill(words)
+    await expect(chosen(page)).toBeVisible()
+    await page.keyboard.press('Enter')
+  }
+  await run('add task')
+  await expect(page.getByRole('dialog', { name: 'Add a task' })).toBeVisible()
+  await expect(search(page)).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await run('habit add')
+  await expect(page.getByRole('dialog', { name: 'Add a habit' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/progress$/)
+  await run('new entry')
+  await expect(page.getByRole('textbox', { name: 'Text', exact: true })).toBeFocused()
 })
 
 test('goals, plans and milestones link to their own screens', async ({
@@ -78,21 +152,23 @@ test('goals, plans and milestones link to their own screens', async ({
   me,
 }) => {
   seed(server, me)
-  await openApp(page, [], '/search')
+  await openApp(page, [], '/goals/tasks')
+  await openSearch(page)
   await field(page).fill('marathon')
-  const link = (name: RegExp) => results(page).getByRole('link', { name })
+  const link = (name: RegExp) => search(page).getByRole('option', { name })
   await expect(link(/^Body Run/)).toHaveAttribute('href', `/goals/${goalId}`)
   await expect(link(/training weeks/)).toHaveAttribute('href', /^\/goals\/plans\/[\w-]+$/)
   await expect(link(/Half marathon/)).toHaveAttribute('href', /^\/goals\/milestones\/[\w-]+$/)
 })
 
 test('the results follow what changes on another device', async ({ page, openApp, server, me }) => {
-  await openApp(page, [], '/search')
+  await openApp(page, [], '/goals/tasks')
+  await openSearch(page)
   await field(page).fill('swim')
   await expect(count(page)).toHaveText('Nothing found. Try fewer or shorter words.')
   server.save(me, 'goals', { title: 'Swim a river' })
   await page.evaluate(() => dispatchEvent(new Event('online')))
-  await expect(results(page)).toContainText('Swim a river')
+  await expect(results(page)).toContainText(['Swim a river'])
 })
 
 test('works with the keyboard alone, and without a connection', async ({
@@ -102,25 +178,70 @@ test('works with the keyboard alone, and without a connection', async ({
   me,
 }) => {
   seed(server, me)
-  await openApp(page, [habit], '/search')
+  await openApp(page, [habit], '/goals/tasks')
+  server.down = true
   const keys = page.keyboard
+  const button = page.getByRole('main').getByRole('button', { name: 'Search' })
+  await button.focus()
+  await keys.press('Enter')
   await expect(field(page)).toBeFocused()
+  await keys.press('Escape')
+  await expect(search(page)).toHaveCount(0)
+  await expect(button).toBeFocused()
+
+  await keys.press('ControlOrMeta+k')
+  await expect(chosen(page)).toHaveText('Add a task')
+  await keys.press('ArrowUp')
+  await expect(chosen(page)).toHaveText('New entry')
+  await keys.press('ArrowDown')
+  await keys.press('ArrowDown')
+  await expect(chosen(page)).toHaveText('Add a habit')
+  await expect(field(page)).toHaveAttribute(
+    'aria-activedescendant',
+    (await chosen(page).getAttribute('id')) ?? '',
+  )
   await keys.type('pack')
   await expect(count(page)).toHaveText('1 result')
-  server.down = true
-  await keys.press('Tab')
-  const task = results(page).getByRole('button', { name: /Pack the bag/ })
-  await expect(task).toBeFocused()
   await keys.press('Enter')
-  await expect(page.getByRole('dialog')).toBeVisible()
+  const task = page.getByRole('dialog', { name: 'Task' })
+  await takenOver(page)
   await keys.press('Escape')
-  await expect(task).toBeFocused()
-  await keys.press('Shift+Tab')
-  await keys.press('ControlOrMeta+a')
-  await keys.type('ojumo')
-  await keys.press('Tab')
-  await keys.press('Enter')
-  await expect(page.getByRole('heading', { level: 1, name: habit.name })).toBeVisible()
+  await expect(task).toHaveCount(0)
+  await keys.press('Escape')
+  await expect(search(page)).toHaveCount(0)
+})
+
+test('keeps the journal out', async ({ page, openApp, server, me }) => {
+  server.save(me, 'journal_entries', {
+    title: 'Secret river',
+    plain_text: 'river',
+    day: '2026-12-23',
+    body: { type: 'doc', content: [] },
+    kind: 'daily',
+  })
+  await openApp(page, [], '/')
+  await page.keyboard.press('ControlOrMeta+k')
+  await field(page).fill('river')
+  await expect(count(page)).toHaveText('Nothing found. Try fewer or shorter words.')
+})
+
+test('a phone says nothing about keys, but one with a keyboard can use them', async ({
+  page,
+  openApp,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'phones only')
+  await openApp(page, [], '/settings/about')
+  await expect(page.getByRole('button', { name: 'Keyboard shortcuts' })).toHaveCount(0)
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(field(page)).toBeFocused()
+  await expect(search(page)).not.toContainText('Esc')
+  await field(page).fill('shortcuts')
+  await expect(results(page)).toHaveText(['AboutSettings'])
+  await page.keyboard.press('Escape')
+  await expect(search(page)).toHaveCount(0)
+  await page.keyboard.press('n')
+  await expect(page.getByRole('dialog', { name: 'Add a task' })).toBeVisible()
 })
 
 async function problems(page: Page) {
@@ -140,7 +261,8 @@ for (const theme of ['light', 'dark'] as const) {
   }) => {
     seed(server, me)
     await page.emulateMedia({ colorScheme: theme })
-    await openApp(page, [habit], '/search')
+    await openApp(page, [habit], '/goals/tasks')
+    await openSearch(page)
     expect(await problems(page)).toEqual([])
     await field(page).fill('marathon')
     await expect(results(page)).toHaveCount(4)
@@ -166,13 +288,14 @@ for (const size of ['100%', '200%']) {
         document.documentElement.style.fontSize = fontSize
       })
     }, size)
-    await openApp(page, [habit], '/search')
+    await openApp(page, [habit], '/goals/tasks')
+    await openSearch(page)
     await field(page).fill('marathon')
     await expect(results(page)).toHaveCount(4)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
-    const small = await results(page)
-      .locator('a, button')
-      .evaluateAll((nodes) => nodes.filter((n) => n.getBoundingClientRect().height < 44).length)
+    const small = await results(page).evaluateAll(
+      (nodes) => nodes.filter((n) => n.getBoundingClientRect().height < 44).length,
+    )
     expect(small).toBe(0)
   })
 }

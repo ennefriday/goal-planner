@@ -1,7 +1,9 @@
 import { platform } from '@goalwren/platform/device'
-import { Disclosure } from '@goalwren/ui/components'
+import { Button, Disclosure } from '@goalwren/ui/components'
+import { Keyboard } from 'lucide-react'
 import { useState } from 'react'
 import { SeeWelcomeAgain } from '../onboarding/again'
+import { showKeys, useComputer } from '../shell/keys/store'
 import { NewVersion } from '../updates/new-version'
 
 const PRIVACY = [
@@ -62,6 +64,7 @@ function Licences() {
 }
 
 export function About() {
+  const computer = useComputer()
   return (
     <>
       <p className="font-semibold">Goalwren {__APP_VERSION__}</p>
@@ -78,6 +81,11 @@ export function About() {
       </ul>
       <div>
         <SeeWelcomeAgain />
+        {computer && (
+          <Button variant="quiet" icon={Keyboard} wide onClick={showKeys}>
+            Keyboard shortcuts
+          </Button>
+        )}
         <Licences />
       </div>
     </>

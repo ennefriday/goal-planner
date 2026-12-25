@@ -29,8 +29,15 @@ export interface Found {
   archived: boolean
 }
 
-/** The best matches first. */
-export type Find = (text: string) => Found[]
+export interface Find {
+  /** The best matches first. */
+  (text: string): Found[]
+  /** These, in this order, for a list of what was opened before. What is gone is left out. */
+  byKeys(keys: readonly string[]): Found[]
+}
+
+/** What one found thing is kept by. */
+export const foundKey = ({ type, id }: { type: FoundType; id: string }) => `${type}:${id}`
 
 export interface Item {
   key: string
@@ -48,6 +55,13 @@ const fold = (word: string) =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+
+/** Whether every typed word begins a word of the text, for short names such as those of screens. */
+export function beginsWords(text: string, typed: string): boolean {
+  const words = text.split(BETWEEN_WORDS).map(fold)
+  const asked = typed.split(BETWEEN_WORDS).map(fold).filter(Boolean)
+  return asked.length > 0 && asked.every((part) => words.some((word) => word.startsWith(part)))
+}
 
 /** Short words have to be right. Longer ones may have a slip or two. */
 const slips = (word: string) => (word.length < 4 ? false : word.length < 6 ? 1 : 2)
@@ -234,14 +248,17 @@ export function search(store: Store) {
       const index = await load()
       index.update(all)
       const byKey = new Map(all.map((item) => [item.key, item]))
-      return (text) =>
-        index.search(text).flatMap(({ key, words }) => {
-          const item = byKey.get(key)
-          if (!item) return []
-          const { type, id, title, texts, goal, area, archived } = item
-          const extract = extractOf(texts, words)
-          return { type, id, title, marks: mark(title, words), extract, goal, area, archived }
-        })
+      const found = (key: string, words: ReadonlySet<string>): Found[] => {
+        const item = byKey.get(key)
+        if (!item) return []
+        const { type, id, title, texts, goal, area, archived } = item
+        const extract = extractOf(texts, words)
+        return [{ type, id, title, marks: mark(title, words), extract, goal, area, archived }]
+      }
+      return Object.assign(
+        (text: string) => index.search(text).flatMap(({ key, words }) => found(key, words)),
+        { byKeys: (keys: readonly string[]) => keys.flatMap((key) => found(key, new Set())) },
+      )
     },
   }
 }
