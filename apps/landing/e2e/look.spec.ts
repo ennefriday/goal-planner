@@ -81,14 +81,16 @@ test('with letters twice as large nothing is cut off or covered', async ({ page 
       await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
       url,
     ).toBeLessThanOrEqual(0)
-    // Every word stands inside the screen, except in the row that slides.
+    // Every word stands inside the screen, and not right at its edge, except in the row that slides.
     const outside = await page.evaluate(() =>
       [...document.querySelectorAll('h1, h2, h3, p, a, button, dt, dd, summary')]
         .filter((element) => !element.closest('#rail, .words:not(.on), #entry, #clock'))
-        .filter((element) => element.checkVisibility())
+        .filter((element) => element.textContent?.trim() && element.checkVisibility())
         .filter((element) => {
           const { left, right, width } = element.getBoundingClientRect()
-          return width > 1 && (left < -1 || right > innerWidth + 1)
+          const { paddingLeft, paddingRight } = getComputedStyle(element)
+          const isWide = right - Number.parseFloat(paddingRight) > innerWidth - 8
+          return width > 1 && (left + Number.parseFloat(paddingLeft) < 8 || isWide)
         })
         .map((element) => element.textContent?.trim().slice(0, 40)),
     )
