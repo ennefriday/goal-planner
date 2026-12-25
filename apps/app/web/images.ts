@@ -8,13 +8,13 @@ import { chromium } from '@playwright/test'
 import { ICONS, START_SCREENS, THEMES } from './screens.ts'
 
 const here = import.meta.dirname
-const mosaic = readFileSync(join(here, '../public/icon.svg'), 'utf8')
+const mark = readFileSync(join(here, '../public/icon.svg'), 'utf8')
 const browser = await chromium.launch()
 
 async function draw(file: string, size: { width: number; height: number }, look: string) {
   const page = await browser.newPage({ viewport: size })
   await page.setContent(
-    `<style>body{margin:0;height:100vh;display:grid;place-items:center;${look}}</style>${mosaic}`,
+    `<style>body{margin:0;height:100vh;display:grid;place-items:center;${look}}</style>${mark}`,
   )
   await page.screenshot({ path: join(here, 'static', file) })
   await page.close()
@@ -31,7 +31,9 @@ for (const size of ICONS) {
 }
 for (const { width, height, scale } of START_SCREENS) {
   for (const { theme, background } of THEMES) {
-    const look = `background:${background}}svg{width:${88 * scale}px;height:${88 * scale}px`
+    // The two violets are lighter on a dark ground.
+    const violets = theme === 'dark' ? '--mark-3:#8f7cc9;--mark-4:#6a57a3;' : ''
+    const look = `${violets}background:${background}}svg{width:${88 * scale}px;height:${88 * scale}px`
     const size = { width: width * scale, height: height * scale }
     await draw(`start/${width}x${height}@${scale}-${theme}.png`, size, look)
   }

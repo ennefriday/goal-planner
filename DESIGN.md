@@ -130,6 +130,11 @@ the reward, so the app doesn't need points or cheering.
 **Errors** use words and an icon in ink on the surface colour. Red is not used for errors, because coral
 means Health.
 
+**The logo** is four tiles: coral `#F4614E`, light coral `#FF9D8F`, violet `#6A57A3` and deep violet `#3D2587`. On a dark
+ground the violets are `#8F7CC9` and `#6A57A3`. The one source is `apps/app/public/icon.svg`. Whoever shows it on a dark
+ground sets `--mark-3` and `--mark-4`. After a change, run `node web/images.ts` in `apps/app`, and change the Android
+drawables, the Windows icons and the two emails by hand.
+
 ## Typography
 
 Urbanist for everything, bundled with the app so it works offline. Weights 500, 600, 700 and 800.
