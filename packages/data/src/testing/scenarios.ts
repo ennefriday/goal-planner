@@ -81,6 +81,30 @@ export function syncScenarios(getServer: () => TestServer) {
       expect((await taskOn(phone, id))?.title).toBe('Later')
     })
 
+    it('3. for the colour of a goal, beside another field that an app without it changed', async () => {
+      const id = await phone.data.goals.create({ title: 'Run', color: 'health' })
+      await settleAll()
+      await phone.data.goals.update(id, { color: 'mental' })
+      await moment()
+      await laptop.data.goals.update(id, { title: 'Run far' })
+      await laptop.settle()
+      await settleAll()
+      for (const { data } of [phone, laptop]) {
+        expect((await data.goals.get(id))?.goal).toMatchObject({
+          title: 'Run far',
+          color: 'mental',
+        })
+      }
+      await phone.data.goals.update(id, { color: 'career' })
+      await moment()
+      await laptop.data.goals.update(id, { color: null })
+      await laptop.settle()
+      await settleAll()
+      for (const { data } of [phone, laptop]) {
+        expect((await data.goals.get(id))?.goal.color).toBeNull()
+      }
+    })
+
     it('4. two offline devices edit one journal text: both versions exist, once', async () => {
       const id = await phone.data.journal.create(text('Start'))
       await settleAll()
@@ -261,6 +285,7 @@ export function syncScenarios(getServer: () => TestServer) {
       title: 'Play a song 🎵',
       why: 'For joy',
       categoryId: area,
+      color: 'personal',
       progressMode: 'number',
       numberTarget: 10,
       targetDate: addDays(today, 90),
