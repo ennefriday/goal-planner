@@ -70,6 +70,36 @@ test('without WebGL there are still pictures of the blocks, and all the words', 
   await expect.poll(() => colourful(page)).toBeGreaterThan(0.08)
   await expect(page.getByRole('heading', { name: /There’s no One Day/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Up close, one day' })).toBeVisible()
+  // LOOK: only to see what Safari's engine draws. Goes again.
+  for (const id of ['far']) {
+    await goTo(page, id)
+    await page.waitForTimeout(1500)
+    const small = await sharp(await picture(page))
+      .resize(360)
+      .jpeg({ quality: 45 })
+      .toBuffer()
+    console.log(`LOOK ${small.toString('base64')} KOOL`)
+    console.log(
+      `FACTS ${await page.evaluate(() => {
+        const of = (e: Element | null) => {
+          const { top, height, width } = e?.getBoundingClientRect() ?? new DOMRect()
+          return [Math.round(top), Math.round(width), Math.round(height)]
+        }
+        const img = document.querySelector<HTMLImageElement>('.still-year img')
+        return JSON.stringify({
+          scrollY,
+          all: document.documentElement.scrollHeight,
+          year: of(document.getElementById('year')),
+          far: of(document.getElementById('far')),
+          img: of(img),
+          src: img?.currentSrc,
+          done: img?.complete,
+          natural: img?.naturalWidth,
+          classes: document.documentElement.className,
+        })
+      })}`,
+    )
+  }
   // Safari doesn't hold its place while something above is still laid out, so it goes there each time.
   await expect
     .poll(async () => {
