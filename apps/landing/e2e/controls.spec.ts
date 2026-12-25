@@ -27,16 +27,16 @@ test('what the visitor writes stays text, and gets questions instead of guesses'
 })
 
 test('Fill the year fills it and goes on to today', async ({ page }) => {
+  test.slow()
   await open(page)
   await settled(page)
   const fill = page.getByRole('button', { name: 'Fill the year' })
   test.skip(!(await fill.isVisible()), 'There is nothing to fill without WebGL')
   await fill.click()
   const day = await page.evaluate(() => new Date().toLocaleDateString('en', { weekday: 'long' }))
-  await expect(page.getByRole('heading', { name: `There’s ${day}.` })).toBeVisible({
-    timeout: 15_000,
-  })
-  await expect(page.locator('#ask')).toHaveCSS('opacity', '0')
+  await expect(page.getByRole('heading', { name: `There’s ${day}.` })).toBeVisible()
+  // Without a graphics chip, filling it and going there can take ten seconds.
+  await expect(page.locator('#ask')).toHaveCSS('opacity', '0', { timeout: 20_000 })
   await expect(page.locator('#week')).toHaveCSS('opacity', '1')
   await expect(page.locator('#count')).toContainText(`have 53 ${day}s`)
   // Back at the sentence with the keyboard, once the page has come to rest, it is seen again.
