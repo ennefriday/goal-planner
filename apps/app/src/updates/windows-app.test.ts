@@ -22,6 +22,23 @@ describe('the test app stays apart from the real one', () => {
   })
 })
 
+describe('the toast activator, without which reminders vanish with their banner', () => {
+  const text = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
+  const ids = [
+    ...text('src-tauri/installer.nsh').matchAll(/TOAST_ACTIVATOR "(\{[0-9a-f-]{36}\})"/g),
+  ]
+
+  it('is another one for each app', () => {
+    expect(real.bundle.windows.nsis.installerHooks).toBe('installer.nsh')
+    expect(text('src-tauri/installer.nsh')).toContain(`"\${BUNDLEID}" == "${real.identifier}"`)
+    expect(new Set(ids.map(([, id]) => id)).size).toBe(2)
+  })
+
+  it('is what the check on a real Windows looks for', () => {
+    expect(text('scripts/installed.ps1')).toContain(`$activator = '${ids[1]?.[1]}'`)
+  })
+})
+
 describe('what the window may ask for', () => {
   const { permissions, windows, remote } = read('capabilities/main.json')
 
