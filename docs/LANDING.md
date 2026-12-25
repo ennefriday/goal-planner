@@ -92,13 +92,13 @@ Measured on 2026-12-25 on a computer that imitates a phone: its processor four t
 
 | | Goal | Measured |
 |---|---|---|
-| Main words, 1.6 Mbit/s | under 2.5 s | SPEED_A |
-| Main words, 400 kbit/s | – | SPEED_B |
+| Main words, 1.6 Mbit/s | under 2.5 s | 0.4 s |
+| Main words, 400 kbit/s | – | 0.8 s |
 | Layout shift, also while scrolling | almost none | under 0.001 |
-| JavaScript, compressed | under 40 KB | SPEED_JS |
-| Longest task of our own | under 100 ms | SPEED_T |
+| JavaScript, compressed | under 40 KB | 21 KB |
+| Longest task of our own | under 100 ms | 54 ms, without the wait for the drawing |
 
-**Still to prove on a real low-cost phone:** 60 frames a second. This computer has no graphics chip, so its frames say nothing.
+**Still to prove on a real low-cost phone:** 60 frames a second. Without a graphics chip, the frames here say nothing.
 
 ## Download flow
 

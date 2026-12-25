@@ -67,11 +67,7 @@ async function fillYear() {
 
 const areaNow = () => planFor(goalNow()).area as Hue
 
-const clear = () => ({
-  field: endOf('ask'),
-  week: endOf('week'),
-  year: Math.max(endOf('near'), endOf('far')),
-})
+const clear = () => ({ field: endOf('ask'), week: endOf('week'), year: endOf('far') })
 
 /** The name of each weekday goes under its tower. */
 function placeNames(towers: [x: number, y: number][] | null) {
