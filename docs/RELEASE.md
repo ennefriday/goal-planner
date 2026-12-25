@@ -1,6 +1,7 @@
 # Release
 
-The plan for Phase 10. Waiting for the user's approval.
+The plan for Phase 10. The user is reading it, and nothing is built before they approve it. Already chosen by them on
+2026-12-25: where backups are kept, asking after a crash, and Gmail for the sign-up emails until there is a domain.
 
 **Done when** a backup has been restored for real, and the invited people use Goalwren.
 
@@ -20,7 +21,8 @@ The plan for Phase 10. Waiting for the user's approval.
 - **The copy is locked before it is stored**, with a public key. Only the owner has the private key that opens it, in the
   same two safe places as the signing key. It is never on GitHub. This repo is public, so no copy, locked or not, goes
   into it or into its build files.
-- **Kept:** the last 14 nights and the last 3 months' first nights. Older ones are deleted, so a deleted account is gone
+- **Kept in a second, private GitHub repo** that holds nothing else. The job gets a key that can only write there.
+- **How long:** the last 14 nights and the last 3 months' first nights. Older ones are deleted, so a deleted account is gone
   from the backups after about 3 months at most. The privacy page says so.
 - **Each copy is tried at once:** before it is locked, it is put into an empty throwaway database, and the rows of every
   table are counted on both sides. A copy that doesn't match counts as failed.
@@ -60,8 +62,9 @@ With Sentry's free plan. A report has the error, the place in the code, the app'
 
 - **Never in it:** words the user wrote, names of goals or habits, the email, the IP address, what was tapped before, or
   pictures of the screen. The text of an error is cut down to known words, because it could quote something.
-- **A switch** in Settings, and a line on the privacy page.
-- Without internet it is kept and sent later.
+- **Nothing is sent by itself.** The next time the app opens after a crash, it asks "Send a crash report?", with Send, Always
+  and Don't send. Settings shows the choice and can change it, and the privacy page explains it.
+- Without internet, a report the user agreed to is kept and sent later.
 - A test sends a made-up crash full of private words, and checks that none of them leaves the device.
 
 ## 5. The real apps
@@ -116,7 +119,8 @@ release and of a restore, `MIGRATION-EXPO.md`, and an up-to-date `README.md`.
 
 | Step | Time | Needed for |
 |---|---|---|
-| A domain, and Resend set up with it | 30 minutes, and a yearly price | Anyone else signing up, and a lasting address for iPhones |
+| A Gmail account only for Goalwren, set in Supabase in place of Resend: part 1 of `setup/sign-in.md` | 15 minutes | Anyone else signing up |
+| Later: a domain, with Resend | 30 minutes, and a yearly price | An address of its own. iPhone users set up again when it changes |
 | The two Cloudflare keys | 10 minutes | Everything that is online |
 | The signing key and the backup key | 20 minutes, on a computer | The real app and the backups |
 | The database's address with its password, into GitHub's secrets | 5 minutes | Backups |
@@ -134,6 +138,6 @@ The Play Store, a paid Windows certificate (Windows goes on warning at the first
 
 ## To check while building
 
-- Whether Cloudflare's storage (R2) can be used without a payment card, if the backups go there.
+- How many emails Gmail sends in a day, and that its emails don't land in spam.
 - Whether Sentry keeps the data in Europe, and that this is chosen when the account is made.
 - That a nightly copy is enough for Supabase not to pause the project. Free projects pause after a week without use.
