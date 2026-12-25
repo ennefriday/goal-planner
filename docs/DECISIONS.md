@@ -171,6 +171,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 163 | "Remind me on this computer" follows the phone until someone chooses: off while an Android phone was seen in the last 22 days. | Nothing should come twice | Claude, from the user's choice |
 | 164 | A Windows update goes in when the user closes the window, or with "Restart now". Never while the computer shuts down. | An installer cut short could break the app | Claude |
 | 165 | The bell gets no dot for a new version. It stands in About and at the top of News. | The dot is for the user's own things | Claude |
+| 166 | One search for the whole app, over whatever screen is there. It also opens screens and adds things. Its own page is gone. | One place to look, on the phone and with Ctrl+K | Claude |
+| 167 | Ctrl+K does nothing while a sheet is open. Single keys are also off in a running routine, the weekly review and the welcome. | Nothing half written gets lost | Claude |
+| 168 | "Opened last" keeps only ids and addresses, on the device. The journal is never in this search. | Private words stay where they are | Claude |
 
 ## To recheck before release
 

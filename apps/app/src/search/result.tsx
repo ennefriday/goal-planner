@@ -1,6 +1,5 @@
 import type { Found, Marked } from '@goalwren/data'
 import { AreaIcon, cx } from '@goalwren/ui/components'
-import { Link } from '@tanstack/react-router'
 import { areaOf } from '../habits/area'
 import { goalPath, milestonePath, planPath } from './paths'
 
@@ -12,24 +11,13 @@ const PAGES = {
   routines: (id: string): string => `/routines/${id}`,
 }
 
-const LINE = 'pressable flex min-h-14 w-full items-start gap-3 py-3 text-left'
+/** Its own screen. A task has none: it opens in its sheet. */
+export const pageOf = ({ type, id }: Found): string | null =>
+  type === 'tasks' ? null : PAGES[type](id)
 
-/** One thing found. It opens its own screen, or for a task its sheet. */
-export function Result({ found, onTask }: { found: Found; onTask: (id: string) => void }) {
-  const { type, id } = found
-  if (type === 'tasks') {
-    return (
-      <button type="button" className={LINE} onClick={() => onTask(id)}>
-        <Words found={found} />
-      </button>
-    )
-  }
-  return (
-    <Link to={PAGES[type](id)} className={LINE}>
-      <Words found={found} />
-    </Link>
-  )
-}
+/** The square in front of a line. It grows a little on the chosen one. */
+export const BADGE =
+  'grid size-10 shrink-0 place-items-center rounded-sm transition-[scale] duration-(--time-tick) ease-pop motion-safe:group-aria-selected:scale-110'
 
 /** Bold and underlined, so a match shows without its colour. */
 export function Marks({ parts }: { parts: Marked[] }) {
@@ -51,19 +39,17 @@ export function Marks({ parts }: { parts: Marked[] }) {
   })
 }
 
-function Words({ found }: { found: Found }) {
+/** What one found thing shows: its area, its name, a piece of its text and where it belongs. */
+export function Words({ found }: { found: Found }) {
   const { area, areaName, areaIcon } = areaOf(found.area)
   const about = [found.goal, found.archived && 'Archived'].filter(Boolean).join(' · ')
   return (
     <>
-      <span
-        data-area={area}
-        className="grid size-10 shrink-0 place-items-center rounded-sm bg-area-tint text-ink"
-      >
+      <span data-area={area} className={cx(BADGE, 'bg-area-tint text-ink')}>
         <AreaIcon area={area} icon={areaIcon} label={areaName} size="sm" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={cx('break-words font-semibold', !found.extract && !about && 'py-2')}>
+        <span className="break-words font-semibold">
           <Marks parts={found.marks} />
         </span>
         {found.extract && (

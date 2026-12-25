@@ -30,7 +30,14 @@ export type {
 export type { ComingUp, GoalOver, Moods, TaskCounts } from './features/progress-work'
 export type { DueItem, WeekReview, WeekSummary } from './features/review'
 export type { RoutineDetails, RoutineOnDay, RoutineStep } from './features/routines'
-export type { Find, Found, FoundType, Marked } from './features/search'
+export {
+  beginsWords,
+  type Find,
+  type Found,
+  type FoundType,
+  foundKey,
+  type Marked,
+} from './features/search'
 export type { MilestoneNode, PlanNode, StepNodes, StepParent, StepTask } from './features/steps'
 export type { TaskDetails, TaskGroups, TaskSummary } from './features/tasks'
 export type { DayPlan, HabitOnDay, TaskOnDay } from './features/today'

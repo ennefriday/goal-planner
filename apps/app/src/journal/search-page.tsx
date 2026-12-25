@@ -12,7 +12,7 @@ import {
 import { useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { countWords, useWords } from '../search/search-screen'
+import { countWords, useWords } from '../search/words'
 import { Screen } from '../shell/screen'
 import { EntryCard } from './entry-card'
 import { FilterSheet } from './filter-sheet'

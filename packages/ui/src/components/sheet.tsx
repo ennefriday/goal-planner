@@ -51,6 +51,71 @@ export type SheetProps = {
   initialFocus?: RefObject<HTMLElement | null>
 }
 
+/** What every raised layer does: Back closes it, the keyboard doesn't cover it, the focus returns. */
+function useRaised(
+  open: boolean,
+  onClose: () => void,
+  initialFocus?: RefObject<HTMLElement | null>,
+) {
+  const sheet = useRef<HTMLDivElement>(null)
+  const ref = useCallback((node: HTMLDivElement | null) => {
+    sheet.current = node
+    if (node) return aboveKeyboard(node)
+  }, [])
+  useBackToClose(open, onClose)
+  return {
+    ref,
+    'aria-modal': true,
+    'data-raised': true,
+    onOpenAutoFocus: (event: Event) => {
+      event.preventDefault()
+      const before = document.activeElement
+      if (sheet.current && !sheet.current.contains(before)) openers.set(sheet.current, before)
+      ;(initialFocus?.current ?? sheet.current)?.focus({ preventScroll: true })
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault()
+      const back = wayBack(event.currentTarget as Element)
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true })
+    },
+    onInteractOutside: (event: { target: EventTarget | null; preventDefault: () => void }) => {
+      // Tapping Undo in a toast must not also close the sheet under it.
+      if ((event.target as Element).closest('[data-toast]')) event.preventDefault()
+    },
+  } as const
+}
+
+const Scrim = () => (
+  <Dialog.Overlay className="fixed inset-0 z-20 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+)
+
+type PanelProps = Pick<SheetProps, 'open' | 'onClose' | 'title' | 'initialFocus'> & {
+  children: ReactNode
+}
+
+/**
+ * For finding things: the whole screen on a phone, and near the top of a wide window, so that it stays still
+ * while what it lists grows and shrinks. The title is only read aloud. It lays out its own inside.
+ */
+export function Panel({ open, onClose, title, initialFocus, children }: PanelProps) {
+  const raised = useRaised(open, onClose, initialFocus)
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Scrim />
+        <Dialog.Content
+          {...raised}
+          aria-describedby={undefined}
+          className="fixed inset-x-0 top-0 bottom-(--keyboard,0px) z-20 mx-auto flex flex-col overflow-hidden bg-bg pt-[env(safe-area-inset-top)] text-ink outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-rise-in desk:top-[12dvh] desk:bottom-auto desk:max-h-[min(38rem,76dvh)] desk:w-[calc(100%-2rem)] desk:max-w-xl desk:rounded-lg desk:pt-0 desk:shadow-float"
+        >
+          <Dialog.Title className="sr-only">{title}</Dialog.Title>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
 type FrameProps = SheetProps & { role?: 'dialog' | 'alertdialog'; closeButton?: boolean }
 
 function Frame({
@@ -64,36 +129,14 @@ function Frame({
   role = 'dialog',
   closeButton = true,
 }: FrameProps) {
-  const sheet = useRef<HTMLDivElement>(null)
-  const mount = useCallback((node: HTMLDivElement | null) => {
-    sheet.current = node
-    if (node) return aboveKeyboard(node)
-  }, [])
-  useBackToClose(open, onClose)
+  const raised = useRaised(open, onClose, initialFocus)
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-20 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <Scrim />
         <Dialog.Content
-          ref={mount}
+          {...raised}
           role={role}
-          aria-modal
-          data-raised
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            const before = document.activeElement
-            if (sheet.current && !sheet.current.contains(before)) openers.set(sheet.current, before)
-            ;(initialFocus?.current ?? sheet.current)?.focus({ preventScroll: true })
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault()
-            const back = wayBack(event.currentTarget as Element)
-            if (back instanceof HTMLElement) back.focus({ preventScroll: true })
-          }}
-          onInteractOutside={(event) => {
-            // Tapping Undo in a toast must not also close the sheet under it.
-            if ((event.target as Element).closest('[data-toast]')) event.preventDefault()
-          }}
           className="fixed inset-x-0 bottom-(--keyboard,0px) z-20 mx-auto max-h-[calc(100dvh-var(--keyboard,0px)-env(safe-area-inset-top)-1.5rem)] w-full max-w-lg scroll-py-20 overflow-y-auto overscroll-contain rounded-t-lg bg-bg text-ink shadow-float outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in desk:inset-y-0 desk:my-auto desk:h-fit desk:max-h-[calc(100dvh-5rem)] desk:rounded-lg desk:data-[state=closed]:animate-fade-out desk:data-[state=open]:animate-rise-in"
         >
           <header className="sheet-edge top-0 flex items-start justify-between gap-2 pt-4 pr-3 pb-3 pl-pad-lg">
