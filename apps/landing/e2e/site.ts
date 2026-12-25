@@ -17,6 +17,16 @@ export async function picture(page: Page): Promise<Buffer> {
  * On every page, in every test: no errors, nothing that the security policy stops, and not one request to another server.
  */
 export const test = base.extend<{ launched: string; wrong: string[] }>({
+  page: async ({ page }, use) => {
+    const goto = page.goto.bind(page)
+    // On GitHub, WebKit itself now and then fails to open a page. Only for its own message it gets a second try.
+    page.goto = (...where) =>
+      goto(...where).catch((error) => {
+        if (!String(error).includes('WebKit encountered an internal error')) throw error
+        return goto(...where)
+      })
+    await use(page)
+  },
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names from here
   launched: async ({}, use, info) => use(info.config.metadata.launched),
   wrong: [
