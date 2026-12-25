@@ -9,6 +9,7 @@ import { startReminders } from './reminders/start'
 import { routeTree } from './routeTree.gen'
 import './styles.css'
 import { startTheme } from './theme'
+import { startUpdates } from './updates/updates'
 import { startWebVersion } from './web/start'
 
 // The component gallery is for development only. The build drops this line and the files behind it.
@@ -30,6 +31,7 @@ declare module '@tanstack/react-router' {
 startTheme()
 startIconMotion()
 startReminders()
+startUpdates()
 void startAuth()
 if (import.meta.env.MODE === 'web') startWebVersion()
 void followBackButton()

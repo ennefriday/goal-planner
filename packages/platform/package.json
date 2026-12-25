@@ -15,7 +15,9 @@
     "./push-notes": "./src/push-notes.ts",
     "./reminders": "./src/reminders.ts",
     "./save-file": "./src/save-file.ts",
-    "./system-bars": "./src/system-bars.ts"
+    "./system-bars": "./src/system-bars.ts",
+    "./updates": "./src/updates.ts",
+    "./window": "./src/window.ts"
   },
   "scripts": {
     "types": "tsc -p ."
@@ -35,6 +37,7 @@
     "@firebase/messaging": "0.13.4",
     "@goalwren/domain": "workspace:*",
     "@supabase/supabase-js": "2.121.0",
+    "@tauri-apps/api": "2.13.0",
     "capacitor-secure-storage-plugin": "0.15.0"
   },
   "devDependencies": {

@@ -1,7 +1,8 @@
 # Notifications
 
 What reminds the user, when, what it says, and what can go wrong. The Android phone does the everyday part itself: offline
-and on time. Push, near the end, adds what a phone can't do alone.
+and on time. So does a Windows computer, with the same plan and words. "The phone" below means both, unless it is about
+Android. What is different on Windows is in `DEVICES.md`. Push, near the end, adds what a phone can't do alone.
 
 ## Types
 
@@ -134,7 +135,7 @@ open any more.
 ## How it works
 
 ```
-what is stored → data.reminders() → planReminders() → toReminder() → applyReminders() → Android
+what is stored → data.reminders() → planReminders() → toReminder() → applyReminders() → Android or Windows
                  packages/data      packages/domain   words.ts       packages/platform
 ```
 
@@ -149,6 +150,8 @@ what is stored → data.reminders() → planReminders() → toReminder() → app
   slot that versions before Phase 7 kept is still read.
 - Android gives a tap to the app only after opening it. The tap is kept on the phone until the user's data is open.
   Android can hand over an old tap again when it rebuilds the app, so answered reminders are remembered and ignored.
+- On Windows, what each reminder says and is about is kept beside it on the computer, under a random key. Windows itself
+  keeps them safely, so only what differs is ever set.
 - Settings are in `notification_settings`, one row for each type, and `all` for the main switch and the quiet hours.
   Snoozes, taps and the week that was looked back on last stay on the phone and are not synced.
 - Of tasks only the open ones are read. The indexes tell the thousands of finished ones apart.
@@ -175,7 +178,22 @@ Checked in the source of `@capacitor/local-notifications` 9.0.1 and of Android 1
 | Asleep (Doze), Android 11 and older | One reminder every nine minutes per app, so the second of two at the same time comes later |
 | Asleep (Doze), Android 12 and newer | 72 an hour with exact time allowed, 7 without |
 
+## What Windows does
+
+| Event | What happens |
+|---|---|
+| Goalwren closed, or the computer started again | The reminders stay and come at their time |
+| Computer off or asleep at the time | It comes up to five minutes late, then it is dropped |
+| Do not disturb, or a full-screen app | It goes to the notification centre without a sound |
+| Goalwren blocked in Windows' settings | Nothing comes. Settings in Goalwren says so |
+| Not answered | It stays in the notification centre for three days |
+| App update | The reminders stay |
+
+There is no choice of sound for each type, as Android has.
+
 ## Known gaps
+
+- **Ticked elsewhere, on a computer:** it hears of it only while Goalwren is open there, because pushes go to phones.
 
 - **Phone off at the time:** the reminder is lost. Later follow-ups still come.
 - **Exact time not allowed:** Android may send one late, and so also a little way into the quiet hours.
@@ -240,7 +258,8 @@ app plans → save_push_plan() → Supabase ← take_pushes() ← Worker, every 
 - After each sync, a device looks at what it has just sent: habits, routines, tasks, check-ins, goals, plans, milestones.
   `whatStopped()` says which reminders are over because of it, by the same rules as the plan. Only what is over is told: a
   type, an id and a day, and no names.
-- Computers and browsers tell too. It is only done if the account has an Android phone that was used in the last 22 days.
+- Computers and browsers tell too. It is only done if the account has an Android phone, or a browser that could be an
+  iPhone, that was used in the last 22 days.
   For that, each device writes once a day to the synced table `devices` that it is in use.
 - A call that fails is let go. The phone finds out when it is opened.
 
@@ -335,6 +354,7 @@ The steps in Settings come from these pages. Makers change their menus, so check
 
 | Phones | Source |
 |---|---|
+| Windows | [Do not disturb](https://support.microsoft.com/en-us/accessibility/windows/make-it-easier-to-focus-on-tasks) |
 | Any | [Pixel Help](https://support.google.com/googlepixeltablet/answer/13555454) |
 | Samsung | [Sleeping apps](https://www.samsung.com/us/support/answer/ANS10003442/) |
 | Xiaomi, Redmi, POCO | [Xiaomi support](https://www.mi.com/global/support/faq/details/KA-517222/), [Xiaomi Community](https://new.c.mi.com/uk/post/10372) |

@@ -11,8 +11,15 @@
         "width": 1200,
         "height": 800,
         "minWidth": 380,
-        "minHeight": 560
+        "minHeight": 560,
+        "visible": false
       }
     ]
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["goalwren-dev"] }
+    },
+    "updater": { "endpoints": [] }
   }
 }

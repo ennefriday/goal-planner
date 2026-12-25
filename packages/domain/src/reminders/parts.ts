@@ -98,6 +98,12 @@ function taskSlot(task: ReminderTask): ReminderSlot | null {
   return { type: 'task', id, day: iso.slice(0, 10), time: iso.slice(11, 16) }
 }
 
+/** Has the user set anything that reminds at a time of its own? The app's own ones don't count. */
+export const hasOwnReminder = ({ habits, routines, tasks }: ReminderFacts): boolean =>
+  habits.some(({ times }) => times.length > 0) ||
+  routines.length > 0 ||
+  tasks.some((task) => taskSlot(task) !== null)
+
 const taskPart = ({ title, dueDate, dueTime }: ReminderTask, slot: ReminderSlot): ReminderPart => ({
   ...slot,
   names: [title],

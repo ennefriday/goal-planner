@@ -7,6 +7,7 @@ import {
 } from '@goalwren/platform/reminders'
 import { Bell, BellOff, BellRing } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { onComputer, useRemindsHere } from '../reminders/here'
 import { allowReminders } from '../reminders/replan'
 
 const failed = (error: unknown) => console.error('Reminders', error)
@@ -15,10 +16,13 @@ const failed = (error: unknown) => console.error('Reminders', error)
 export function Remind({ time }: { time: string }) {
   const [access, setAccess] = useState<ReminderAccess>()
   const [asked, setAsked] = useState(false)
+  const { isOn, isWaiting } = useRemindsHere()
   const { value: settings } = useLive((data) => data.notificationSettings.all(), [])
   useEffect(() => {
     if (remindersSupported()) reminderAccess().then(setAccess, failed)
   }, [])
+  // A computer leaves it to the phone, if there is one.
+  if (!(isOn || isWaiting)) return null
   if (!access || !(settings?.enabled && settings.habits.enabled)) return null
 
   if (access.notifications === 'ask' && !asked) {
@@ -50,7 +54,7 @@ export function Remind({ time }: { time: string }) {
           ? `Reminder on, ${timeWords(time)}`
           : asked
             ? 'No reminders. You can allow them in Settings.'
-            : 'Reminders are off on this phone.'}
+            : `Reminders are off on this ${onComputer() ? 'computer' : 'phone'}.`}
       </span>
     </p>
   )
