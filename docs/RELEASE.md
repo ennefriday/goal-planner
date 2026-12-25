@@ -1,16 +1,17 @@
 # Release
 
 The plan for Phase 10. The user is reading it, and nothing is built before they approve it. Already chosen by them on
-2026-12-25: where backups are kept, asking after a crash, and Gmail for the sign-up emails until there is a domain.
+2026-12-25: where backups are kept, asking after a crash, and that only they use Goalwren until they buy a domain.
 
-**Done when** a backup has been restored for real, and the invited people use Goalwren.
+**Done when** a backup has been restored for real, and the owner uses version 1.0.0. Inviting others follows once there is
+a domain.
 
 ## What stands in the way today
 
 | Gap | Why it matters |
 |---|---|
 | No backups | Supabase's free plan makes none. One mistake or a lost project would take everybody's goals and journals |
-| Sign-up emails only reach the owner | Resend without a domain sends to its own account's address only, so nobody else can sign up |
+| Sign-up emails only reach the owner | Resend without a domain sends to its own account's address only, so nobody else can sign up. Fine for now: the user wants to be the only one until they have a domain |
 | Test apps only | They are signed with a test key. The real app needs its own key, made once and never lost |
 | Nobody hears about a new Android version | An app from outside a store doesn't update itself |
 | Crashes stay unseen | We only know what someone tells us |
@@ -87,7 +88,7 @@ Indonesia, Singapore and Thailand on 30 September 2026, and Google says it comes
 - **Free account for small groups:** up to 50 devices, no ID card, for students and hobbyists. Each device is invited.
   It needs a Google account with two-step sign-in and a Google payments profile.
 - **Full account:** any number of devices, with proof of identity.
-- **Plan:** the free one before the first invitations, the full one with the Play Store. Google's pages don't say whether
+- **Plan:** none while only the owner uses it, the free one before the first invitations, the full one with the Play Store. Google's pages don't say whether
   an app can move from one to the other. That is asked **before** `app.goalwren.mobile` is registered.
 
 ## 7. Speed on a low-cost phone
@@ -113,20 +114,19 @@ release and of a restore, `MIGRATION-EXPO.md`, and an up-to-date `README.md`.
 1. **At the same time:** the four reviews, backups, accounts and limits, the way to a release with the update line.
 2. **Then:** crash reports, speed, and fixing what the reviews found.
 3. **With the owner:** the keys, the real restore, and an hour on the phone, the computer and the iPhone.
-4. **Version 1.0.0**, first for the owner alone, for three days. Then the invitations.
+4. **Version 1.0.0**, for the owner alone. The invitations come after the domain.
 
 ## What the owner does
 
 | Step | Time | Needed for |
 |---|---|---|
-| A Gmail account only for Goalwren, set in Supabase in place of Resend: part 1 of `setup/sign-in.md` | 15 minutes | Anyone else signing up |
-| Later: a domain, with Resend | 30 minutes, and a yearly price | An address of its own. iPhone users set up again when it changes |
+| Later: a domain, with Resend | 30 minutes, and a yearly price | Anyone else signing up, and an address that stays the same for iPhones |
 | The two Cloudflare keys | 10 minutes | Everything that is online |
 | The signing key and the backup key | 20 minutes, on a computer | The real app and the backups |
 | The database's address with its password, into GitHub's secrets | 5 minutes | Backups |
 | A free Sentry account | 5 minutes | Crash reports |
 | A second, empty Supabase project | 5 minutes | The restore for real |
-| Google's free developer account | 15 minutes | Installing on other people's phones |
+| Later: Google's free developer account | 15 minutes | Installing on other people's phones |
 | Making the repo private, or deciding that it stays public | 1 minute | The user wanted it private when done |
 
 A private repo has a monthly limit on free build minutes, and our checks use many. Before the switch they are measured,
@@ -138,6 +138,5 @@ The Play Store, a paid Windows certificate (Windows goes on warning at the first
 
 ## To check while building
 
-- How many emails Gmail sends in a day, and that its emails don't land in spam.
 - Whether Sentry keeps the data in Europe, and that this is chosen when the account is made.
 - That a nightly copy is enough for Supabase not to pause the project. Free projects pause after a week without use.
