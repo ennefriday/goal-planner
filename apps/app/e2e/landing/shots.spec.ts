@@ -1,6 +1,7 @@
 // biome-ignore-all lint: a tool, not a test. It takes the pictures of the app that the landing page shows:
 //   SHOTS=<folder> npx playwright test e2e/landing
-// Without SHOTS it does nothing. The pictures are then made into WebP for docs/design/landing/img.
+//   pnpm --filter @goalwren/landing images <folder>
+// Without SHOTS it does nothing. The second line makes the page's pictures of them, in the sizes that it needs.
 import { fixedId } from '../../../../packages/data/src/ids'
 import { daysAgo, expect, habitId, settled, TODAY, test } from '../habits/open'
 
@@ -282,7 +283,7 @@ const SHOTS: Shot[] = [
   { name: 'goal', path: `/goals/${habitId(900)}`, done: 3, at: '12:20', phone: true },
   { name: 'goals', path: '/goals', done: 3, at: '12:20', phone: true },
   { name: 'habit', path: `/habits/${habitId(2)}`, done: 7, at: '20:45', phone: true },
-  { name: 'calendar', path: '/calendar', done: 3, at: '12:20', phone: true, desk: true },
+  { name: 'calendar', path: '/calendar', done: 3, at: '12:20', phone: true },
   { name: 'year', path: '/progress', done: 7, at: '20:45', phone: true, act: year },
   { name: 'today', path: '/', done: 4, at: '12:20', desk: true, act: close },
   {

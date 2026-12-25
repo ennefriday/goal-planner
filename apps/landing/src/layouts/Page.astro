@@ -1,0 +1,74 @@
+---
+import '@goalwren/ui/tokens.css'
+import '@fontsource-variable/urbanist/index.css'
+import '../styles/base.css'
+import latin from '@fontsource-variable/urbanist/files/urbanist-latin-wght-normal.woff2?url'
+import icon from '../../../app/public/icon.svg?url'
+import Header from '../components/Header.astro'
+import { CONFIG } from '../config'
+import share from '../images/share.jpg?url'
+import firstPaint from '../scripts/first-paint.js?raw'
+
+interface Props {
+  title: string
+  description: string
+  /** False for a page that search engines should leave alone. */
+  found?: boolean
+}
+const { title, description, found = true } = Astro.props
+const { site, android, webApp } = CONFIG
+const path = Astro.routePattern
+const address = site && found && `${site}${path}`
+
+/** What search engines may show beside the page. Nothing that we can't prove, so no ratings and no price. */
+const app = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Goalwren',
+  description,
+  applicationCategory: 'LifestyleApplication',
+  operatingSystem: 'Android, Windows, iOS',
+  ...(address && { url: address }),
+  ...(android && { softwareVersion: android.version }),
+  ...(webApp && { installUrl: webApp }),
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <script is:inline set:html={firstPaint}></script>
+    <link rel="preload" href={latin} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href={icon} />
+    {!address && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Goalwren" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {
+      address && (
+        <>
+          <link rel="canonical" href={address} />
+          <meta property="og:url" content={address} />
+          <meta property="og:image" content={`${site}${share}`} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta
+            property="og:image:alt"
+            content="365 coloured tiles, one for each day, that make a picture of a sun over hills"
+          />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
+    {path === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify(app)} />}
+  </head>
+  <body data-area="education">
+    <Header />
+    <slot />
+  </body>
+</html>

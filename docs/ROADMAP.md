@@ -68,7 +68,8 @@ Home-screen install, offline and push on iPhone. Reminders, keyboard shortcuts a
 
 ## Phase 9: Landing page
 
-Astro site, both themes, downloads, install help, search basics, contact form.
+Astro site in `apps/landing`, both themes, downloads, install help, privacy page, search basics, contact form.
+The downloads and the form appear once their entries are in `src/config.ts` (`LANDING.md`, "At the launch").
 
 **Done when:** a person on a phone gets from the page to a working app without asking you anything.
 

@@ -1,0 +1,119 @@
+---
+import Shot from './Shot.astro'
+
+const wide = '(max-width: 860px) 100vw, min(82vw, 1150px)'
+---
+
+<section class="over" id="desk">
+  <div class="in">
+    <div class="top">
+      <h2>Tick it on your phone. It’s ticked on your computer.</h2>
+      <div>
+        <p class="lead">
+          The same account on Android, Windows and iPhone. On a keyboard, everything is one shortcut
+          away.
+        </p>
+        <button class="keys live" id="find">
+          <kbd>Ctrl</kbd><kbd>K</kbd><span>Try the search</span>
+        </button>
+      </div>
+    </div>
+    <div class="both">
+      <div class="win" id="window">
+        <Shot
+          name="d-today"
+          alt="Goalwren on a computer: today’s tiles, five of nine done"
+          sizes={wide}
+        />
+        <Shot name="d-search" alt="" sizes={wide} />
+      </div>
+      <div class="phone">
+        <div class="glass">
+          <Shot
+            name="p-day-4"
+            alt="The same day on the phone"
+            sizes="(max-width: 860px) 27vw, min(21vw, 270px)"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  #desk {
+    padding-block: clamp(100px, 17vh, 190px) clamp(110px, 18vh, 200px);
+  }
+  .keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 20px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+  }
+  .keys kbd {
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    height: 48px;
+    padding: 0 13px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-bottom-width: 4px;
+    font: inherit;
+    transition: transform 0.12s;
+  }
+  .keys:active kbd {
+    transform: translateY(3px);
+  }
+  .keys span {
+    margin-left: 8px;
+  }
+  .both {
+    position: relative;
+    margin-top: clamp(40px, 7vh, 72px);
+    padding-right: clamp(0px, 9vw, 130px);
+  }
+  .win {
+    position: relative;
+    aspect-ratio: 1240 / 780;
+    border-radius: clamp(10px, 1.4vw, 18px);
+    overflow: hidden;
+    box-shadow:
+      0 50px 100px -30px rgb(0 0 0 / 0.4),
+      0 0 0 1px var(--line);
+  }
+  .win img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transition: opacity 0.22s;
+  }
+  .win picture:last-child img {
+    opacity: 0;
+  }
+  .win.find picture:last-child img {
+    opacity: 1;
+  }
+  .both .phone {
+    position: absolute;
+    right: 0;
+    bottom: -9%;
+    width: clamp(96px, 21%, 270px);
+  }
+  @media (max-width: 860px) {
+    .both {
+      padding-right: 0;
+    }
+    .both .phone {
+      width: 27%;
+      right: -6px;
+      bottom: -24%;
+    }
+  }
+</style>
