@@ -5,9 +5,11 @@
 import { clamp, ease } from '../../lib/ease'
 import { areaAt, DAYS, type Hue } from '../../lib/year'
 import { cameraFor, lookFor } from './camera'
-import type { Colours } from './colours'
+import { type Colours, readColours } from './colours'
 import { gpuFor, PER_BLOCK } from './gpu'
 import { chance, mix, mix3, type Vec3 } from './maths'
+
+export { readColours }
 
 export interface Scene {
   scene: 'field' | 'year'

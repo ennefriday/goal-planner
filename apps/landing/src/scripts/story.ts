@@ -2,7 +2,7 @@ import { clamp, ease } from '../lib/ease'
 import { planFor } from '../lib/goals'
 import { DAYS, type Hue, MISSED } from '../lib/year'
 import type { Blocks } from './blocks/blocks'
-import { byId, calm } from './dom'
+import { all, byId, calm } from './dom'
 import { goalNow, onGoal } from './goal'
 import { onScroll, progressOf } from './scroll'
 import { dressPictures, isNight, onTheme } from './theme'
@@ -27,6 +27,10 @@ export function startWords() {
     const { at } = progressOf(year)
     show('near', at <= 0.3)
     show('far', at >= 0.74)
+  })
+  // Someone who comes back to the sentence with the keyboard sees it again.
+  byId('ask').addEventListener('focusin', () => {
+    if (!byId('ask').classList.contains('on')) scrollTo({ top: 0, behavior: 'instant' })
   })
   byId('ask')
     .querySelector('form')
@@ -53,19 +57,28 @@ async function fillYear() {
   if (!calm) await new Promise((done) => setTimeout(done, 1500))
 }
 
-/** The blocks follow the page. Without WebGL 2 there is a still picture of them. */
-export async function startBlocks() {
-  const root = document.documentElement
-  const [one, year, ask, names] = [byId('one'), byId('year'), byId('ask'), byId('names')]
-  const { createBlocks } = await import('./blocks/blocks')
-  const { readColours } = await import('./blocks/colours')
-  const areaNow = () => planFor(goalNow()).area as Hue
-  const clear = () => {
-    const end = ask.querySelector('.acts')?.getBoundingClientRect().bottom ?? 0
-    return end - ask.getBoundingClientRect().top
-  }
+const areaNow = () => planFor(goalNow()).area as Hue
 
-  blocks = await createBlocks(byId<HTMLCanvasElement>('sky'), {
+/** Where the words of the opening end. On an upright screen the blocks lie under them. */
+function endOfWords(): number {
+  const ask = byId('ask')
+  const end = ask.querySelector('.acts')?.getBoundingClientRect().bottom ?? 0
+  return end - ask.getBoundingClientRect().top
+}
+
+/** The name of each weekday goes under its tower. */
+function placeNames(towers: [x: number, y: number][] | null) {
+  const names = byId('names').children
+  for (const [i, [x, y]] of (towers ?? []).entries()) {
+    const name = names[i]
+    if (name instanceof HTMLElement)
+      name.style.transform = `translate(${x}px, ${y + 14}px) translateX(-50%)`
+  }
+}
+
+async function makeBlocks(): Promise<Blocks | null> {
+  const { createBlocks, readColours } = await import('./blocks/blocks')
+  const made = await createBlocks(byId<HTMLCanvasElement>('sky'), {
     calm,
     small: innerWidth < 860,
     scene: {
@@ -78,25 +91,28 @@ export async function startBlocks() {
       colours: readColours(isNight()),
       night: isNight(),
       on: true,
-      clear: clear(),
+      clear: endOfWords(),
     },
-    onDraw(towers) {
-      for (const [i, [x, y]] of (towers ?? []).entries()) {
-        const name = names.children[i]
-        if (name instanceof HTMLElement)
-          name.style.transform = `translate(${x}px, ${y + 14}px) translateX(-50%)`
-      }
-    },
-  }).catch(() => null)
-  if (!blocks) {
-    root.classList.add('flat')
-    for (const still of document.querySelectorAll('noscript.still'))
-      still.outerHTML = still.textContent ?? ''
-    dressPictures()
-    return
-  }
-  const drawn = blocks
+    onDraw: placeNames,
+  })
+  onTheme(() => made?.set({ night: isNight(), colours: readColours(isNight()) }))
+  return made
+}
 
+/** In the place of the blocks: photographs of them, which until now nobody fetched. */
+function showStills() {
+  document.documentElement.classList.add('flat')
+  for (const still of all('noscript.still')) still.outerHTML = still.textContent ?? ''
+  dressPictures()
+}
+
+/** The blocks follow the page. */
+export async function startBlocks() {
+  // Without WebGL 2, or when the connection goes just now.
+  blocks = await makeBlocks().catch(() => null)
+  if (!blocks) return showStills()
+  const drawn = blocks
+  const [one, year, names] = [byId('one'), byId('year'), byId('names')]
   onScroll(() => {
     const opening = progressOf(one)
     const end = progressOf(year)
@@ -113,7 +129,6 @@ export async function startBlocks() {
     // Back at the top, it can be filled again.
     if (opening.at === 0 && front >= DAYS) front = START
   })
-  onTheme(() => drawn.set({ night: isNight(), colours: readColours(isNight()) }))
   onGoal(() => drawn.set({ area: areaNow() }))
   let width = innerWidth
   addEventListener('resize', () => {
@@ -122,12 +137,12 @@ export async function startBlocks() {
       width = innerWidth
       drawn.resize()
     }
-    drawn.set({ clear: clear() })
+    drawn.set({ clear: endOfWords() })
   })
   if (!calm && matchMedia('(hover: hover)').matches) {
     addEventListener('pointermove', (event) => drawn.point([event.clientX, event.clientY]), {
       passive: true,
     })
-    root.addEventListener('pointerleave', () => drawn.point(null))
+    document.documentElement.addEventListener('pointerleave', () => drawn.point(null))
   }
 }

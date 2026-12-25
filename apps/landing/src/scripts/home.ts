@@ -1,5 +1,6 @@
 import { startContact } from './contact'
 import { startDay } from './day'
+import { all } from './dom'
 import { startGet } from './get'
 import { startGoal } from './goal'
 import { startMiss } from './miss'
@@ -12,7 +13,6 @@ import { startTiles } from './tiles'
 import { startWeek } from './week'
 
 const PARTS = [
-  startTheme,
   startWords,
   startWeek,
   startDay,
@@ -29,6 +29,17 @@ const PARTS = [
 
 /** Lets the browser draw and answer between two parts, so that even a slow phone never stands still. */
 const breathe = () => new Promise((done) => setTimeout(done))
+
+/** All of the page at once is too much for a slow phone, so it opened with the top only: `top-first` in base.css. */
+async function layOutTheRest() {
+  for (const part of all('.over, footer')) {
+    part.style.contentVisibility = 'visible'
+    await breathe()
+  }
+}
+
+startTheme()
+await layOutTheRest()
 for (const start of PARTS) {
   start()
   await breathe()

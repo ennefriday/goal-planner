@@ -57,9 +57,10 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     position: absolute;
     inset: 0;
   }
+  /* Not seen, but still there for a screen reader. */
   .stage .words:not(.on) {
     opacity: 0;
-    visibility: hidden;
+    pointer-events: none;
   }
   #ask {
     padding-top: clamp(96px, 15vh, 170px);
@@ -215,7 +216,7 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
       position: relative;
       height: auto;
       opacity: 1;
-      visibility: visible;
+      pointer-events: auto;
     }
     & #names,
     & .fill,
@@ -228,6 +229,9 @@ const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
     & #one .stage #ask {
       min-height: 100svh;
     }
+  }
+  :root:not(.js) #ask .lead {
+    margin-top: 26px;
   }
   .still-one img {
     display: block;
