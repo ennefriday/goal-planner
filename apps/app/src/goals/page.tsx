@@ -11,6 +11,7 @@ import {
   IconButton,
   Loading,
   Skeleton,
+  useColourFade,
 } from '@goalwren/ui/components'
 import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router'
 import { ArrowLeft, ClockAlert, Ellipsis, Pencil, Plus } from 'lucide-react'
@@ -88,6 +89,7 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
   const { goal, counts } = details
   const { id } = goal
   const { area, areaName, areaIcon } = areaOf(details.area)
+  const body = useColourFade<HTMLDivElement>(area)
   const look = lookOf(goal)
   const [editing, setEditing] = useState<{ open: boolean; key: number; part?: Part }>({
     open: false,
@@ -157,7 +159,12 @@ function Goal({ details, today }: { details: GoalDetails; today: Day }) {
           </div>
         }
       >
-        <div data-area={area} data-glide-scope className="relative flex flex-col gap-8 pb-20">
+        <div
+          ref={body}
+          data-area={area}
+          data-glide-scope
+          className="relative flex flex-col gap-8 pb-20"
+        >
           <RestNote goal={goal} changes={changes} />
           <ProgressPanel details={details} today={today} onComplete={changes.complete} />
           {asksFirst && <FirstStep onChoose={steps.add} />}

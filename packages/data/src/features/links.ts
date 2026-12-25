@@ -1,7 +1,7 @@
 /** What a plan, milestone, task or habit can belong to. */
 import type { Store } from '../store'
 import type { Row } from '../tables'
-import { bySort, type Category, live, type Parented } from '../tree'
+import { bySort, type Category, live, type Parented, placer } from '../tree'
 
 /** From the top down. An item can only sit under one of an earlier type. */
 const TYPES = ['goals', 'plans', 'milestones', 'tasks'] as const
@@ -39,16 +39,27 @@ export const links = (store: Store) => ({
     for (let id = chosen; id; id = all.get(id)?.parent ?? null) line.add(id)
     const nodes = [...all.values()].filter(({ row }) => isOpen(row) || line.has(row.id))
     const shown = new Set(nodes.map(({ row }) => row.id))
-    const areas = new Map((await store.db.categories.toArray()).map((area) => [area.id, area]))
+    const place = await placer(store.db)
+    const areas = new Map(
+      await Promise.all(
+        nodes.map(async ({ type, row }) => {
+          const { area } = await place(type === 'goals' ? { goalId: row.id } : (row as Parented))
+          return [row.id, area] as const
+        }),
+      ),
+    )
 
-    const under = (parent: string | null, inherited: Category | null): LinkOption[] =>
+    const under = (parent: string | null): LinkOption[] =>
       nodes
         // What sits under something finished, or in the trash, is found at the top.
         .filter((node) => (shown.has(node.parent ?? '') ? node.parent : null) === parent)
-        .map(({ type, row }) => {
-          const area = inherited ?? areas.get((row as Parented).categoryId ?? '') ?? null
-          return { type, id: row.id, title: row.title, area, under: under(row.id, area) }
-        })
-    return under(null, null)
+        .map(({ type, row }) => ({
+          type,
+          id: row.id,
+          title: row.title,
+          area: areas.get(row.id) ?? null,
+          under: under(row.id),
+        }))
+    return under(null)
   },
 })

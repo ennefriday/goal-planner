@@ -4,8 +4,7 @@
  */
 import type MiniSearch from 'minisearch'
 import type { Store } from '../store'
-import type { Category, Parented } from '../tree'
-import { bySort, live } from '../tree'
+import { bySort, type Category, live, type Parented, placesIn } from '../tree'
 
 export type FoundType = 'goals' | 'plans' | 'milestones' | 'tasks' | 'habits' | 'routines'
 
@@ -164,8 +163,7 @@ async function everything({ db }: Store): Promise<About[]> {
   const byId = new Map<string, Parented>(
     [...plans, ...milestones, ...tasks].map((row) => [row.id, row]),
   )
-  const goalById = new Map(goals.map((goal) => [goal.id, goal]))
-  const areaById = new Map(categories.map((category) => [category.id, category]))
+  const placeOf = placesIn(goals, categories)
   const checked = new Map<string, string[]>()
   for (const { taskId, title } of live(checklist)) {
     checked.set(taskId, [...(checked.get(taskId) ?? []), title])
@@ -177,12 +175,12 @@ async function everything({ db }: Store): Promise<About[]> {
   }
 
   // As `goalIdOf` does, without asking the database once per item.
-  const goalOf = (item: Parented) => {
+  const goalOf = (item: Parented): string | null => {
     let current: Parented | undefined = item
     while (current && !current.goalId) {
       current = byId.get(current.taskId ?? current.milestoneId ?? current.planId ?? '')
     }
-    return goalById.get(current?.goalId ?? '')
+    return current?.goalId ?? null
   }
 
   const about = (
@@ -191,15 +189,15 @@ async function everything({ db }: Store): Promise<About[]> {
     title: string,
     texts: (string | null)[],
   ): About => {
-    const goal = type === 'goals' ? goalById.get(row.id) : goalOf(row)
+    const { goal, area } = placeOf(type === 'goals' ? row.id : goalOf(row), row)
     return {
       key: `${type}:${row.id}`,
       type,
       id: row.id,
       title,
       texts: texts.filter((text) => text !== null),
-      goal: type === 'goals' || !goal || goal.deletedAt ? null : goal.title,
-      area: areaById.get((goal ? goal.categoryId : row.categoryId) ?? '') ?? null,
+      goal: type === 'goals' || !goal ? null : goal.title,
+      area,
       archived: Boolean(row.archivedAt),
     }
   }

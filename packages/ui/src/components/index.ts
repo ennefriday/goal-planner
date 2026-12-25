@@ -9,6 +9,8 @@ export {
   iconButtonClass,
 } from './button'
 export { Chips, type Option, SegmentedControl, Switch } from './choices'
+export { ColourChoice, Cover } from './colour-choice'
+export { useColourFade } from './colour-fade'
 export { cx } from './cx'
 export { Disclosure } from './disclosure'
 export { FieldError, PasswordField, TextArea, TextField } from './field'

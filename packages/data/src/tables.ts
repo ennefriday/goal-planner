@@ -2,7 +2,7 @@
  * Every synced table. Names are the server's, so a row can be followed from the screen to the database.
  * Column names are camelCase here and snake_case on the wire (see wire.ts).
  */
-import type { Day, Schedule, TaskRemind, Weekday, WeekStart } from '@goalwren/domain'
+import type { AreaColour, Day, Schedule, TaskRemind, Weekday, WeekStart } from '@goalwren/domain'
 
 /** On every row. `updatedAt` is the time of its latest edit. `rev` is 0 until the server has numbered it. */
 interface Base {
@@ -69,6 +69,8 @@ const blanks = {
     why: no<string>(),
     notes: no<string>(),
     categoryId: no<string>(),
+    /** One of the ten colours. Null, or missing on a row an older version saved, means its life area's. */
+    color: no<AreaColour>(),
     status: 'not_started' as 'not_started' | 'in_progress' | 'on_hold' | 'completed' | 'cancelled',
     progressMode: 'steps' as 'steps' | 'number' | 'manual',
     numberStart: no<number>(),
