@@ -76,7 +76,7 @@ The downloads and the form appear once their entries are in `src/config.ts` (`LA
 ## Phase 10: Release to your first people
 
 Security review, backups with a tested restore, account deletion, signing, versions, speed on a
-low-cost phone, crash reports.
+low-cost phone, crash reports. The plan is in `RELEASE.md`.
 
 Also decide a limit on how much one account can store, ask for a recent sign-in before deleting an account,
 and write the steps for devices to follow after a restored backup.
