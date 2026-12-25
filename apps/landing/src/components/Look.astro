@@ -1,0 +1,118 @@
+---
+import { ArrowLeft, ArrowRight } from '@lucide/astro'
+import Shot from './Shot.astro'
+
+const SCREENS = [
+  ['p-goal', 'How far, and why', 'A goal shows its number and how it was worked out.'],
+  [
+    'p-year',
+    'A year on one screen',
+    'Every day of a habit. The gaps show, and so does everything else.',
+  ],
+  [
+    'p-habit',
+    'A streak you can check',
+    'Change today and the two days before. Older days are locked.',
+  ],
+  ['p-goals', 'Several goals at once', 'Count steps, count money, or set the number by hand.'],
+  ['p-calendar', 'The month ahead', 'Drag a task to another day when plans change.'],
+] as const
+---
+
+<section class="over" id="look">
+  <div class="in bar">
+    <h2>See how it’s going.</h2>
+    <div class="arrows live">
+      <button id="rail-back" aria-label="Earlier screens"><ArrowLeft stroke-width={2.4} /></button>
+      <button id="rail-on" aria-label="More screens"><ArrowRight stroke-width={2.4} /></button>
+    </div>
+  </div>
+  <div id="rail" tabindex="0" role="region" aria-label="Screens of the app">
+    {
+      SCREENS.map(([name, heading, words]) => (
+        <article>
+          <div class="phone">
+            <div class="glass">
+              <Shot {name} alt={`The app: ${heading.toLowerCase()}`} sizes="min(74vw, 340px)" />
+            </div>
+          </div>
+          <h3>{heading}</h3>
+          <p>{words}</p>
+        </article>
+      ))
+    }
+  </div>
+</section>
+
+<style is:global>
+  #look {
+    padding-block: clamp(80px, 12vh, 140px);
+  }
+  #look .bar {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .arrows {
+    display: flex;
+    gap: 6px;
+  }
+  .arrows button {
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--surface);
+    display: grid;
+    place-items: center;
+    transition: opacity 0.2s;
+  }
+  .arrows button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  #rail {
+    display: flex;
+    gap: clamp(18px, 2.6vw, 40px);
+    margin-top: clamp(32px, 6vh, 60px);
+    padding: 0 var(--edge) 70px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--edge);
+    scrollbar-width: none;
+  }
+  #rail:focus-visible {
+    outline-offset: -3px;
+  }
+  #rail::-webkit-scrollbar {
+    display: none;
+  }
+  #rail article {
+    flex: none;
+    width: min(74vw, 340px);
+    scroll-snap-align: start;
+  }
+  #rail .phone {
+    box-shadow:
+      0 26px 50px -18px rgb(0 0 0 / 0.3),
+      0 0 0 1px rgb(255 255 255 / 0.12) inset;
+  }
+  #rail h3 {
+    margin: 26px 0 6px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  #rail p {
+    color: var(--muted);
+    font-size: 1.0625rem;
+    line-height: 1.42;
+  }
+  @media (max-width: 860px) {
+    .arrows {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,46 @@
+---
+import { Monitor, Moon, Sun } from '@lucide/astro'
+
+const CHOICES = [
+  ['system', 'Like your device', Monitor],
+  ['light', 'Light', Sun],
+  ['dark', 'Dark', Moon],
+] as const
+---
+
+<div id="theme" class="live" role="group" aria-label="Theme">
+  {
+    CHOICES.map(([value, label, Icon]) => (
+      <button {value} aria-label={label} title={label} aria-pressed={value === 'system' ? 'true' : 'false'}>
+        <Icon size={20} />
+      </button>
+    ))
+  }
+</div>
+
+<style is:global>
+  #theme {
+    display: flex;
+    gap: 2px;
+    margin-left: -12px;
+  }
+  #theme button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--muted);
+    transition: transform 0.2s var(--ease-out);
+  }
+  #theme button:active {
+    transform: scale(0.92);
+  }
+  #theme button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+  }
+</style>

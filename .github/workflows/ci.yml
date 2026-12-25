@@ -12,6 +12,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  ASTRO_TELEMETRY_DISABLED: 1
+
 jobs:
   code:
     runs-on: ubuntu-latest
@@ -28,8 +31,9 @@ jobs:
       - run: pnpm build
       - run: pnpm types
       - run: pnpm test
-      # Both as a deployment would do it, but nothing is sent.
+      # All three as a deployment would do it, but nothing is sent.
       - run: pnpm --filter @goalwren/app web
+      - run: pnpm --filter @goalwren/landing build
       - run: pnpm --filter @goalwren/worker run build
         env:
           WRANGLER_SEND_METRICS: false
@@ -39,7 +43,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-pgtap
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-pgtap postgresql-16-cron
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -92,6 +96,28 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @goalwren/app e2e:web
+        env:
+          WEBKIT: ${{ matrix.engine == 'webkit' && '1' || '' }}
+
+  # The landing page, as it is and as if everything was out.
+  landing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    # Both browsers are in it. Keep this version equal to @playwright/test.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @goalwren/landing e2e
         env:
           WEBKIT: ${{ matrix.engine == 'webkit' && '1' || '' }}
 
@@ -282,6 +308,39 @@ jobs:
           path: apps/app/dist-web/windows
       - if: steps.keys.outputs.there == 'true'
         run: pnpm --filter @goalwren/worker run deploy:web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: false
+
+  # Puts the landing page on Cloudflare, in the same way and with the same two keys.
+  landing-page:
+    needs: [code, landing]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: keys
+        run: |
+          echo "there=$THERE" >> "$GITHUB_OUTPUT"
+          [ "$THERE" = true ] || echo "::notice::The landing page was not deployed: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set. See docs/setup/push.md."
+        env:
+          THERE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      - if: steps.keys.outputs.there == 'true'
+        uses: actions/checkout@v7
+      - if: steps.keys.outputs.there == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.keys.outputs.there == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.keys.outputs.there == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.keys.outputs.there == 'true'
+        run: pnpm --filter @goalwren/landing build
+      - if: steps.keys.outputs.there == 'true'
+        run: pnpm --filter @goalwren/worker run deploy:landing
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

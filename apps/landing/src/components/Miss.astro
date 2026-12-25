@@ -1,0 +1,138 @@
+---
+import { eachChild } from '../lib/rules'
+import { FIRST_MISS, heightOf, labelOf, sums, thirtyDays } from '../lib/thirty-days'
+
+const days = thirtyDays(new Set([FIRST_MISS]))
+const heights = eachChild('#bars', days.streaks, (streak) => `--h:${heightOf(streak).toFixed(1)}`)
+---
+
+<section class="over" id="miss" data-area="health">
+  <div class="in">
+    <div class="top">
+      <h2>Then you miss a day.</h2>
+      <p class="lead">
+        The streak starts again from one. The days you did stay yours. <span class="live"
+          >Tap any day to miss it, or to put it back.</span
+        >
+      </p>
+    </div>
+    <div id="bars" role="group" aria-label="Thirty days of one habit">
+      {
+        days.streaks.map((_, i) => (
+          <button
+            data-area="education"
+            data-run={labelOf(days, i)}
+            aria-label={`Day ${i + 1} missed`}
+            aria-pressed={i + 1 === FIRST_MISS ? 'true' : 'false'}
+          />
+        ))
+      }
+    </div>
+    <dl id="sum" aria-live="polite">
+      {
+        sums(days).map(([number, label]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{number}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+<style is:inline set:html={heights}></style>
+
+<style is:global>
+  #miss {
+    padding-block: clamp(100px, 18vh, 200px) clamp(80px, 12vh, 140px);
+  }
+  #miss .top,
+  #desk .top {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 24px 60px;
+    align-items: end;
+  }
+  #bars {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    gap: clamp(3px, 0.55vw, 8px);
+    height: clamp(230px, 46vh, 440px);
+    margin-top: clamp(34px, 6vh, 64px);
+    /* A day is in the habit's colour, and turns to the other one under the pointer. */
+    --bar: var(--area);
+    --round: clamp(4px, 0.7vw, 10px);
+  }
+  #bars button {
+    position: relative;
+    border: 0;
+    padding: 0;
+    background: none;
+    height: 100%;
+    border-radius: 8px;
+    touch-action: manipulation;
+  }
+  #bars button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--round);
+    background: var(--bar);
+    clip-path: inset(calc(100% - var(--h) * 1%) 0 0 round var(--round));
+    transition: clip-path 0.5s var(--ease-out);
+  }
+  #bars button[aria-pressed="true"]::before {
+    background: var(--line);
+  }
+  @media (hover: hover) {
+    .js #bars button:hover::before {
+      background: var(--area);
+    }
+  }
+  #bars button::after {
+    content: attr(data-run);
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--h) * 1% + 6px);
+    font-size: clamp(0.6875rem, 1.15vw, 1rem);
+    font-weight: 700;
+    color: var(--muted);
+    transition: bottom 0.5s var(--ease-out);
+  }
+  #sum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 52px;
+    margin-top: 26px;
+  }
+  #sum div {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  #sum dt {
+    order: 2;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  #sum dd {
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  @media (max-width: 860px) {
+    #miss .top,
+    #desk .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    #bars {
+      gap: 2px;
+      height: 240px;
+    }
+    #bars button::after {
+      display: none;
+    }
+  }
+</style>

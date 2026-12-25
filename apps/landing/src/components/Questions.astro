@@ -1,0 +1,91 @@
+---
+import { Plus } from '@lucide/astro'
+import { CONFIG } from '../config'
+import Contact from './Contact.astro'
+
+const QUESTIONS = [
+  [
+    'Does it work without internet?',
+    'Yes, after you sign in the first time. Everything you tick, write or plan is saved on your device and syncs later.',
+  ],
+  ['Do I need a goal to start?', 'No. Start with one habit, and add a goal later or never.'],
+  [
+    'Can anyone read my journal?',
+    'Other users can’t, and the lock keeps it closed on your device. It isn’t end-to-end encrypted, which is why you can get it back if you forget your password.',
+  ],
+  [
+    'What happens if I delete a goal?',
+    'It waits in the trash for 30 days. Its tasks and habits stay, with their history.',
+  ],
+]
+---
+
+<section class="over" id="faq">
+  <div class="in">
+    <h2>Questions</h2>
+    <div>
+      {
+        QUESTIONS.map(([question, answer]) => (
+          <details>
+            <summary>
+              {question}
+              <Plus stroke-width={2.4} />
+            </summary>
+            <p>{answer}</p>
+          </details>
+        ))
+      }
+      {CONFIG.formKey && <Contact accessKey={CONFIG.formKey} />}
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  #faq {
+    padding-block: clamp(60px, 10vh, 120px) clamp(100px, 16vh, 180px);
+  }
+  #faq .in {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 40px 80px;
+  }
+  details {
+    border-top: 1px solid var(--line);
+  }
+  details:last-of-type {
+    border-bottom: 1px solid var(--line);
+  }
+  summary {
+    min-height: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    font-size: clamp(1.25rem, 1.9vw, 1.625rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary svg {
+    flex: none;
+    transition: transform 0.25s var(--ease-out);
+  }
+  [open] summary svg {
+    transform: rotate(45deg);
+  }
+  details p {
+    padding: 0 40px 28px 0;
+    color: var(--muted);
+    max-width: 38em;
+  }
+  @media (max-width: 860px) {
+    #faq .in {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

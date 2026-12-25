@@ -25,7 +25,8 @@ trap finish EXIT
 cd /
 "${as_server[@]}" "$bin/initdb" -D "$work/data" -U supabase_admin -A trust -E UTF8 --locale=C >/dev/null
 "${as_server[@]}" "$bin/pg_ctl" -D "$work/data" -l "$work/server.log" -w \
-  -o "-c listen_addresses='' -c unix_socket_directories='$work' -c fsync=off -c wal_level=logical" start >/dev/null
+  -o "-c listen_addresses='' -c unix_socket_directories='$work' -c fsync=off -c wal_level=logical \
+  -c shared_preload_libraries=pg_cron -c cron.database_name=goalwren -c cron.use_background_workers=on" start >/dev/null
 
 export PGHOST=$work PGUSER=supabase_admin PGDATABASE=goalwren
 unset PGPORT PGPASSWORD PGSERVICE

@@ -1,0 +1,14 @@
+{
+  "$schema": "../worker/node_modules/wrangler/config-schema.json",
+  // The landing page: only files, no code of ours runs there. GitHub puts it on Cloudflare from `main`.
+  "name": "goalwren-landing",
+  "compatibility_date": "2026-12-17",
+  // Its address until there is a domain.
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
