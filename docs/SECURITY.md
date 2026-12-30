@@ -62,7 +62,7 @@ These stay, and we know them.
 
 | Where | What |
 |---|---|
-| Android | The app opens, and signing in, reminders, the export and a fingerprint work with the security policy |
+| Android | The export and a fingerprint work with the security policy. That the app opens, signs in, goes back and reminds with the app closed is tried on an emulated Android 14 with every change |
 | Android | A tap on a reminder opens Goalwren once, also when it is already open |
 | Android | Today with yesterday's line, with a lock set: recent apps show an empty picture |
 | Android 12 and up | Copying to a new phone brings Goalwren without its data |

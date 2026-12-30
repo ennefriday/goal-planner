@@ -10,14 +10,19 @@ const WALK = '00000000-0000-4000-8000-000000000002'
 const said = async (device: AndroidDevice, command: string) =>
   String(await device.shell(command)).trim()
 
+/**
+ * A test app also logs every "no" of a plugin, though the app expects these: nothing is stored yet, no export was left
+ * behind, and what was asked before the made-up server was there. Nothing can reach a real one from here.
+ */
+const EXPECTED =
+  /Item with given key does not exist|'rmdir' failed because file at|Failed to load|net::ERR/
+
 /** Opens the app as a tap on its icon does, and gives its page. */
 async function open(device: AndroidDevice, server: FakeSupabase, problems: string[]) {
   await said(device, `am start -W -n ${APP}/app.goalwren.mobile.MainActivity`)
   const page = await (await device.webView({ pkg: APP })).page()
   page.on('console', (message) => {
-    // What was asked before the made-up server was there. Nothing can reach a real one from here.
-    if (message.type() === 'error' && !/Failed to load|net::ERR/.test(message.text()))
-      problems.push(message.text())
+    if (message.type() === 'error' && !EXPECTED.test(message.text())) problems.push(message.text())
   })
   page.on('pageerror', (error) => problems.push(String(error)))
   await server.serve(page)

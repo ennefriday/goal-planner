@@ -315,7 +315,7 @@ jobs:
   # One name that stands for all of them. main only takes a commit on which this one passed (docs/setup/github.md).
   passed:
     name: All checks
-    needs: [code, database, screens, web, landing, android, changes, windows]
+    needs: [code, database, screens, web, landing, android, phone, changes, windows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
