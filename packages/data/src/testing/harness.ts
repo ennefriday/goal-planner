@@ -15,6 +15,8 @@ export interface TestServer {
   transport(user: string): Transport
   /** The user's current rows. */
   rows(user: string, table: TableName): Promise<WireRow[]>
+  /** Only the real one: puts this user's part of the database back to how it is now. */
+  backup?(user: string): Promise<() => Promise<void>>
 }
 
 export function fakeServer(): TestServer {

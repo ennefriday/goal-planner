@@ -4,7 +4,7 @@ import type { TableName } from '../tables'
 import type { Change, WireRow } from '../wire'
 
 export type ApplyAnswer =
-  | { ok: true; server_time: string; results: ChangeResult[] }
+  | { ok: true; server_time: string; rev: number; results: ChangeResult[] }
   | { ok: false; server_time: string; failed: Failure[] }
 
 export interface PullAnswer {
@@ -13,6 +13,9 @@ export interface PullAnswer {
   more: boolean
   reset: boolean
   server_time: string
+  /** When the server was last put back from a backup, and the last change number in it. An older server doesn't say. */
+  restored_at?: string | null
+  restored_rev?: number | null
 }
 
 /** How the sync engine reaches the server. The formats are in supabase/README.md. */

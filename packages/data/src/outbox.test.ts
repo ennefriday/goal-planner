@@ -18,6 +18,7 @@ const answer = async (status: 'applied' | 'outdated' | 'gone') =>
   confirm(
     world.store.db,
     (await send()).changes.map(({ id }) => ({ change_id: id, status })),
+    1,
   )
 /** A task the server already has. */
 const knownTask = async () => {
@@ -74,6 +75,7 @@ describe('answers', () => {
     await confirm(
       world.store.db,
       changes.map((change) => ({ change_id: change.id, status: 'gone' as const })),
+      1,
     )
     expect(await world.store.db.tasks.get(id)).toBeUndefined()
     expect(await queue()).toEqual([])

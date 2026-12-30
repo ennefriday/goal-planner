@@ -40,6 +40,16 @@ as $$
 $$;
 
 
+-- The time of the newest text of an entry that came back this way. An older one that comes later is a step on the way to it,
+-- also when the entry has been written on since.
+create table private.returned_texts (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  entry_id uuid not null,
+  at timestamptz not null,
+  primary key (user_id, entry_id)
+);
+alter table private.returned_texts enable row level security;
+
 -- What a device sends again after a restore. It differs from an ordinary change in two ways:
 --   * Deleting something this server never had leaves a marker, so no device that still has it brings it back, and what
 --     links to it can arrive.
@@ -58,7 +68,7 @@ declare
   text_id uuid;
   cur jsonb;
   cur_text uuid;
-  at timestamptz;
+  edited timestamptz;
   text_time timestamptz;
   restored timestamptz;
 begin
@@ -70,14 +80,14 @@ begin
     and exists (select from private.synced_tables where table_name = tbl)
   then
     cur := private.read_row(p_user, tbl, (p_change ->> 'row_id')::uuid);
-    at := least(date_trunc('milliseconds', (p_change ->> 'edited_at')::timestamptz), p_now);
+    edited := least(date_trunc('milliseconds', (p_change ->> 'edited_at')::timestamptz), p_now);
 
     if cur is null and fields ->> 'deleted_at' is not null and fields - 'deleted_at' = '{}'
       and (select can_delete from private.synced_tables where table_name = tbl)
     then
       rev := rev + 1;
       perform private.write_row(p_user, tbl, (p_change ->> 'row_id')::uuid, false, jsonb_build_object(
-        'purged_at', p_now, 'created_at', at, 'updated_at', p_now, 'rev', rev));
+        'purged_at', p_now, 'created_at', edited, 'updated_at', p_now, 'rev', rev));
       status := 'gone';
       return;
     end if;
@@ -89,8 +99,10 @@ begin
 
   if text_id is not null then
     cur_text := cur ->> 'text_change_id';
-    if cur_text is not null and exists (
-      select from private.applied_changes a where a.user_id = p_user and a.change_id = text_id)
+    if cur_text is not null and (
+      exists (select from private.applied_changes a where a.user_id = p_user and a.change_id = text_id)
+      or exists (select from private.returned_texts r
+        where r.user_id = p_user and r.entry_id = (p_change ->> 'row_id')::uuid and r.at > edited))
     then
       status := 'outdated'; -- it was here before, so what stands there now came after it
       return;
@@ -104,10 +116,10 @@ begin
       where a.user_id = p_user and a.change_id = cur_text and a.applied_at > restored)
     then
       text_time := cur -> 'field_times' ->> 'body';
-      if at < text_time then
+      if edited < text_time then
         status := 'outdated';
         return;
-      elsif at > text_time then
+      elsif edited > text_time then
         p_change := p_change || jsonb_build_object('base', cur_text);
       end if;
     end if;
@@ -116,7 +128,10 @@ begin
   select e.rev, e.status, e.copy_id, e.missing into rev, status, copy_id, missing
     from private.apply_edit(p_user, p_change, p_now, rev) e;
 
-  if text_id is not null then
+  if text_id is not null and status = 'applied' then
+    insert into private.returned_texts as r (user_id, entry_id, at)
+      values (p_user, (p_change ->> 'row_id')::uuid, edited)
+      on conflict (user_id, entry_id) do update set at = greatest(r.at, excluded.at);
     -- Under its first id, so an edit that was written on top of it still finds it.
     update public.journal_entries set text_change_id = text_id
       where user_id = p_user and text_change_id = (p_change ->> 'id')::uuid;
@@ -140,6 +155,14 @@ create function private.apply_change(
 language plpgsql set search_path = ''
 as $$
 begin
+  -- `restored` is the last restore the device knows of. After a newer one it has to send again what was lost, and before
+  -- that its changes would meet rows that aren't there. Older apps don't say it, and are served as before.
+  if p_change ? 'restored' and exists (
+    select from public.user_sync s
+    where s.user_id = p_user and private.iso(s.restored_at) is distinct from p_change ->> 'restored')
+  then
+    perform private.fail('restored');
+  end if;
   if p_change -> 'again' = 'true' then
     select a.rev, a.status, a.copy_id, a.missing into rev, status, copy_id, missing
       from private.apply_again(p_user, p_change, p_now, rev) a;

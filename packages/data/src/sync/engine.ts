@@ -1,12 +1,13 @@
 import { addDays } from '@goalwren/domain'
 import { liveQuery } from 'dexie'
+import { sendAgain } from '../again'
 import { type Database, type Entry, NEW_STATE, type SyncState } from '../db'
 import { type Incoming, saveIncoming } from '../incoming'
 import { confirm, discardRefused, type Failure, reject, retryFailed, takeBatch } from '../outbox'
 import type { Store } from '../store'
 import { nameOf, type TableName } from '../tables'
 import type { Change } from '../wire'
-import { type Transport, TransportError } from './transport'
+import { type PullAnswer, type Transport, TransportError } from './transport'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -176,33 +177,55 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     return { offset, measuredAt: now }
   }
 
+  /** Was the server put back from a backup since this device last heard of it? Then it needs what it lost. */
+  const isRestored = async (answer: PullAnswer) => {
+    const known = (await state()).restoredAt ?? null
+    const restoredAt = answer.restored_at ?? null
+    const isNews = restoredAt !== known
+    if (!isNews && !answer.reset) return false
+    // A server that is behind without saying since when: then it may lack anything.
+    await sendAgain(db, { restoredAt, rev: (isNews && answer.restored_rev) || 0 })
+    return true
+  }
+
   const push = async () => {
     let limit = MAX_CHANGES
     for (;;) {
       looked = new Set(sendable(await db.outbox.toArray()))
       if (looked.size === 0) return
-      let { rev, offset, measuredAt } = await state()
-      if (offset === null || Math.abs(device.now() - measuredAt) > REGULARLY) {
-        // The clock may have changed since. Check it first, so no edit goes out with a wrong time.
+      let { rev, offset, measuredAt, restoredAt } = await state()
+      const isLongAgo = Math.abs(device.now() - measuredAt) > REGULARLY
+      if (offset === null || isLongAgo || restoredAt === undefined) {
+        // The clock may have changed since. Check it first, so no edit goes out with a wrong time. The server may have
+        // been put back as well, and then it wouldn't know what these changes are about.
         const askedAt = device.now()
-        const { server_time } = await reach(transport.pull(rev, 1))
-        const clock = compareClocks(askedAt, server_time)
+        const answer = await reach(transport.pull(rev, 1))
+        const clock = compareClocks(askedAt, answer.server_time)
         await db.state.update('sync', clock)
         offset = clock.offset
+        if (await isRestored(answer)) continue
+        restoredAt = answer.restored_at ?? null
+        await db.state.update('sync', { restoredAt })
       }
 
       const batch = await takeBatch(db, limit, { serverNow: device.now() + offset, offset })
       if (batch.changes.length === 0) return
       const askedAt = device.now()
       try {
-        const answer = await reach(transport.apply(batch.changes))
+        const restored = restoredAt ?? null
+        const answer = await reach(
+          transport.apply(batch.changes.map((change) => ({ ...change, restored }))),
+        )
         await db.state.update('sync', compareClocks(askedAt, answer.server_time))
+        if (!answer.ok && answer.failed.some(({ code }) => code === 'restored')) {
+          if (await isRestored(await reach(transport.pull(rev, 1)))) continue
+        }
         const settled = answer.ok
-          ? await confirm(db, answer.results)
+          ? await confirm(db, answer.results, answer.rev)
           : await reject(db, answer.failed, batch.fresh)
         // Without this, an answer that names none of our changes would be asked for again and again.
         if (settled === 0) throw new Error('The answer does not match what was sent')
-        if (answer.ok) sent.push(...batch.changes)
+        if (answer.ok) sent.push(...batch.changes.filter(({ again }) => !again))
       } catch (error) {
         if (!(error instanceof TransportError) || error.problem !== 'refused') throw error
         // Something in the batch can't even be read. Halve it until that one change is alone.
@@ -236,7 +259,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     await saveIncoming(db, parts.flat(), { todayReady: true })
   }
 
-  const pull = async () => {
+  /** Returns false when there is something to send first, because the server turned out to be a restored one. */
+  const pull = async (): Promise<boolean> => {
     const { lastSyncAt, complete, todayReady, rev } = await state()
     if (lastSyncAt && device.now() - Date.parse(lastSyncAt) > AWAY_TOO_LONG) {
       // Forgets the date too. If this is cut off, the next sync goes on instead of starting over again.
@@ -252,9 +276,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       const before = await state()
       const askedAt = device.now()
       const answer = await reach(transport.pull(before.rev, MAX_ROWS))
-      // On a `reset`, `rev` is 0 and there is more: the loop downloads everything over what is here.
+      if (await isRestored(answer)) return false
       await saveIncoming(db, answer.rows, {
         rev: answer.rev,
+        restoredAt: answer.restored_at ?? null,
         ...compareClocks(askedAt, answer.server_time),
         ...(!answer.more && {
           complete: true,
@@ -262,7 +287,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
           lastSyncAt: new Date(device.now()).toISOString(),
         }),
       })
-      if (!answer.more) return
+      if (!answer.more) return true
     }
   }
 
@@ -300,8 +325,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     const wasOnline = signals.isOnline()
     show({ phase: 'syncing' })
     try {
-      await push()
-      await pull()
+      do await push()
+      while (!(await pull()))
       failures = 0
       const progress = await readProgress()
       showProgress(progress)

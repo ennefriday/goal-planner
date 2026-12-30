@@ -26,6 +26,18 @@ interface ServerRow {
   row: Row<TableName>
 }
 
+/** What the server said about a row, beyond the row itself. Only needed if it is ever put back from a backup. */
+export interface FieldTimes {
+  table: TableName
+  id: string
+  /** When each field was last edited, by the server's names. Missing means never since the row was made. */
+  times: Record<string, string>
+  /** Journal texts the server took, while this device hasn't fetched yet what came of them. */
+  texts?: Change[]
+  /** The row is gone for good, since this change number and moment. */
+  gone?: { rev: number; at: string }
+}
+
 export interface SyncState {
   id: 'sync'
   /** The last change number this device has received. */
@@ -36,6 +48,8 @@ export interface SyncState {
   lastSyncAt: string | null
   /** Goes up whenever rows may have changed without a new `rev` or an edit. */
   settled: number
+  /** The server's last restore from a backup that this device knows of. Undefined until a server has been asked. */
+  restoredAt?: string | null
   /** While a new device downloads: is Today's data here, and is all of it? */
   todayReady: boolean
   complete: boolean
@@ -57,6 +71,7 @@ export const NEW_STATE: SyncState = {
 export type Database = Dexie & { [T in TableName]: Table<Row<T>, string> } & {
   outbox: Table<Entry, number, Omit<Entry, 'seq'> & { seq?: number }>
   server_rows: Table<ServerRow, [string, string]>
+  field_times: Table<FieldTimes, [string, string]>
   state: Table<SyncState, string>
 }
 
@@ -102,5 +117,9 @@ export function createDatabase(userId: string): Database {
     server_rows: '[table+id]',
     state: 'id',
   })
+  // The older app left these out of what it downloaded, so everything is downloaded once more.
+  db.version(2)
+    .stores({ field_times: '[table+id]' })
+    .upgrade((tx) => tx.table('state').update('sync', { rev: 0 }))
   return db
 }

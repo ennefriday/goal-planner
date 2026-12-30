@@ -2,6 +2,7 @@
  * The outbox: changes on their way to the server. A row with entries here always equals the server's copy
  * (kept in `server_rows`) with these entries laid over it, oldest first.
  */
+import { noteSent } from './again'
 import type { Database, Entry } from './db'
 import { ID_COLUMNS, type Row, type TableName } from './tables'
 import { type Change, fromWire, later, toSnake } from './wire'
@@ -29,7 +30,7 @@ const entriesFor = (db: Database, table: TableName, rowId: string) =>
 export function overlay<T extends Row<TableName>>(row: T, change: Change): T {
   const next = { ...row, ...fromWire(change.fields) }
   next.updatedAt = later(row.updatedAt, change.edited_at)
-  if (hasText(change)) Object.assign(next, { textChangeId: change.id })
+  if (hasText(change)) Object.assign(next, { textChangeId: change.text_id ?? change.id })
   return next
 }
 
@@ -157,9 +158,9 @@ export function takeBatch(
 
 /**
  * The server has these changes. Takes them out, and settles the rows they were laid over.
- * Returns how many there were.
+ * `rev` is the server's change number after them. Returns how many there were.
  */
-export function confirm(db: Database, results: ChangeResult[]): Promise<number> {
+export function confirm(db: Database, results: ChangeResult[], rev: number): Promise<number> {
   return db.transaction('rw', db.tables, async () => {
     const statuses = new Map(results.map((result) => [result.change_id, result.status]))
     const rows = new Map<string, { table: TableName; id: string }>()
@@ -173,9 +174,14 @@ export function confirm(db: Database, results: ChangeResult[]): Promise<number> 
       rows.set(`${table}:${id}`, { table, id })
       if (status === 'gone') await forget(db, table, id)
       const known = await db.server_rows.get([table, id])
-      if (!known) continue
+      if (status === 'applied' || status === 'repeat') await noteSent(db, entry, known?.row)
+      if (!known) {
+        // Not its real number, which comes with the next pull, but it says that the server has the row by now.
+        await db.table(table).update(id, { rev })
+        continue
+      }
       if (status === 'applied') {
-        await db.server_rows.put({ ...known, row: overlay(known.row, entry.change) })
+        await db.server_rows.put({ ...known, row: { ...overlay(known.row, entry.change), rev } })
       }
       // The answer to a repeat doesn't say whether it won the first time. It did, unless this device knows of
       // a later edit. Either way the next pull brings the truth, so don't claim a newer time than we know.
@@ -183,7 +189,7 @@ export function confirm(db: Database, results: ChangeResult[]): Promise<number> 
       if (status === 'repeat' && updatedAt <= entry.change.edited_at) {
         await db.server_rows.put({
           ...known,
-          row: { ...overlay(known.row, entry.change), updatedAt },
+          row: { ...overlay(known.row, entry.change), updatedAt, rev },
         })
       }
     }

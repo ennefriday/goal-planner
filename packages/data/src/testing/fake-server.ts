@@ -126,7 +126,7 @@ export class FakeServer {
     }
     if (failed.length > 0) return { ok: false, server_time, failed }
     this.accounts.set(user, copy)
-    return { ok: true, server_time, results }
+    return { ok: true, server_time, rev: copy.rev, results }
   }
 
   private applyOne(

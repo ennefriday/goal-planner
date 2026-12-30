@@ -156,8 +156,12 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     if (chance(0.15)) await device.restart()
   }
 
+  let restore = await server.backup?.(user)
   for (let step = 0; step < steps; step++) {
     const device = pick(devices)
+    // Now and then the server is lost and put back to an earlier state.
+    if (chance(0.03)) restore = await server.backup?.(user)
+    if (chance(0.03)) await restore?.()
     try {
       if (chance(0.3)) await syncBadly(device)
       else await act(device)
