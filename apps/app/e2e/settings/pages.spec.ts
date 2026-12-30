@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
+import app from '../../package.json' with { type: 'json' }
 import type { FakeSupabase } from '../fake-supabase'
 import { expect, goTo, test } from '../signed-in'
 import { openPage, pageLink, pageList, screenIsHere } from './open'
@@ -115,7 +116,7 @@ test('the list says what is set now, and what needs a look', async ({ page, serv
   await expect(pageLink(page, 'Your day')).toContainText('Ends at midnight')
   await expect(pageLink(page, 'Notifications')).toContainText('On')
   await expect(pageLink(page, 'Journal lock')).toContainText('Off')
-  await expect(pageLink(page, 'About')).toContainText('0.1.0')
+  await expect(pageLink(page, 'About')).toContainText(app.version)
 
   // A change that can't be sent shows on the first line.
   server.down = true
@@ -266,7 +267,7 @@ test('deleting the account asks for the email, then leaves nothing behind', asyn
 
 test('about says the version, three lines on privacy and the licences', async ({ page }) => {
   await page.goto('/settings/about')
-  await expect(page.getByText('Goalwren 0.1.0')).toBeVisible()
+  await expect(page.getByText(`Goalwren ${app.version}`)).toBeVisible()
   await expect(page.getByRole('list', { name: 'Privacy' }).getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: 'Open-source licences' }).click()
   const licences = region(page, 'Licences')
