@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+<!-- What another app can be handed: only the files of an export (save-file.ts in packages/platform). -->
+<paths>
+    <cache-path name="export" path="export/" />
 </paths>
