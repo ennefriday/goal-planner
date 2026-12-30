@@ -83,7 +83,7 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/setup/push.md` | What the owner sets up for push: Firebase and Cloudflare |
 | `docs/setup/windows.md` | What the owner sets up for Windows updates: the signing key |
 | `docs/LANDING.md` | Landing page story, words, download flow |
-| `docs/RELEASE.md` | Plan for the release: backups, security, signing, versions, crash reports, speed |
+| `docs/RELEASE.md` | Plan for the release: backups, security, signing, versions, crash reports, speed. Also the steps for the backups and a restore |
 
 Written when their part starts: TESTING, SECURITY, MIGRATION-EXPO (all in `docs/`), and README.
 
