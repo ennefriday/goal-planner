@@ -40,9 +40,9 @@ export function headers(pages: string[], { formKey }: Pick<Config, 'formKey'>): 
   Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
 
-# Their names change with what is in them.
+# Not for good, although their names change with what is in them: a file that is missing for a moment gets this too.
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=3600
 `
 }
 

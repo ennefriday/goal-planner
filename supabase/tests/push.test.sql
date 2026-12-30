@@ -322,6 +322,40 @@ insert into private.push_devices (user_id, device_id, platform, token, items, ne
 select is(jsonb_array_length(pg_temp.take(100000)), 200, 'At most 200 in one call, whatever is asked');
 delete from private.push_devices;
 
+-- Accounts take turns
+select tests.new_user('c');
+insert into private.push_devices (user_id, device_id, platform, token, items, next_at)
+  select tests.id('a'), gen_random_uuid(), 'android', 'loud ' || n, (select jsonb_agg(pg_temp.item(i, '-1 minute'))
+    from generate_series(1, 200) i), now() - interval '1 minute' from generate_series(1, 10) n;
+insert into private.push_devices (user_id, device_id, platform, token, items, next_at)
+  select tests.id(who), tests.id(who || ' phone'), 'android', who, (select jsonb_agg(pg_temp.item(i, ago))
+    from generate_series(1, 3) i), now() + ago from (values ('b', interval '-2 seconds'), ('c', '-1 second')) v (who, ago);
+create function pg_temp.taken(n int) returns text language sql as $$
+  select string_agg(who || ' ' || pushes, ', ' order by who) from (
+    select (select name from unnest('{a,b,c}'::text[]) name where tests.id(name)::text = j ->> 'user') as who,
+      sum(jsonb_array_length(j -> 'show') + least(jsonb_array_length(j -> 'clear'), 1)) as pushes
+    from jsonb_array_elements(pg_temp.take(n)) j group by 1) each
+$$;
+savepoint turns;
+select is(pg_temp.taken(40), 'a 34, b 3, c 3', 'One account with 2,000 waiting: everyone else is served first, and it gets the rest');
+rollback to turns;
+select is(pg_temp.taken(7), 'a 3, b 2, c 2', 'When not all fits, each gets one in turn, the oldest first');
+rollback to turns;
+select is(pg_temp.taken(2), 'a 1, b 1', 'also when there are more accounts than places');
+delete from private.push_devices;
+insert into private.push_devices (user_id, device_id, platform, token, items, told, next_at)
+  select tests.id('a'), gen_random_uuid(), 'android', 'own ' || n, (select jsonb_agg(pg_temp.item(i, '0'))
+    from generate_series(1, 9) i), jsonb_build_array(jsonb_build_object('at', private.iso(now()), 'slot', pg_temp.slot('x'))),
+    now() from generate_series(1, 4) n;
+select is(pg_temp.taken(40), 'a 40', 'Nobody else is waiting: all of an account''s devices get everything at once');
+delete from private.push_devices;
+insert into private.push_devices (user_id, device_id, platform, token, items, next_at) values
+  (tests.id('a'), tests.id('off'), 'android', 'off', jsonb_build_array(pg_temp.item(1, '-5 hours'), pg_temp.item(2, '1 day')),
+    now() - interval '5 hours');
+select is(pg_temp.take(), '[]', 'What is over four hours late is not sent');
+select is(pg_temp.ids((pg_temp.device('off')).items), '2', 'and leaves the list');
+delete from private.push_devices;
+
 -- Browsers wait until the Worker can send to them
 select tests.login('a');
 select public.save_push_plan(tests.id('browser'), 'web', '{"endpoint": "x"}', jsonb_build_array(pg_temp.item(1, '1 minute')));

@@ -128,10 +128,8 @@ release and of a restore, `MIGRATION-EXPO.md`, and an up-to-date `README.md`.
 | A free Sentry account | 5 minutes | Crash reports |
 | A second, empty Supabase project | 5 minutes | The restore for real |
 | Later: Google's free developer account | 15 minutes | Installing on other people's phones |
-| Making the repo private, or deciding that it stays public | 1 minute | The user wanted it private when done |
 
-A private repo has a monthly limit on free build minutes, and our checks use many. Before the switch they are measured,
-and made fewer if needed.
+The repo stays public: decided by the user on 2026-12-30. No secret is in it.
 
 ## Not in this phase
 

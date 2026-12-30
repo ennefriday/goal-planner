@@ -132,6 +132,19 @@ wait "${pids[@]}"
 sql -c "select j ->> 'token' from jsonb_array_elements(public.take_pushes('$secret', 200)) j" >"$tmp/worker9"
 check "$(sort -u "$tmp"/worker? | wc -l) $(cat "$tmp"/worker? | wc -l)" "200 200" \
   "Eight Workers at once hand out every push, and none twice"
+# Now a loud account with more than fits, and a quiet one: each Worker shares out what is left
+sql -o /dev/null -c "delete from private.push_devices" -c "insert into private.push_devices (user_id, device_id, platform, token, items, next_at)
+  select tests.id('push ' || who), gen_random_uuid(), 'android', who || ' ' || n, (select jsonb_agg(jsonb_build_object('id', i,
+    'at', private.iso(now() - (3 - who) * interval '1 second'))) from generate_series(1, 20) i), now() - interval '10 seconds'
+  from (values (1, 10), (2, 1)) v (who, phones), generate_series(1, phones) n"
+pids=()
+for n in 1 2 3 4; do
+  sql -c "set role anon" -c "select j ->> 'token' || ' ' || (i ->> 'id')
+    from jsonb_array_elements(public.take_pushes('$secret', 40)) j, jsonb_array_elements(j -> 'show') i" >"$tmp/fair$n" & pids+=($!)
+done
+wait "${pids[@]}"
+check "$(sort -u "$tmp"/fair? | wc -l) $(cat "$tmp"/fair? | wc -l)" "160 160" "Four Workers at once share out four full turns, none twice"
+check "$(grep -h '^2 ' "$tmp"/fair? | wc -l)" 20 "and the quiet account has all of its own"
 pids=()
 for n in $(seq 10) $(seq 10); do
   for who in 1 2; do

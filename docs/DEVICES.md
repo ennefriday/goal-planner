@@ -161,8 +161,10 @@ Built. Not yet on Cloudflare, and never opened on a real iPhone.
   Goalwren to the home screen again. Until there is a domain, only the owner should use it.
 - `apps/app/web/static/_headers` holds the security policy. It is as strict as in the Windows app, plus Google's two addresses
   for push. A test compares the two.
-- Files with a name of their own for each version may be kept for a year. Everything else is asked for again each time: the
-  page, the service worker and `windows/latest.json`.
+- Browsers keep files with a name of their own for each version for an hour, then ask if they are still the same. Not
+  longer, because Cloudflare puts the same rule on a file that is missing while a new version is on its way. Opening the app
+  doesn't wait for this: its service worker has the files. Everything else is asked for again each time: the page, the
+  service worker and `windows/latest.json`.
 - The Windows installer and its `latest.json` go along into `/windows/`, once GitHub makes signed ones. Cloudflare takes
   files up to 25 MB.
 - Search engines are asked to stay away from the app. Nothing counts or follows visitors.
