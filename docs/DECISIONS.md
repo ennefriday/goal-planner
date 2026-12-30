@@ -196,6 +196,8 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 188 | Backups go to a second, private GitHub repo, locked with a key only the owner has. | Supabase's free plan makes none, and this repo is public | The user |
 | 189 | After a crash the app asks before it sends a report. | Nothing leaves the device by itself | The user |
 | 190 | Only the owner uses Goalwren until there is a domain. | Resend without one sends to its own account only | The user |
+| 191 | The database keeps no statistics about anything people write or choose. | Found by the security review: Postgres's guesses show through the API and cover everybody's rows | Claude |
+| 192 | The owner approves a release before it is signed, not after. | The approval is what unlocks the signing keys | Claude, from the security review |
 
 ## To recheck before release
 
