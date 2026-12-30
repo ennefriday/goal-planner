@@ -10,6 +10,8 @@ import { readNote, saveNote } from './phone-store'
 
 const KEY = 'goalwren.reminder-taps'
 const REMEMBERED = 100
+/** After failing this often, a tap is given up. Otherwise it would be tried for ever. */
+const TRIES = 3
 /** A little longer than a missed day can still be ticked. */
 const KEEP_SNOOZE = 4 * 24 * 60 * 60_000
 
@@ -19,6 +21,8 @@ export type Tap = {
   /** When the notification came, and when it was tapped, as ISO times. */
   at: string
   tapped: string
+  /** How often it could not be handled. */
+  failed?: number
 }
 type SavedSnooze = { slots: readonly ReminderSlot[]; until: string }
 type Taps = {
@@ -35,18 +39,24 @@ type Old = { slots?: unknown; slot?: unknown }
 function load(): Taps {
   const saved = readNote<Partial<Taps>>(KEY, {})
   const now = new Date().toISOString()
+  const isAboutSomething = ({ slots }: { slots: readonly ReminderSlot[] }) => slots.length > 0
   return {
     seen: saved.seen ?? [],
-    waiting: (saved.waiting ?? []).map((tap: Tap & Old) => ({
-      action: tap.action,
-      slots: readSlots(tap.slots ?? tap.slot),
-      at: tap.at ?? now,
-      tapped: tap.tapped ?? now,
-    })),
-    snoozes: (saved.snoozes ?? []).map((snooze: SavedSnooze & Old) => ({
-      slots: readSlots(snooze.slots ?? snooze),
-      until: snooze.until,
-    })),
+    waiting: (saved.waiting ?? [])
+      .map((tap: Tap & Old) => ({
+        action: tap.action,
+        slots: readSlots(tap.slots ?? tap.slot),
+        at: tap.at ?? now,
+        tapped: tap.tapped ?? now,
+        ...(tap.failed && { failed: tap.failed }),
+      }))
+      .filter(isAboutSomething),
+    snoozes: (saved.snoozes ?? [])
+      .map((snooze: SavedSnooze & Old) => ({
+        slots: readSlots(snooze.slots ?? snooze),
+        until: snooze.until,
+      }))
+      .filter(isAboutSomething),
   }
 }
 
@@ -83,13 +93,28 @@ export const currentSnoozes = (): Snooze[] =>
 
 let last: Promise<void> = Promise.resolve()
 
-/** Gives each waiting tap to `handle`, one at a time. If that fails, the tap waits for the next try. */
+/**
+ * Gives each waiting tap to `handle`, one at a time. If that fails, the tap waits for the next try, and the others don't
+ * wait for it.
+ */
 export function handleTaps(handle: (tap: Tap) => Promise<void>): Promise<void> {
   const next = last.then(async () => {
+    const problems: unknown[] = []
     for (const tap of useTaps.getState().waiting) {
-      await handle(tap)
+      try {
+        await handle(tap)
+      } catch (error) {
+        problems.push(error)
+        tap.failed = (tap.failed ?? 0) + 1
+        if (tap.failed < TRIES) {
+          // Only noted. A new list would be handled again at once.
+          save({})
+          continue
+        }
+      }
       save({ waiting: useTaps.getState().waiting.filter((each) => each !== tap) })
     }
+    if (problems.length > 0) throw problems[0]
   })
   // A failure must not stop the next try.
   last = next.catch(() => {})

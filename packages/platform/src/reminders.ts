@@ -301,7 +301,7 @@ function toReminder(source: {
 }): Reminder | undefined {
   // Older versions of the app kept one `slot`.
   const { at, slots, slot } = (source.extra ?? {}) as Partial<Extra> & { slot?: unknown }
-  if (typeof at !== 'string') return undefined
+  if (typeof at !== 'string' || Number.isNaN(Date.parse(at))) return undefined
   const { id, title, body } = source
   return { id, title, body, at: new Date(at), slots: readSlots(slots ?? slot) }
 }

@@ -79,6 +79,46 @@ it('keeps the tap when handling it fails, and tries again', async () => {
   expect(handle).toHaveBeenCalledOnce()
 })
 
+it('a tap that fails holds up no other, and is given up after three tries', async () => {
+  vi.setSystemTime(new Date('2026-12-23T05:01:00Z'))
+  taps.recordTap(tap('done', { slots: [{ ...slot, id: 'bad' }] }))
+  taps.recordTap(tap('done', { id: 8, slots: [{ ...slot, id: 'good' }] }))
+  const handled: (string | undefined)[] = []
+  const handle = async ({ slots }: { slots: readonly ReminderSlot[] }) => {
+    handled.push(slots[0]?.id)
+    if (slots[0]?.id === 'bad') throw new Error('no')
+  }
+  await expect(taps.handleTaps(handle)).rejects.toThrow('no')
+  expect(handled.splice(0)).toEqual(['bad', 'good'])
+  // The tries are counted over a restart too.
+  await restart()
+  await expect(taps.handleTaps(handle)).rejects.toThrow('no')
+  await restart()
+  await expect(taps.handleTaps(handle)).rejects.toThrow('no')
+  expect(handled.splice(0)).toEqual(['bad', 'bad'])
+  await restart()
+  await taps.handleTaps(handle)
+  expect(handled).toEqual([])
+})
+
+it('a tap about nothing real that an older version kept is gone after the update', async () => {
+  const bad = { ...slot, day: 'garbage' }
+  const kept = {
+    waiting: [{ action: 'done', slots: [bad] }],
+    snoozes: [{ slots: [bad], until: 'x' }],
+  }
+  notes.set('goalwren.reminder-taps', JSON.stringify(kept))
+  await restart()
+  expect(taps.useTaps.getState()).toMatchObject({ waiting: [], snoozes: [] })
+})
+
+it('a failure alone starts no new try by itself', async () => {
+  taps.recordTap(tap('done'))
+  const { waiting } = taps.useTaps.getState()
+  await expect(taps.handleTaps(() => Promise.reject(new Error('no')))).rejects.toThrow('no')
+  expect(taps.useTaps.getState().waiting).toBe(waiting)
+})
+
 it('snoozes for ten minutes from the tap, once per tap, and a new snooze replaces the old', async () => {
   taps.recordTap(tap('snooze'))
   vi.setSystemTime(new Date('2026-12-23T05:05:00Z'))

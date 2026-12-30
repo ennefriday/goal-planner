@@ -47,6 +47,28 @@ test.describe('a task', () => {
     await expect(taskSheet(page)).toHaveCount(0)
   })
 
+  test('works also after another app has handed over a tap that makes no sense', async ({
+    page,
+    openTasks,
+    server,
+    me,
+  }) => {
+    const ids = await openTasks(page, [{ title: 'Call Ada', due: 0, time: '15:00' }], '/')
+    const slot = { type: 'task', id: ids['Call Ada'], day: 'garbage', time: '15:00' }
+    for (const [id, extra] of [
+      { at: `${TODAY}T08:00:00.000Z`, slots: [slot] },
+      { at: 'garbage', slots: [{ ...slot, day: TODAY }] },
+    ].entries()) {
+      const notification = { id, title: 'x', body: '', extra }
+      await page.evaluate((tap) => window.phone.tap(tap), { actionId: 'done', notification })
+    }
+    // Longer than a tap needs.
+    await page.waitForTimeout(500)
+    expect(savedTasks(server, me)).toEqual(['Call Ada todo'])
+    await tapWhenItComes(page, 'Call Ada', 'done')
+    await expect.poll(() => savedTasks(server, me)).toEqual(['Call Ada done'])
+  })
+
   test('snoozes for ten minutes', async ({ page, openTasks }) => {
     await openTasks(page, [{ title: 'Call Ada', due: 0, time: '15:00' }], '/')
     await tapWhenItComes(page, 'Call Ada', 'snooze')
