@@ -221,6 +221,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 213 | One security policy for all apps, made from the Windows one, with named differences. | They can't drift apart | Claude, from the security review |
 | 214 | No secret key in the taps of Android's reminders. | Reminders already on their way have none, so taps without one would have to be accepted anyway | Claude |
 | 215 | With every change GitHub opens the test app on an emulated Android 14, and `main` waits for it. | Only there the real WebView, Keystore, alarms and Back button are tried | Claude |
+| 216 | Crash reports go out through our own small sender, not Sentry's library. | Theirs adds 57 to 90 KB to every start and collects taps, addresses and the console by itself. Ours can only send what is written down in it | Claude |
+| 217 | An error's own words are never sent, only one of the sentences we know. | A database error can quote anything that someone wrote | Claude |
+| 218 | A failed read from the device's database counts as a crash. | The screen only says that it couldn't open, and nobody would hear why | Claude |
+| 219 | Crash reports stay switched off, without question or setting, until there is an address for them. | No question whose answer goes nowhere | Claude |
 
 ## To recheck before release
 

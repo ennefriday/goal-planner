@@ -1,13 +1,22 @@
 # Progress
 
-Last updated: 2026-12-24
+Last updated: 2026-12-30
 
 ## Now
 
-Phases 0 to 6 are built. They are done once the user has used them on their phone (`ROADMAP.md`).
+Phases 0 to 9 are built, and most of Phase 10, the release. They are done once the user has used them on their phone
+(`ROADMAP.md`). The user has a Samsung Galaxy A04e with Android 14, a Windows computer and an iPhone.
 
 | Work | State |
 |---|---|
+| Release plan (Phase 10, `RELEASE.md`) | Approved by the user on 2026-12-30 |
+| Security reviews of the database, the apps and the servers, with every fix (`SECURITY.md`) | Done, live since 2026-12-30. Some parts still need real devices, listed there |
+| Password or code before an account is deleted, 25 MB for each account | Done, live |
+| Nightly locked backups, and devices that send again after a restore | Built and tested. The first real backup needs the user's keys (`RELEASE.md`, "Setting up the backups") |
+| Release button, signing, version 1.0.0, the line about a new version | Built, never pressed yet. Needs the user's keys (`setup/github.md`, `setup/android.md`, `setup/windows.md`) |
+| Crash reports that ask first | Built and tested, switched off until there is a Sentry address (`setup/crash-reports.md`). No real report has been sent |
+| Speed with three years of history | Measured on a slowed-down processor, see "Known bugs". Needs the user's phone |
+| The app on an emulated Android 14 | Tried with every change: opens, signs in, goes back, ticks, and reminds with the app closed |
 | Next.js removed, new workspace set up | Done |
 | Design tokens in both themes, tested against `DESIGN.md` | Done |
 | App shell: tabs, sidebar, theme setting | Done |
@@ -26,9 +35,9 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Every notification on the phone, its settings, and the bell (Phase 7, part 1, plan approved by the user on 2026-12-24) | Built and tested in the browser and on an imitated phone. Needs the user's phone |
 | Windows: reminders, window, updates (Phase 8, plan approved by the user on 2026-12-24) | Built. On GitHub's Windows a reminder came with the app closed, and stayed. A click on one needs the user's computer. Updates need the web address and the signing key |
 | Keyboard shortcuts and one search for the whole app (Phase 8) | Built and tested in the browser |
-| iPhone web version (Phase 8) | Built, tested in a browser with made-up Apple and Firebase answers. Needs the Cloudflare keys, the Firebase web values and a real iPhone |
+| iPhone web version (Phase 8) | Online since 2026-12-30: goalwren-web.ennefriday.workers.dev. Reminders need the Firebase web values. Needs a real iPhone |
 | Push (Phase 7, part 2) | Built and tested without a real push. Needs the keys (`setup/push.md`, part 2) and the user's phone |
-| Landing page (Phase 9, design approved by the user on 2026-12-25) | Built and tested in the browser. Goes online with the Cloudflare keys. Needs a try on real phones |
+| Landing page (Phase 9, design approved by the user on 2026-12-25) | Online since 2026-12-30: goalwren-landing.ennefriday.workers.dev. Needs a try on real phones |
 | A colour of its own for each goal, asked for by the user on 2026-12-25 | Built and tested in the browser. Needs the user's phone |
 | New logo: two corals over two violets, chosen by the user on 2026-12-25 | In the apps, the web version, the emails and the landing page. The user has to paste the two emails into Supabase again |
 | Calendar, progress charts and the weekly review (Phase 6, plan approved by the user on 2026-12-24) | Built and tested in the browser. Needs the user's phone |
@@ -52,10 +61,13 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 
 | Needed | For |
 |---|---|
-| Check that goalwren.app or goalwren.com is free, and buy one | Before the first APK is shared |
+| The backup key, the private repository and the database address: `RELEASE.md`, "Setting up the backups" | Nightly backups. There are none yet |
+| GitHub settings: `setup/github.md`. Then the Android key: `setup/android.md` | Version 1.0.0 |
+| Sentry account: `setup/crash-reports.md` | Crash reports |
+| A domain, such as goalwren.app or goalwren.com | Before anyone else is invited. Until then only the user uses Goalwren |
 | Google Cloud project for sign-in: part 2 of `setup/sign-in.md` | Google sign-in |
-| Two safe places to keep the Android signing key | Phase 0 |
-| Cloudflare: two-factor on, then part 2 of `setup/push.md` | Push (Phase 7, part 2) and the iPhone version's address |
+| Two safe places to keep the keys | Before the first key is made |
+| Cloudflare: two-factor on, then part 2 of `setup/push.md` | Push (Phase 7, part 2) |
 | Firebase web app and web push certificate: part 3 of `setup/push.md` | Reminders on an iPhone |
 | Signing key for Windows updates: `setup/windows.md` | Updates on Windows, before others get the app |
 
