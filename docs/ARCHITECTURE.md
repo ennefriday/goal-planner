@@ -106,7 +106,7 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
   set for each account on each device, and never synced.
 - Only a salted, slow hash of the PIN is kept (PBKDF2), in the same place as the login session.
 - After five wrong tries it waits: 30 seconds, then 1, 2, 5, 10 and 15 minutes. The wait only counts down while the
-  app is open, by a clock that can't be set, so a restart or another date doesn't make it shorter.
+  app is open, by a clock that can't be set, so neither a restart, another date nor more tabs make it shorter.
 - It locks after the chosen time out of sight, and also after that time without a key, a click or a touch (a minute for "at
   once"). The second is for a computer, where the window stays on the screen. `lock.used()` hears of each of them.
 - Forgotten: signing in again with the password, or with a code from the email, takes the lock off.

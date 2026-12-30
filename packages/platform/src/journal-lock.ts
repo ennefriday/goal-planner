@@ -119,6 +119,30 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
     await storage.setItem(key, JSON.stringify(next))
   }
 
+  /** One at a time, so that every try is counted. */
+  let turn: Promise<unknown> = Promise.resolve()
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const answer = turn.then(work)
+    turn = answer.catch(() => {})
+    return answer
+  }
+
+  /**
+   * Writes down how much of the wait is over. Several tabs count the same wait, and the shortest of theirs is right. But one
+   * that still counts an older wait takes over what is there now: a wrong try in another tab began a longer one.
+   */
+  const saveWait = async () => {
+    const there = await read()
+    if (!kept) return
+    if (!there) return load()
+    if (there.hash === kept.hash && there.wrong === kept.wrong) {
+      return save({ ...kept, waitLeft: Math.min(kept.waitLeft, there.waitLeft) })
+    }
+    kept = there
+    show(state.phase)
+    countDown()
+  }
+
   /**
    * The wait is time spent with the app open, by a clock that can't be set. So neither closing the app nor changing
    * the phone's date makes it shorter.
@@ -136,7 +160,7 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
       if (kept.waitLeft === 0) stopCounting()
       if (kept.waitLeft === 0 || now - savedAt >= SAVE_WAIT_EVERY) {
         savedAt = now
-        void save(kept).catch((error) => console.error('Lock', error))
+        void inTurn(saveWait).catch((error) => console.error('Lock', error))
       }
       show(state.phase)
     })
@@ -189,13 +213,7 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
     return 'wrong'
   }
 
-  /** One at a time, so that every try is counted. */
-  let turn: Promise<unknown> = Promise.resolve()
-  const check = (pin: string): Promise<PinAnswer> => {
-    const answer = turn.then(() => tryPin(pin))
-    turn = answer.catch(() => {})
-    return answer
-  }
+  const check = (pin: string) => inTurn(() => tryPin(pin))
 
   return {
     state: () => state,

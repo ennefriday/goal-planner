@@ -15,8 +15,8 @@ function phone() {
   const time = { wall: 1_000_000_000, steady: 0 }
   let marked = false
   let timers = new Set<() => void>()
-  const start = async () => {
-    timers = new Set()
+  /** Another tab, next to those that are open. */
+  const open = async () => {
     const lock = openJournalLock('me', {
       storage: {
         getItem: async (key) => saved.get(key) ?? null,
@@ -34,10 +34,15 @@ function phone() {
     await lock.load()
     return lock
   }
+  const start = () => {
+    timers = new Set()
+    return open()
+  }
   return {
     saved,
     time,
     start,
+    open,
     /** Time passes while the app is open. */
     pass: (ms: number) => {
       time.wall += ms
@@ -163,6 +168,7 @@ describe('wrong tries', () => {
     lock.lockNow()
     await wrongly(lock, 5)
     device.pass(10_000)
+    await vi.waitFor(() => expect(device.kept().waitLeft).toBe(20_000))
     device.time.wall += 365 * 24 * 60 * MINUTE
     const again = await device.start()
     expect(again.state().waitLeft).toBe(20_000)
@@ -186,6 +192,42 @@ describe('wrong tries', () => {
     expect(again.state().waitLeft).toBe(30_000)
     await trying
   })
+
+  it('more tabs don’t make the wait shorter, nor longer', async () => {
+    const first = await device.start()
+    await first.setPin('4826')
+    first.lockNow()
+    await wrongly(first, 5)
+    const tabs = [first]
+    // The others open one after another, while it waits.
+    const pass = async (ms: number) => {
+      for (let gone = 0; gone < ms; gone += 250) {
+        device.pass(250)
+        await Promise.resolve()
+      }
+      await new Promise((done) => setTimeout(done))
+    }
+    for (let n = 0; n < 12; n++) {
+      await pass(1000)
+      tabs.push(await device.open())
+    }
+    const triesWithin = async (seconds: number) => {
+      let tries = 0
+      for (let gone = 0; gone < seconds; gone++) {
+        for (const tab of tabs) {
+          if (tab.state().waitLeft === 0 && (await tab.unlock('0000')) === 'wrong') tries++
+        }
+        await pass(1000)
+      }
+      return tries
+    }
+    // One when the 30 seconds are over, and one a minute later, as with a single tab.
+    expect(await triesWithin(18 + 60 + 10)).toBe(2)
+    expect(device.kept()).toMatchObject({ wrong: 7 })
+    // Two minutes from then on the right one opens it.
+    await pass(2 * MINUTE)
+    expect(await first.unlock('4826')).toBe('right')
+  }, 20_000)
 
   it('two tries at once are both counted', async () => {
     const lock = await device.start()
