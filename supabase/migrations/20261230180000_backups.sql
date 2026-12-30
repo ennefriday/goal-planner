@@ -42,22 +42,24 @@ as $$
 $$;
 
 
--- The time of the newest text of an entry that came back this way. An older one that comes later is a step on the way to it,
--- also when the entry has been written on since.
+-- The newest text of each entry that came back this way, for each line of history it came from. A line is what one server
+-- went through between two restores. Within it, each text was written on top of the one before.
 create table private.returned_texts (
   user_id uuid not null references auth.users (id) on delete cascade,
   entry_id uuid not null,
+  line timestamptz not null, -- the restore it began with, or -infinity
+  text_id uuid not null,
   at timestamptz not null,
-  primary key (user_id, entry_id)
+  primary key (user_id, entry_id, line)
 );
 alter table private.returned_texts enable row level security;
 
 -- What a device sends again after a restore. It differs from an ordinary change in these ways:
 --   * Deleting something this server never had leaves a marker, so no device that still has it brings it back, and what
 --     links to it can arrive.
---   * Journal text comes with `text_id`, the change that first wrote it. Text that the old server had was one line of
---     versions, each written on top of the one before. So here the later one follows the earlier one, without making an
---     "other version". Text written since the restore still gets the ordinary rules, where both are kept.
+--   * Journal text comes with `text_id`, the change that first wrote it, and `line`, the last restore the device knew of
+--     when it had this text. Where both texts are of one line, the later one follows the earlier one, without making an
+--     "other version". In all other cases nobody can know whether one was written on top of the other, and both are kept.
 create function private.apply_again(
   p_user uuid, p_change jsonb, p_now timestamptz, inout rev bigint,
   out status text, out copy_id uuid, out missing jsonb
@@ -67,12 +69,15 @@ as $$
 declare
   tbl text := p_change ->> 'table';
   fields jsonb := p_change -> 'fields';
-  text_id uuid;
+  first_id uuid;
   cur jsonb;
   cur_text uuid;
   edited timestamptz;
   text_time timestamptz;
-  restored timestamptz;
+  past timestamptz[];
+  from_line timestamptz := '-infinity';
+  line_end timestamptz; -- the next restore. Null when this server never went through that line
+  same_line private.returned_texts;
 begin
   missing := '[]';
   -- Anything malformed is left to apply_edit, which knows what to say about it.
@@ -106,30 +111,38 @@ begin
     end if;
 
     if tbl = 'journal_entries' and fields ? 'body' and private.is_kind(p_change -> 'text_id', 'uuid') then
-      text_id := p_change ->> 'text_id';
+      first_id := p_change ->> 'text_id';
     end if;
   end if;
 
-  if text_id is not null then
+  if first_id is not null then
     cur_text := cur ->> 'text_change_id';
-    if cur_text is not null and (
-      exists (select from private.applied_changes a where a.user_id = p_user and a.change_id = text_id)
-      or exists (select from private.returned_texts r
-        where r.user_id = p_user and r.entry_id = (p_change ->> 'row_id')::uuid and r.at > edited))
+    select s.restores into past from public.user_sync s where s.user_id = p_user;
+    if p_change ->> 'line' is not null and private.is_kind(p_change -> 'line', 'at') then
+      -- Devices know the moment to the millisecond.
+      from_line := (p_change ->> 'line')::timestamptz;
+      select r into from_line from unnest(past) r where private.iso(r) = p_change ->> 'line';
+      if found then
+        select min(r) into line_end from unnest(past) r where r > from_line;
+      else
+        from_line := (p_change ->> 'line')::timestamptz;
+      end if;
+    else
+      select min(r) into line_end from unnest(past) r;
+    end if;
+    select * into same_line from private.returned_texts r
+      where r.user_id = p_user and r.entry_id = (p_change ->> 'row_id')::uuid and r.line = from_line;
+
+    if cur_text is not null and (same_line.at > edited or exists (
+      select from private.applied_changes a where a.user_id = p_user and a.change_id = first_id))
     then
-      status := 'outdated'; -- it was here before, so what stands there now came after it
+      status := 'outdated'; -- it was here before, or a later one of its line was, so what stands there now came after it
       return;
     end if;
-    select s.restores[cardinality(s.restores)] into restored from public.user_sync s where s.user_id = p_user;
-    insert into private.applied_changes (user_id, change_id, content, applied_at)
-      values (p_user, text_id, private.sent_again(), coalesce(restored, p_now)) on conflict do nothing;
-    if found then
-      perform private.add_use(p_user, private.size_of_change());
-    end if;
-
-    if cur_text is not null and restored is not null and not exists (
+    -- What stands there was here before that line ended, so the line went through it.
+    if line_end is not null and not exists (
       select from private.applied_changes a
-      where a.user_id = p_user and a.change_id = cur_text and a.applied_at > restored)
+      where a.user_id = p_user and a.change_id = cur_text and a.applied_at > line_end)
     then
       text_time := cur -> 'field_times' ->> 'body';
       if edited < text_time then
@@ -138,18 +151,25 @@ begin
       elsif edited > text_time then
         p_change := p_change || jsonb_build_object('base', cur_text);
       end if;
+    elsif same_line.text_id is not null then
+      p_change := p_change || jsonb_build_object('base', same_line.text_id);
+    end if;
+    insert into private.applied_changes (user_id, change_id, content, applied_at)
+      values (p_user, first_id, private.sent_again(), p_now) on conflict do nothing;
+    if found then
+      perform private.add_use(p_user, private.size_of_change());
     end if;
   end if;
 
   select e.rev, e.status, e.copy_id, e.missing into rev, status, copy_id, missing
     from private.apply_edit(p_user, p_change, p_now, rev) e;
 
-  if text_id is not null and status = 'applied' then
-    insert into private.returned_texts as r (user_id, entry_id, at)
-      values (p_user, (p_change ->> 'row_id')::uuid, edited)
-      on conflict (user_id, entry_id) do update set at = greatest(r.at, excluded.at);
+  if first_id is not null and status = 'applied' then
+    insert into private.returned_texts as r (user_id, entry_id, line, text_id, at)
+      values (p_user, (p_change ->> 'row_id')::uuid, from_line, first_id, edited)
+      on conflict (user_id, entry_id, line) do update set text_id = excluded.text_id, at = excluded.at;
     -- Under its first id, so an edit that was written on top of it still finds it.
-    update public.journal_entries set text_change_id = text_id
+    update public.journal_entries set text_change_id = first_id
       where user_id = p_user and text_change_id = (p_change ->> 'id')::uuid;
   end if;
 end

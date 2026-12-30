@@ -35,6 +35,8 @@ export interface FieldTimes {
   times: Record<string, string>
   /** The server took a change of this device by this number, and what came of it hasn't been fetched yet. */
   sentBy?: number
+  /** The `line` of a text that was sent again. Until the row comes back, nobody knows what the server made of it. */
+  line?: string | null
   /** Journal texts the server took, while this device hasn't fetched yet what came of them. */
   texts?: Change[]
   /** The row is gone for good, since this change number and moment. */

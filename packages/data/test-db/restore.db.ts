@@ -255,6 +255,25 @@ it('unsent work on something the server lost arrives without a complaint', async
   expect(await texts()).toEqual(['Written on, away'])
 })
 
+it('a full account takes back what was lost as soon as there is room, with what was edited since', async () => {
+  const restore = await realServer.backup(user)
+  const id = await phone.data.tasks.create({ title: 'Lost' })
+  await phone.settle()
+  await restore()
+  await realServer.leaveRoom(user, 0)
+  await phone.settle()
+  expect(phone.sync.status()).toMatchObject({ full: true, problems: [] })
+  await phone.data.tasks.update(id, { title: 'Edited' })
+  await phone.settle()
+  await phone.data.tasks.update(id, { notes: 'And more' })
+  await phone.settle()
+  expect(phone.sync.status().problems).toEqual([])
+  await realServer.leaveRoom(user, 1_000_000)
+  await phone.settle() // It learns that there is room
+  await settleAll()
+  expect(await taskOn(laptop, id)).toMatchObject({ title: 'Edited', notes: 'And more' })
+})
+
 describe('deleting', () => {
   it('what was deleted after the backup stays deleted, what was restored stays', async () => {
     const [gone, back] = [
@@ -432,6 +451,25 @@ describe('journal text', () => {
     await restore()
     await settleAll()
     expect(await texts()).toEqual(['Earlier, from the phone', 'Later, from the laptop'])
+  })
+
+  it('texts of two restored servers that never met are both kept', async () => {
+    const id = await start()
+    const first = await realServer.backup(user)
+    await write(phone, id, 'From the phone')
+    await first()
+    const second = await realServer.backup(user)
+    await write(laptop, id, 'From the laptop')
+    await laptop.settle()
+    await second()
+    // This server has never heard of the laptop's text, and is lost before the laptop comes back.
+    await phone.settle()
+    const third = await realServer.backup(user)
+    await phone.settle()
+    await third()
+    await laptop.settle()
+    await settleAll()
+    expect(await texts()).toEqual(['From the laptop', 'From the phone'])
   })
 
   it('an answer about a text that got lost is found again, although another device brought it back', async () => {

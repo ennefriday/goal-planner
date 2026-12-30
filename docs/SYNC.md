@@ -87,7 +87,8 @@ A server that was put back from a backup is older than the devices. What they ha
 - **Deletions stay.** What was in the trash goes there again. What was gone for good goes into the trash if the backup still
   has it, for a week or more. If the server doesn't know it at all, it gets the empty marker, so no other device brings it back.
 - **Journal text.** What the old server had was one line of versions, so the latest one takes its place, without an "Other
-  version". Text that was written since then, or never sent, follows the usual rule, and both are kept. A text whose fate the
+  version". Text that was written since then, never sent, or known only to another restored server follows the usual rule, and
+  both are kept. A text whose fate the
   device hadn't heard yet is sent exactly as the first time.
 - Nothing is doubled: the ids are the same, and a second device that sends the same changes nothing.
 - The device sends everything it has when the number says nothing: the server is behind without saying since when, because

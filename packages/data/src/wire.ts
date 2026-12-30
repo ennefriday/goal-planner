@@ -16,6 +16,8 @@ export interface Change {
   restored?: string | null
   /** Journal text that is sent again: the change that first wrote it. */
   text_id?: string
+  /** With it: the last restore this device knew of when it had this text, or null. */
+  line?: string | null
 }
 
 export type WireRow = { id: string; rev: number; purged_at?: string | null } & Record<

@@ -64,6 +64,8 @@ export async function enqueue(
  */
 async function join(db: Database, older: Entry, newer: Change): Promise<Change | null> {
   if (older.sent && !older.failed) return null
+  // It may create the row on a restored server, and what comes after it has to know that.
+  if (older.change.again) return null
   const { fields, base, edited_at } = older.change
   if (hasText(older.change) && hasText(newer) && newer.base !== older.change.id) return null
 

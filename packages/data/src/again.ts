@@ -71,9 +71,11 @@ export async function noteSent(
   ])
   const texts = (kept?.texts ?? []).filter((text) => text.id !== change.id)
   if (isText && !change.again) texts.push(change)
+  const line = change.line === undefined ? kept?.line : change.line
   await db.field_times.put({
     ...{ table, id, times: { ...old, ...Object.fromEntries(now) }, sentBy: rev },
     ...(texts.length > 0 && { texts }),
+    ...(line !== undefined && { line }),
   })
 }
 
@@ -108,6 +110,12 @@ export function sendAgain(
   return db.transaction('rw', db.tables, async () => {
     const waiting = await db.outbox.orderBy('seq').toArray()
     await db.outbox.clear()
+    const line = (await db.state.get('sync'))?.restoredAt ?? null
+    const lines = new Map(
+      waiting.flatMap(({ rowId, change }) =>
+        change.line === undefined ? [] : [[rowId, change.line] as const],
+      ),
+    )
 
     const touched = await db.field_times
       .filter(({ gone, sentBy }) => (gone?.rev ?? sentBy ?? 0) > rev)
@@ -134,7 +142,10 @@ export function sendAgain(
           await db.table(table).delete(row.id)
           continue
         }
-        const changes = changesOf(table, base, kept, missing)
+        // A text that was on its way already, or came back unseen, is still of the line it was then.
+        const [sentAs, waitsAs] = [kept?.line, lines.get(row.id)]
+        const from = sentAs !== undefined ? sentAs : waitsAs !== undefined ? waitsAs : line
+        const changes = changesOf(table, base, kept, missing, from)
         if (changes.length === 0) continue
         await db.server_rows.put({ table, id: row.id, row: base })
         await queue(db, changes)
@@ -174,6 +185,7 @@ function changesOf(
   row: Row<TableName>,
   kept: FieldTimes | undefined,
   leaveOut: string[],
+  line: string | null,
 ): Change[] {
   const { id, createdAt, updatedAt, deletedAt } = row
   const times = kept?.times
@@ -209,7 +221,7 @@ function changesOf(
   const own = kept?.texts ?? []
   const textId = 'textChangeId' in row ? row.textChangeId : null
   if (textId && !own.some((text) => text.id === textId)) {
-    changes.push({ ...changeOf(table, id, timeOf('body'), pick(TEXT)), text_id: textId })
+    changes.push({ ...changeOf(table, id, timeOf('body'), pick(TEXT)), text_id: textId, line })
   }
   // The server may have made an "other version" of these. Nobody has seen that, so it has to decide once more.
   changes.push(...own)

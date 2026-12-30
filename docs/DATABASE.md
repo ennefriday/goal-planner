@@ -192,7 +192,7 @@ Not counted: the push plans, at most 200 KB for each of ten devices.
 `applied_changes` keeps the id of every handled change for 200 days, a little longer than a device may stay
 away. That is how a repeat is recognised when the first answer was lost.
 
-`returned_texts` keeps, after a restore from a backup, how new the journal text is that a device brought back (`SYNC.md`, "After
+`returned_texts` keeps, after a restore from a backup, the newest journal text that devices brought back for an entry (`SYNC.md`, "After
 a restore").
 
 `account_use` holds how much each account uses, its own limit, and when it was last added up.

@@ -102,13 +102,14 @@ server is behind this device. In both cases, see below.
 ## After a restore
 
 `private.mark_restored()` is the last step of `apps/backup/restore/restore.sql`. The rules are in `docs/SYNC.md`, "After a
-restore". Three optional keys of a change belong to it:
+restore". Four optional keys of a change belong to it:
 
 | Key | Meaning |
 |---|---|
 | `restored` | The last of `restores` the device knows of, or `null`. If there is a newer one, every change is refused with `restored`, and nothing is saved. Without the key nothing is checked, as for older apps |
 | `again` | `true` for what the server had before it was restored. `{"deleted_at"}` for an unknown row then leaves its marker and answers `gone` |
 | `text_id` | Only with `again` and journal text: the change that first wrote this text. The entry gets it back as `text_change_id` |
+| `line` | Only with `text_id`: the last restore the device knew of when it had this text, or `null` |
 
 After a restore done in any other way, run `select private.mark_restored();` in the SQL editor.
 
