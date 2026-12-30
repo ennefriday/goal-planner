@@ -47,14 +47,11 @@ export function useJournalLock(): LockState & { locked: boolean; lock: JournalLo
 }
 
 /**
- * For a screen that shows what the journal holds, while there is a lock: it stays out of Android's recent apps.
- * Put `data-private` on the screen too, which covers it the moment the app goes out of sight.
+ * For whatever shows words that belong to the journal, while there is a lock: the screen stays out of Android's recent
+ * apps. Put `data-private` on the words too, which covers the app the moment it goes out of sight. `showing` is false
+ * while the words aren't there.
  */
-export function useKeepPrivate(): void {
-  const on = useJournalLock().phase !== 'off'
-  useEffect(() => {
-    if (!on) return
-    void keepScreenPrivate(true)
-    return () => void keepScreenPrivate(false)
-  }, [on])
+export function useKeepPrivate(showing = true): void {
+  const on = useJournalLock().phase !== 'off' && showing
+  useEffect(() => (on ? keepScreenPrivate() : undefined), [on])
 }

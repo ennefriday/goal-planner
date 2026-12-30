@@ -1,7 +1,7 @@
 import type { CalendarDay } from '@goalwren/data'
 import { MOODS } from '@goalwren/domain'
 import { MoodFace } from '../check-in/moods'
-import { useJournalLock } from '../lock/use-journal-lock'
+import { useJournalLock, useKeepPrivate } from '../lock/use-journal-lock'
 
 /** The mood of the evening check-in, as its face and its word. */
 export const Feeling = ({ mood }: { mood: number }) => (
@@ -19,7 +19,9 @@ export function FeltWords({ checkIn }: { checkIn: NonNullable<CalendarDay['check
     { label: 'One win', text: checkIn.win },
     { label: 'To do better', text: checkIn.improve },
   ].filter(({ text }) => text?.trim())
-  if (locked || lines.length === 0) return null
+  const showing = !locked && lines.length > 0
+  useKeepPrivate(showing)
+  if (!showing) return null
   return (
     <dl
       data-private

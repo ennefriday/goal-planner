@@ -110,10 +110,12 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
 - It locks after the chosen time out of sight, and also after that time without a key, a click or a touch (a minute for "at
   once"). The second is for a computer, where the window stays on the screen. `lock.used()` hears of each of them.
 - Forgotten: signing in again with the password, or with a code from the email, takes the lock off.
-- On Android, a fingerprint can stand in for the PIN, and the journal stays out of recent apps and screenshots.
+- On Android, a fingerprint can stand in for the PIN, and every screen that shows words of the journal stays out of recent
+  apps and screenshots.
 - It hides the journal from someone who picks up an unlocked device. The entries themselves are not encrypted, so it
   doesn't stop someone who can read the device's storage, and developer tools in a browser can.
-- Everything that shows journal or check-in text outside the Journal tab asks `useJournalLock()` first.
+- Everything that shows journal or check-in text outside the Journal tab asks `useJournalLock()` first. While the text is
+  there it calls `useKeepPrivate()` and has `data-private` on it.
 
 ## Reminders
 

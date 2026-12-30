@@ -1,6 +1,7 @@
 import type { DayPlan } from '@goalwren/data'
 import { useData } from '@goalwren/data/react'
 import { TextArea } from '@goalwren/ui/components'
+import { useKeepPrivate } from '../lock/use-journal-lock'
 import { showProblem } from '../problem'
 import { useTyping } from '../tasks/typing'
 
@@ -29,14 +30,18 @@ function Line({ day, name, label, stored }: LineProps) {
   const { text, onChange, saveNow } = useTyping(stored, (typed) => {
     data.checkIns.saveEvening({ [name]: typed }, day).catch(showProblem)
   })
+  const hasWords = text.trim() !== ''
+  useKeepPrivate(hasWords)
   return (
-    <TextArea
-      label={label}
-      rows={1}
-      maxLength={MOST}
-      value={text}
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={saveNow}
-    />
+    <div data-private={hasWords || undefined}>
+      <TextArea
+        label={label}
+        rows={1}
+        maxLength={MOST}
+        value={text}
+        onChange={(event) => onChange(event.target.value)}
+        onBlur={saveNow}
+      />
+    </div>
   )
 }

@@ -4,7 +4,33 @@
  */
 import { Capacitor } from '@capacitor/core'
 
-export async function keepScreenPrivate(on: boolean): Promise<void> {
+/** How many things on the screen ask for it now. */
+let asking = 0
+let isPrivate = false
+
+/** The screen stays private until everyone who asked has let go. Returns the function that lets go, once. */
+export function keepScreenPrivate(): () => void {
+  let isAsking = true
+  asking++
+  settle()
+  return () => {
+    if (!isAsking) return
+    isAsking = false
+    asking--
+    settle()
+  }
+}
+
+/** A moment later, so that going from one private screen to the next doesn't uncover anything in between. */
+function settle() {
+  queueMicrotask(() => {
+    if (isPrivate === asking > 0) return
+    isPrivate = asking > 0
+    void tellAndroid(isPrivate)
+  })
+}
+
+async function tellAndroid(on: boolean): Promise<void> {
   if (Capacitor.getPlatform() !== 'android') return
   try {
     const { PrivacyScreen } = await import('@capacitor/privacy-screen')
