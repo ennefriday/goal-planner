@@ -11,8 +11,9 @@ const galleryPort = process.env.E2E_GALLERY_PORT ?? '5173'
 const APP = `http://localhost:${appPort}`
 const GALLERY = `http://localhost:${galleryPort}`
 const components = { testDir: 'e2e/components' }
-// The web version has a configuration of its own: playwright.web.config.ts.
-const app = { testIgnore: ['components/**', 'web/**'] }
+// The web version and the Android app have configurations of their own: playwright.web.config.ts and
+// playwright.android.config.ts.
+const app = { testIgnore: ['components/**', 'web/**', 'android/**'] }
 
 export default defineConfig({
   testDir: 'e2e',
