@@ -114,6 +114,7 @@ A double-click on the file would put the key into Windows. Don't. If it happened
   test app only from this repo's own runs, and give Google sign-in only the real key's fingerprints.
 - Android's libraries are held against `apps/app/android/gradle/verification-metadata.xml`. After a change of versions:
   `./gradlew --write-verification-metadata sha256 :app:assembleRelease :app:assembleDebug :app:testDebugUnitTest`.
+  It leaves out small files that the computer already had, so run it with an empty `GRADLE_USER_HOME`.
 
 Checked on 2026-12-30: that Android's own signing tool takes such a file, with a throwaway one of the same kind. The options
 of `Export-PfxCertificate` are in a search summary of [Microsoft's page](https://learn.microsoft.com/en-us/powershell/module/pki/export-pfxcertificate).
