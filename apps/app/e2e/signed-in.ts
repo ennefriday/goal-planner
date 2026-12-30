@@ -29,14 +29,22 @@ export const signedOutTest = base.extend<{ server: FakeSupabase }>({
       )
       return goBack(options)
     }
-    // The app's policy lets no style tag in. A sheet that is made by a script does the same.
+    // The app's policy lets no style tag in. A sheet that is made by a script does the same, and goes with the element that
+    // stands for it.
     page.addStyleTag = async ({ content = '' } = {}) => {
-      await page.evaluate((css) => {
+      const element = await page.evaluateHandle((css) => {
         const sheet = new CSSStyleSheet()
         sheet.replaceSync(css)
         document.adoptedStyleSheets.push(sheet)
+        const mark = document.createElement('meta')
+        mark.remove = () => {
+          Element.prototype.remove.call(mark)
+          document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet)
+        }
+        document.head.append(mark)
+        return mark as Element
       }, content)
-      return page.locator('html').elementHandle() as ReturnType<Page['addStyleTag']>
+      return element as Awaited<ReturnType<Page['addStyleTag']>>
     }
     await use(page)
   },
