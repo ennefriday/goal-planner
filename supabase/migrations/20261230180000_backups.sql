@@ -50,7 +50,7 @@ create table private.returned_texts (
 );
 alter table private.returned_texts enable row level security;
 
--- What a device sends again after a restore. It differs from an ordinary change in two ways:
+-- What a device sends again after a restore. It differs from an ordinary change in these ways:
 --   * Deleting something this server never had leaves a marker, so no device that still has it brings it back, and what
 --     links to it can arrive.
 --   * Journal text comes with `text_id`, the change that first wrote it. Text that the old server had was one line of
@@ -90,6 +90,17 @@ begin
         'purged_at', p_now, 'created_at', edited, 'updated_at', p_now, 'rev', rev));
       status := 'gone';
       return;
+    end if;
+
+    -- A line about something that is gone for good. The name in it was erased with it, and doesn't come back.
+    if tbl = 'activity' and fields -> 'detail' ? 'name' and private.is_kind(fields -> 'item_id', 'uuid')
+      and exists (select from private.synced_tables where table_name = fields ->> 'item_type')
+      and private.read_row(p_user, fields ->> 'item_type', (fields ->> 'item_id')::uuid) ->> 'purged_at' is not null
+    then
+      p_change := p_change #- '{fields,detail,name}';
+      if p_change #> '{fields,detail}' = '{}' then
+        p_change := p_change #- '{fields,detail}';
+      end if;
     end if;
 
     if tbl = 'journal_entries' and fields ? 'body' and private.is_kind(p_change -> 'text_id', 'uuid') then

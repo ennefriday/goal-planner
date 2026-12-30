@@ -107,7 +107,8 @@ async function backup(user: string): Promise<() => Promise<void>> {
     const client = await admin.connect()
     try {
       await client.query('begin')
-      await client.query('set constraints all deferred')
+      // Only the rows themselves are put back. What triggers count is among them.
+      await client.query('set local session_replication_role = replica')
       for (const table of tables)
         await client.query(`delete from ${table} where user_id = $1`, [user])
       for (const [table, rows] of saved) {

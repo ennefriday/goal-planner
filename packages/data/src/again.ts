@@ -184,6 +184,8 @@ function changesOf(
   const edited = new Map<string, string>()
   for (const column of Object.keys(empty)) {
     if (column === 'textChangeId' || isText(column)) continue
+    // The name was erased with its item. The backup may still have it, and a line of history can't be changed.
+    if (table === 'activity' && column === 'detail' && values.detail === null) continue
     const group = groups.find((names) => names.includes(column)) ?? [column]
     if (group.some((name) => leaveOut.includes(name))) continue
     if (group.some(isTouched)) edited.set(column, group.map(timeOf).reduce(later, createdAt))
