@@ -72,6 +72,13 @@ test('there is no contact form without a key', async ({ page }) => {
   await expect(page.getByText('Web3Forms')).toHaveCount(0)
 })
 
+test('with a contact form, the privacy page says who receives what', async ({ page, launched }) => {
+  await page.goto(`${launched}/privacy`)
+  await expect(page.getByText('Web3Forms')).toContainText(
+    'your email address, your message and your internet address',
+  )
+})
+
 test.describe('the contact form', () => {
   const answerWith = async (page: Page, answer: 'taken' | 'refused' | 'lost') => {
     const asked: unknown[] = []

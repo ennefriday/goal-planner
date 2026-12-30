@@ -136,7 +136,9 @@ A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrang
 | It says | Because of |
 |---|---|
 | What is kept, also the kind of device, app version and last use | `docs/DATABASE.md`, Tables. `packages/data/src/features/devices.ts` |
+| The internet address and browser of each sign-in | Supabase's sign-in keeps both in `auth.sessions` |
 | On the device first, then Supabase | `docs/ARCHITECTURE.md`, `docs/SYNC.md` |
+| Cloudflare hosts the web version and this page, and sees internet addresses | `docs/DEVICES.md`, Hosting. `apps/app/wrangler.jsonc`, `apps/landing/wrangler.jsonc` |
 | Other users can't read it. Whoever runs it could | Row Level Security with tests, `docs/DATABASE.md`. Nothing is encrypted end to end |
 | The lock hides, it doesn't encrypt | `docs/ARCHITECTURE.md`, Journal lock. `apps/app/src/lock/section.tsx` |
 | Reminders: up to three weeks on the server, Cloudflare, Firebase, Apple, and never journal or check-in text | `docs/NOTIFICATIONS.md`, Push |
@@ -145,6 +147,7 @@ A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrang
 | 30 days in the trash. Deleting the account | `packages/data/src/features/trash.ts`, `delete_account()`, `apps/app/src/account/delete-account.tsx` |
 | No ads, analytics or trackers | No such library in the repo. Firebase's data collection is off in the Android manifest, and a test makes sure |
 | This page: no cookies, only the theme is kept | `src/scripts/theme.ts`, and the policy in `_headers` |
+| Web3Forms receives the email address, the message and the internet address | `src/components/Contact.astro`, `src/scripts/contact.ts`. Shown only while there is a form |
 
 It doesn't say yet what happens to signing in with Google or to crash reports, because the app has neither.
 
