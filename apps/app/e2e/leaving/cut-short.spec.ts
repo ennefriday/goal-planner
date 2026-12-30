@@ -21,7 +21,7 @@ async function withUnsent(page: Page, server: FakeSupabase) {
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
   return page.getByRole('button', { name: /^Sign out and delete/ })
 }
-/** Up to "Delete forever". The server deletes first, so the app can also end between that and this device. */
+/** Up to "Delete forever". The server deletes first, so the app's first end is between that and this device. */
 async function toDelete(page: Page) {
   await page.getByRole('button', { name: 'Delete account' }).click()
   const sheet = page.getByRole('dialog', { name: 'Delete your account?' })
@@ -33,19 +33,19 @@ test.describe('signing out that is cut short leaves the journal locked, or nothi
   test('on a phone', async ({ browser }) => {
     const prepare = (page: Page) => onAndroid(page, { pushToken: 'address-1' })
     const { signedOut, locked } = await endAfterEachStep({ browser, prepare })
-    expect(locked).toBeGreaterThan(0)
+    expect(locked).toBe(1)
     expect(signedOut).toBeGreaterThan(8)
   })
 
   test('without a connection, and with a change that was never sent', async ({ browser }) => {
     const { signedOut, locked } = await endAfterEachStep({ browser, upTo: withUnsent })
-    expect(locked).toBeGreaterThan(0)
+    expect(locked).toBe(1)
     expect(signedOut).toBeGreaterThan(8)
   })
 
   test('deleting the account', async ({ browser }) => {
     const { signedOut, locked } = await endAfterEachStep({ browser, upTo: toDelete })
-    expect(locked).toBeGreaterThan(0)
+    expect(locked).toBe(1)
     expect(signedOut).toBeGreaterThan(8)
   })
 })

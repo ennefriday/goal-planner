@@ -8,6 +8,6 @@ test('signing out that is cut short on an iPhone leaves the journal locked, or n
   browser,
 }) => {
   const { signedOut, locked } = await endAfterEachStep({ browser, prepare: fromHomeScreen })
-  expect(locked).toBeGreaterThan(0)
+  expect(locked).toBe(1)
   expect(signedOut).toBeGreaterThan(8)
 })

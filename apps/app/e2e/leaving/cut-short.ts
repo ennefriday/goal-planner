@@ -7,8 +7,9 @@ const SECRET = 'The secret garden'
 
 declare global {
   interface Window {
-    /** The app ends after this many more steps that leave something behind. */
+    /** The app ends after this many steps that leave something behind, counted from the note that it is signing out. */
     endAfter?: number
+    leaves?: true
     /** The journal was on the screen, if only for a moment. */
     seen?: true
   }
@@ -27,8 +28,10 @@ const signOutButton = async (page: Page) =>
 
 /** Everything that stays behind when the app ends: small notes, the database, and what is told to a server. */
 function endsAfterSteps() {
-  const step = () => {
-    if (window.endAfter === undefined || window.endAfter-- > 0) return
+  const step = ([key]: unknown[]) => {
+    // What the app does by itself before that would use up steps.
+    if (key === 'goalwren.signing-out') window.leaves = true
+    if (window.endAfter === undefined || !window.leaves || window.endAfter-- > 0) return
     const begun =
       localStorage.getItem('goalwren.signing-out') !== null ||
       localStorage.getItem('goalwren.account') === null
@@ -40,7 +43,7 @@ function endsAfterSteps() {
     const real = (owner as Record<string, (...given: unknown[]) => unknown>)[name]
     Object.assign(owner, {
       [name](this: unknown, ...given: unknown[]) {
-        if (counts(given)) step()
+        if (counts(given)) step(given)
         return real?.apply(this, given)
       },
     })
