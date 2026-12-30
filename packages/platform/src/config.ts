@@ -1,3 +1,5 @@
+import { OUR_SITE } from './known'
+
 /**
  * Where the app finds its server. All of these are public: they are inside every copy of the app, and the
  * database's access rules protect the data. A secret key never belongs here.
@@ -28,8 +30,11 @@ export const WEB_PUSH: WebPushKeys | null = import.meta.env.VITE_WEB_PUSH
   ? JSON.parse(import.meta.env.VITE_WEB_PUSH)
   : OUR_WEB_PUSH
 
+/** The landing page, where the downloads are. Without it, the Android app doesn't ask for new versions. */
+export const SITE: string = import.meta.env.VITE_SITE || OUR_SITE
+
 /**
- * Where the Android app is downloaded. While it is empty, a phone with Android opens the web version without being
+ * Where the Android app is, with the steps to install it. GitHub sets it once there is a release. While it is empty, a phone with Android opens the web version without being
  * shown an app that nobody can get yet.
  */
 export const ANDROID_APP_URL: string = import.meta.env.VITE_ANDROID_APP_URL || ''

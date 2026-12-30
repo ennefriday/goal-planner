@@ -1,5 +1,6 @@
 [package]
 name = "goalwren"
+# Shown nowhere. The app's version is the one in ../package.json.
 version = "0.1.0"
 description = "Goalwren for Windows"
 edition = "2024"

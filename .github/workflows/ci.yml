@@ -4,14 +4,18 @@ on:
   push:
     branches: [main, "claude/**"]
   pull_request:
+  # The release (release.yml) runs all of this first. It never deploys from here.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # On main a run also deploys, and that is never cut off halfway.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# Every action is fixed to a commit, because a tag can be moved to other code. The comment says which version it is.
 env:
   ASTRO_TELEMETRY_DISABLED: 1
 
@@ -20,9 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -31,21 +35,44 @@ jobs:
       - run: pnpm build
       - run: pnpm types
       - run: pnpm test
-      # All three as a deployment would do it, but nothing is sent.
+      # On main these are the files that go online. The apps people download are part of them, so the newest release is
+      # fetched and checked first. Without it nothing is deployed, or the downloads would be gone from the page.
+      - id: release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: node apps/app/scripts/release/fetch.ts apps/landing/public
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: pnpm --filter @goalwren/app web
+        env:
+          VITE_ANDROID_APP_URL: ${{ steps.release.outputs.page }}
       - run: pnpm --filter @goalwren/landing build
+      # As a deployment would do it, but nothing is sent.
       - run: pnpm --filter @goalwren/worker run build
         env:
           WRANGLER_SEND_METRICS: false
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: web-version
+          path: apps/app/dist-web
+          if-no-files-found: error
+          retention-days: 7
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: landing-page
+          path: apps/landing/dist
+          if-no-files-found: error
+          retention-days: 7
 
   database:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-pgtap postgresql-16-cron age
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -69,9 +96,9 @@ jobs:
     # Has the browser ready. Keep this version equal to @playwright/test.
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -90,9 +117,9 @@ jobs:
     # Both browsers are in it. Keep this version equal to @playwright/test.
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -112,9 +139,9 @@ jobs:
     # Both browsers are in it. Keep this version equal to @playwright/test.
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -125,23 +152,24 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @goalwren/app run android
-      # Same throwaway key for every test build, so a new one installs over the old one.
-      - uses: actions/cache@v6
+      # Same throwaway key for every test build, so a new one installs over the old one. Anyone can copy a cache of this
+      # repo, so it is worth nothing: the real key is never here (docs/setup/android.md).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.android/debug.keystore
           key: android-test-key-v1
@@ -150,7 +178,11 @@ jobs:
         working-directory: apps/app/android
       - run: ./gradlew assembleDebug --console=plain
         working-directory: apps/app/android
-      - uses: actions/upload-artifact@v7
+      # The real app too, and its way to the page with throwaway keys, so that a release holds no surprise.
+      - run: ./gradlew :app:assembleRelease --console=plain
+        working-directory: apps/app/android
+      - run: node apps/app/scripts/release/rehearse.ts apps/app/android/app/build/outputs/apk/release/app-release-unsigned.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: goalwren-dev-apk
           path: apps/app/android/app/build/outputs/apk/debug/app-debug.apk
@@ -164,7 +196,7 @@ jobs:
     outputs:
       windows: ${{ steps.diff.outputs.windows }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       # Compares the whole branch with main, so a cancelled run never hides a change.
@@ -183,12 +215,10 @@ jobs:
     if: needs.changes.outputs.windows == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
-    outputs:
-      update: ${{ steps.release.outputs.ready }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -202,148 +232,115 @@ jobs:
       # bash, because PowerShell can drop the "--" before the cargo options.
       - run: pnpm --filter @goalwren/app run desktop:build --config src-tauri/tauri.dev.conf.json -- --locked
         shell: bash
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: goalwren-dev-windows
           path: apps/app/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 14
+      # What the owner pastes to make the Android key, in the PowerShell of Windows and in the new one.
+      - run: apps/app/scripts/android-key.ps1
+        shell: powershell
+      - run: apps/app/scripts/android-key.ps1
+        shell: pwsh
       # After the upload, so that a test installer is there to try also when this fails.
       - run: apps/app/scripts/installed.ps1
         shell: pwsh
 
-      # The real app, signed so that installed ones take it as an update. Without the key it isn't built, and this is
-      # green. `pubkey` and `endpoints` in tauri.conf.json have to be set too. See docs/setup/windows.md.
-      - id: release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        shell: bash
-        run: |
-          set="$(node -p "const u = require('./apps/app/src-tauri/tauri.conf.json').plugins.updater; !!u.pubkey && u.endpoints.length > 0")"
-          [ "$KEY" = true ] && [ "$set" = true ] && ready=true || ready=false
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-          [ "$ready" = true ] || echo "::notice::No update was made for the Windows app: its key or its address is not set. See docs/setup/windows.md."
-        env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
-      # Only this step gets the key.
-      - if: steps.release.outputs.ready == 'true'
-        run: pnpm --filter @goalwren/app run desktop:build --config src-tauri/tauri.signed.conf.json -- --locked
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-      - if: steps.release.outputs.ready == 'true'
-        run: node apps/app/scripts/windows-update.ts windows-update
-      # The files of /windows on the web address, for the job that puts the web version there.
-      - if: steps.release.outputs.ready == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: goalwren-windows-update
-          path: windows-update
-          if-no-files-found: error
-          retention-days: 90
+  # Every Rust library of the Windows app, against the list of known weaknesses. It has no say in the deployments, because
+  # a new entry in that list can turn it red without a change of ours. A release waits for it.
+  rust-libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: cargo install cargo-audit --version 0.23.0 --locked
+      # One that can't reach the Windows app and has no fix can be left out by name, with the reason, in .cargo/audit.toml.
+      - run: cargo audit
+        working-directory: apps/app/src-tauri
 
-  # Puts the Worker on Cloudflare, once everything else has passed. Without the two keys it does nothing and is green.
+  # One name that stands for all of them. main only takes a commit on which this one passed (docs/setup/github.md).
+  passed:
+    name: All checks
+    needs: [code, database, screens, web, landing, android, changes, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Windows is left out when nothing of the app changed.
+      - run: jq --exit-status 'all(.result == "success" or .result == "skipped")' <<< "$RESULTS"
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+
+  # The three deployments. Each gets files that a job without secrets has built, and installs only Cloudflare's own
+  # program, without a cache. The keys are in the environment `production`, which only main may use (docs/setup/push.md).
   worker:
     needs: [code, database, screens, web, android, windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # A step can't ask for a secret in its `if`, so this one says whether they are there, and not what they are.
-      - id: keys
-        run: |
-          echo "there=$THERE" >> "$GITHUB_OUTPUT"
-          [ "$THERE" = true ] || echo "::notice::The Worker was not deployed: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set. See docs/setup/push.md."
-        env:
-          THERE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
-      - if: steps.keys.outputs.there == 'true'
-        uses: actions/checkout@v7
-      - if: steps.keys.outputs.there == 'true'
-        uses: pnpm/action-setup@v6
-      - if: steps.keys.outputs.there == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --filter @goalwren/worker
       # Only this step gets the keys.
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm --filter @goalwren/worker run deploy
+      - run: apps/worker/deploy.sh deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: false
 
-  # Puts the web version on Cloudflare, in the same way and with the same two keys.
   website:
     needs: [code, database, screens, web, android, windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - id: keys
-        run: |
-          echo "there=$THERE" >> "$GITHUB_OUTPUT"
-          [ "$THERE" = true ] || echo "::notice::The web version was not deployed: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set. See docs/setup/push.md."
-        env:
-          THERE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
-      - if: steps.keys.outputs.there == 'true'
-        uses: actions/checkout@v7
-      - if: steps.keys.outputs.there == 'true'
-        uses: pnpm/action-setup@v6
-      - if: steps.keys.outputs.there == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm install --frozen-lockfile
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm --filter @goalwren/app web
-      # What the Windows app updates itself from: latest.json and the installer. Everything that isn't in dist-web is
-      # gone from the address after this.
-      - if: steps.keys.outputs.there == 'true' && needs.windows.outputs.update == 'true'
-        uses: actions/download-artifact@v8
+      - run: pnpm install --frozen-lockfile --filter @goalwren/worker
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: goalwren-windows-update
-          path: apps/app/dist-web/windows
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm --filter @goalwren/worker run deploy:web
+          name: web-version
+          path: apps/app/dist-web
+      - run: apps/worker/deploy.sh deploy:web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: false
 
-  # Puts the landing page on Cloudflare, in the same way and with the same two keys.
   landing-page:
     needs: [code, landing]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
+    # The release puts the page online too. One at a time.
+    concurrency: landing-page
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - id: keys
-        run: |
-          echo "there=$THERE" >> "$GITHUB_OUTPUT"
-          [ "$THERE" = true ] || echo "::notice::The landing page was not deployed: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set. See docs/setup/push.md."
-        env:
-          THERE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
-      - if: steps.keys.outputs.there == 'true'
-        uses: actions/checkout@v7
-      - if: steps.keys.outputs.there == 'true'
-        uses: pnpm/action-setup@v6
-      - if: steps.keys.outputs.there == 'true'
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm install --frozen-lockfile
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm --filter @goalwren/landing build
-      - if: steps.keys.outputs.there == 'true'
-        run: pnpm --filter @goalwren/worker run deploy:landing
+      - run: pnpm install --frozen-lockfile --filter @goalwren/worker
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: landing-page
+          path: apps/landing/dist
+      # If a release came out since these files were built, it has already put this page online, with its own downloads.
+      - id: release
+        run: node apps/app/scripts/release/still-newest.ts apps/landing/dist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: steps.release.outputs.newest == 'true'
+        run: apps/worker/deploy.sh deploy:landing
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: false

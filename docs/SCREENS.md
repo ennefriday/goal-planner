@@ -336,7 +336,11 @@ Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATI
 - **On Windows** a second switch in the panel, "Remind me on this computer", with one line under it: "Also while Goalwren is
   closed", "Your phone already does" or "From your first reminder on". If Windows blocks them it says so, with a button to
   Windows' settings. The test and the help are there while it is on.
-- **A new version** on Windows: one line in Settings, About and at the top of News, with "Restart now".
+- **A new version** on Windows: one line in Settings, About and at the top of News, with "Restart now". On Android the same
+  line has "Get it", which opens the landing page. Today also says it, in one quiet line above the day, once for each
+  version: it goes with a tap on it or on its X. It waits while the check-in asks its question. The bell gets no dot.
+  The phone asks the landing page once a day, says nothing about the person, and stays silent when it can't ask. The test
+  app and the web version never ask.
 
 ### Remind me, in the task sheet
 

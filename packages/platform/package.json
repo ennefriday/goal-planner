@@ -10,6 +10,7 @@
     "./device": "./src/device.ts",
     "./haptics": "./src/haptics.ts",
     "./journal-lock": "./src/journal-lock.ts",
+    "./known": "./src/known.ts",
     "./private-screen": "./src/private-screen.ts",
     "./push": "./src/push.ts",
     "./push-notes": "./src/push-notes.ts",

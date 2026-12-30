@@ -39,6 +39,7 @@ import { Screen } from '../shell/screen'
 import { lately, useLatelyRound } from '../tasks/lately'
 import { useTaskTicks } from '../tasks/ticks'
 import { useTaskSheet } from '../tasks/use-task-sheet'
+import { NewVersionOnToday } from '../updates/on-today'
 import { useAdd } from './add'
 import { DayTasks } from './day-tasks'
 import { HabitItem } from './habit-item'
@@ -203,6 +204,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
             <CheckIn plan={plan} onWriting={setWriting} />
           )}
           {day === today && <ReviewOnToday plan={plan} busy={writing} />}
+          {day === today && anything && <NewVersionOnToday plan={plan} />}
           <Glide by={ids}>
             {total > 0 ? (
               <div className="flex flex-col gap-8 pb-20 desk:pb-0">

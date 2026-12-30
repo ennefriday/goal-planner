@@ -1,3 +1,14 @@
 packages:
   - apps/*
   - packages/*
+
+# A hijacked version is usually found within days, so none is taken before it is three days old. In minutes. An urgent
+# security fix can be let through by name, with `minimumReleaseAgeExclude`.
+minimumReleaseAge: 4320
+
+# No library may run a program of its own while it is installed. These would like to, and work without it.
+strictDepBuilds: true
+ignoredBuiltDependencies:
+  - "@firebase/util"
+  - esbuild
+  - workerd

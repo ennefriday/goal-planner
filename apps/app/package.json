@@ -64,5 +64,5 @@
     "@vitejs/plugin-react": "6.4.0",
     "tailwindcss": "4.3.5"
   },
-  "version": "0.1.0"
+  "version": "1.0.0"
 }

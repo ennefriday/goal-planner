@@ -49,8 +49,9 @@ If Windows says that it protected your PC, choose **More info**, then **Run anyw
 ## 4. Give it to GitHub
 
 1. Right-click `goalwren.key`, choose **Open with**, **Notepad**. Select everything and copy it. It is one long line.
-2. Open the repository on GitHub, then **Settings**, **Secrets and variables**, **Actions**.
-3. On the **Secrets** tab, choose **New repository secret**. Add these two, one after the other:
+2. Open the repository on GitHub, then **Settings**, **Environments**, **release**. If there is no `release`, do step 2 of
+   [github.md](github.md) first.
+3. Under **Environment secrets**, choose **Add environment secret**. Add these two, one after the other:
 
    | Name | Secret |
    |---|---|
@@ -58,7 +59,10 @@ If Windows says that it protected your PC, choose **More info**, then **Run anyw
    | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | your password |
 
    The names must be exactly these.
-4. **You should see** both names in the list. GitHub never shows the values again.
+4. **You should see** both names under **Environment secrets**, and not under "Repository secrets". GitHub never shows the
+   values again.
+5. Copy any other word, so that the key is no longer what you copied. Press `Windows` + `V`. If you see a list, choose
+   **Clear all**.
 
 ## 5. Send the public half
 
@@ -75,12 +79,13 @@ Then delete the extracted folder, also from the recycle bin. Your two copies sta
 
 ## For whoever builds it
 
-- `endpoints` and `pubkey` under `plugins.updater` in `apps/app/src-tauri/tauri.conf.json` are the only two settings. Set
-  both once the web address is known: `https://<address>/windows/latest.json`, and the line from step 5.
-- With both set and the secret there, the `windows` job on `main` also builds the real app, signs it, and leaves the files
-  for `/windows/` as the artifact `goalwren-windows-update`. `apps/app/scripts/windows-update.ts` makes that folder.
-- **A new version goes out when `version` in `apps/app/package.json` is raised** and reaches `main`. With the same number
-  nobody updates.
+- `pubkey` under `plugins.updater` in `apps/app/src-tauri/tauri.conf.json` is the line from step 5. `endpoints` there is
+  `https://<address of the landing page>/windows/latest.json`, and a test compares it with `OUR_SITE` in
+  `packages/platform/src/known.ts`.
+- **A new version goes out with the release button only** (`docs/RELEASE.md`), never by itself from `main`. The version is
+  `version` in `apps/app/package.json`. With the same number nobody updates.
+- The app is built without the key. The job `sign` in `release.yml` signs the finished installer, and installs nothing but
+  Tauri's own signing program, in the version and with the checksum of `pnpm-lock.yaml`.
 - Never change `endpoints` without keeping the old address alive: installed copies only know that one.
 - `requireSignedVersion` makes the app refuse an old release that is offered as a newer one.
 

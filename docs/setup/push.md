@@ -73,8 +73,13 @@ the same name there.
 
 ### 3. GitHub: both of them
 
-1. Open the repository on GitHub, then **Settings**, **Secrets and variables**, **Actions**.
-2. On the **Secrets** tab, choose **New repository secret**. Add these two, one after the other:
+They go into an **environment**, a place that only `main` can use. Added both somewhere else already? Then do step 1 of
+[github.md](github.md) instead, which moves them.
+
+1. Open the repository on GitHub, then **Settings**, **Environments**, **production**. If it isn't there, choose **New
+   environment**, type `production`, and press **Configure environment**. Under **Deployment branches and tags**, choose
+   **Selected branches and tags** and add `main`.
+2. Under **Environment secrets**, choose **Add environment secret**. Add these two, one after the other:
 
    | Name | Secret |
    |---|---|
@@ -82,7 +87,7 @@ the same name there.
    | `CLOUDFLARE_ACCOUNT_ID` | the account ID from step 1 |
 
    The names must be exactly these.
-3. **You should see** both names in the list. GitHub never shows the values again.
+3. **You should see** both names under **Environment secrets**. GitHub never shows the values again.
 4. Close the Cloudflare window with the token, and say in chat that both are there.
 
 The Worker goes to Cloudflare the next time `main` is updated. **You should then see** a Worker called `goalwren` under
@@ -191,5 +196,5 @@ Sources: [web push certificate](https://firebase.google.com/docs/cloud-messaging
 [GitHub and Cloudflare](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
 [account ID](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/),
 [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/),
-[GitHub secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets),
+[GitHub environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments),
 [Firebase key](https://firebase.google.com/docs/cloud-messaging/send/v1-api).

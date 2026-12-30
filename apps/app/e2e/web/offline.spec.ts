@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
+import app from '../../package.json' with { type: 'json' }
 import type { FakeSupabase } from '../fake-supabase'
 import { rowsOf } from '../phone'
 import { screenIsHere } from '../settings/open'
@@ -109,7 +110,7 @@ test('a new version waits until the app is opened again, and never mixes with th
   server,
 }) => {
   await page.goto('/settings/about')
-  await expect(version(page)).toHaveText('Goalwren 0.1.0')
+  await expect(version(page)).toHaveText(`Goalwren ${app.version}`)
   await isKept(page)
   await page.reload()
   const [old] = await versions(page)
@@ -133,7 +134,7 @@ test('a new version waits until the app is opened again, and never mixes with th
   await page.goto('/progress')
   await expect(heading(page)).toHaveText('Progress')
   const second = await another(context, server, '/settings/about')
-  await expect(version(second)).toHaveText('Goalwren 0.1.0')
+  await expect(version(second)).toHaveText(`Goalwren ${app.version}`)
   expect(site.asked.filter((path) => path.startsWith('/assets/'))).toEqual([])
 
   // Now it is closed, and opened again. Also without a connection, because all of it is here.
@@ -162,7 +163,7 @@ test('a new version that is cut off halfway is not used, and goes on later', asy
   expect(site.down).toBe(true)
   await page.close()
   const opened = await another(context, server, '/settings/about')
-  await expect(version(opened)).toHaveText('Goalwren 0.1.0')
+  await expect(version(opened)).toHaveText(`Goalwren ${app.version}`)
 
   site.cutAfter = undefined
   site.down = false

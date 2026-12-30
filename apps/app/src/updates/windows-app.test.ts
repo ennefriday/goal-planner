@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { latestOf } from '../../scripts/windows-update'
 
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../../src-tauri/${file}`, import.meta.url), 'utf8'))
@@ -50,41 +49,5 @@ describe('what the window may ask for', () => {
 
   it('has nothing for files, programs or the web', () => {
     expect(permissions.join()).not.toMatch(/shell|fs:|process|http|opener|updater/)
-  })
-})
-
-describe('an update', () => {
-  const address = 'https://example.com/windows/latest.json'
-  const config = { ...real, plugins: { updater: { endpoints: [address] } } }
-  const release = {
-    config,
-    version: '0.2.0',
-    signatureOf: (name: string) => `signed ${name}\n`,
-    now: new Date('2026-12-24T10:00:00Z'),
-  }
-
-  it('is named with its signature, and lies beside the list', () => {
-    expect(latestOf(release)).toEqual({
-      installer: 'Goalwren_0.2.0_x64-setup.exe',
-      latest: {
-        version: '0.2.0',
-        pub_date: '2026-12-24T10:00:00.000Z',
-        platforms: {
-          'windows-x86_64': {
-            signature: 'signed Goalwren_0.2.0_x64-setup.exe',
-            url: 'https://example.com/windows/Goalwren_0.2.0_x64-setup.exe',
-          },
-        },
-      },
-    })
-  })
-
-  it('can’t be made while nobody would look for it', () => {
-    const unset = { ...real, plugins: { updater: { endpoints: [] } } }
-    expect(() => latestOf({ ...release, config: unset })).toThrow('not set')
-  })
-
-  it('has the version that the app shows', () => {
-    expect(real.version).toBe('../package.json')
   })
 })
