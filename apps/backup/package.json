@@ -1,0 +1,9 @@
+{
+  "name": "@goalwren/backup",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "types": "tsc -p .",
+    "test:db": "TEST_PACKAGE=$PWD bash ../../packages/data/test-db/run.sh"
+  }
+}

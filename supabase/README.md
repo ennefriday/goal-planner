@@ -63,6 +63,7 @@ wrote, so it is safe in a crash report.
 | `duplicate` | Another id already holds this habit and day, badge, type and so on (see "Fixed ids") |
 | `incomplete_text` | Journal title, body and plain text must come together |
 | `change_id_reused` | This change id was used for something else |
+| `restored` | The database was put back from a backup, and the device doesn't know it yet. See below |
 | `account_full` | The account holds 25 MB, and this change adds more than 100 bytes. The same change is accepted once there is room |
 
 **Errors** (the call fails, nothing is saved): `not_signed_in`, `account_gone`, `batch_too_large`,
@@ -92,9 +93,25 @@ wrote, so it is safe in a crash report.
 ```
 
 Save the rows and `rev` together, then ask again from `rev` while `more` is true. A row with `purged_at`
-has nothing else in it: delete it on the device. `reset` means the server is behind this device (a
-restored backup): send the outbox, then download again from 0. A page has at most 1,000 rows (500 unless
-asked), and about 2 MB.
+has nothing else in it: delete it on the device. A page has at most 1,000 rows (500 unless asked), and about 2 MB.
+
+The answer also has `restores`, a list of moments, and `restored_rev`. They are empty and `null` in a database that was never
+restored. `reset` means that the
+server is behind this device. In both cases, see below.
+
+## After a restore
+
+`private.mark_restored()` is the last step of `apps/backup/restore/restore.sql`. The rules are in `docs/SYNC.md`, "After a
+restore". Four optional keys of a change belong to it:
+
+| Key | Meaning |
+|---|---|
+| `restored` | The last of `restores` the device knows of, or `null`. If there is a newer one, every change is refused with `restored`, and nothing is saved. Without the key nothing is checked, as for older apps |
+| `again` | `true` for what the server had before it was restored. `{"deleted_at"}` for an unknown row then leaves its marker and answers `gone` |
+| `text_id` | Only with `again` and journal text: the change that first wrote this text. The entry gets it back as `text_change_id` |
+| `line` | Only with `text_id`: the last restore the device knew of when it had this text, or `null` |
+
+After a restore done in any other way, run `select private.mark_restored();` in the SQL editor.
 
 The first call by a new user makes the profile and the ten life areas. This is not done by a trigger on
 `auth.users`, because an error there would block sign-up itself.
@@ -176,6 +193,12 @@ What the app sends is kept only until it is due. The plan is in `docs/NOTIFICATI
 
 **For the owner**, only in the SQL editor: `select private.new_push_secret();` shows a new secret once, and ends the old
 one.
+
+## The nightly backup
+
+Its code is in `apps/backup`, and the owner's steps are in `docs/RELEASE.md`. It signs in as `goalwren_backup`, a login that may
+read everything and change nothing. `select private.new_backup_login();` makes it and shows its password once. Again, the new
+password ends the old one.
 
 Realtime: listen to `user_sync`. It carries only the change number.
 

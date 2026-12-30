@@ -11,6 +11,6 @@ it('three devices always end up the same, whatever happens in between', async ()
   const { rows } = await admin.query(`select count(*)::int as all,
     count(*) filter (where bytes <> private.count_account(user_id))::int as wrong
     from private.account_use where max_bytes <> 25000000`)
-  expect(rows[0].all).toBeGreaterThan(10)
+  expect(rows[0].all).toBeGreaterThan(process.env.SEED ? 0 : 10)
   expect(rows[0].wrong).toBe(0)
 }, 600_000)

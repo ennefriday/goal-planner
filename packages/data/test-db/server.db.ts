@@ -16,7 +16,10 @@ beforeEach(async () => {
   await laptop.settle()
 })
 const settleAll = async () => {
-  for (const device of [phone, laptop, phone, laptop]) await device.settle()
+  for (const device of [phone, laptop, phone, laptop]) {
+    await device.settle()
+    expect(device.sync.status().problems).toEqual([])
+  }
   await expectSame(realServer, user, [phone, laptop])
 }
 
@@ -124,7 +127,8 @@ it('something new under an item that is gone for good goes up, or goes too', asy
   })
 })
 
-it('a server restored from a backup: the device sends its changes and downloads again', async () => {
+// How it goes when the server says when it was restored is in restore.db.ts.
+it('a server that is behind without saying why gets back everything it lacks', async () => {
   const kept = await phone.data.tasks.create({ title: 'In the backup' })
   await settleAll()
   const lost = await phone.data.tasks.create({ title: 'After the backup' })
@@ -138,11 +142,15 @@ it('a server restored from a backup: the device sends its changes and downloads 
   )
   await phone.data.tasks.update(kept, { notes: 'Unsent' })
   await phone.settle()
-  expect((await realServer.rows(user, 'tasks')).map((row) => row.notes)).toEqual(['Unsent'])
-  // It never deletes what only this device still has.
+  const onServer = (await realServer.rows(user, 'tasks')).map(({ title, notes }) => [title, notes])
+  expect(onServer.sort()).toEqual([
+    ['After the backup', null],
+    ['In the backup', 'Unsent'],
+  ])
   expect((await phone.data.tasks.get(lost))?.task.title).toBe('After the backup')
   await laptop.settle()
   expect((await laptop.data.tasks.get(kept))?.task.notes).toBe('Unsent')
+  await settleAll()
 })
 
 it('a deleted account says so, and keeps what is on the device', async () => {

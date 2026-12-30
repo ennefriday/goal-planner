@@ -85,7 +85,7 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/setup/android.md` | How the owner makes the Android signing key |
 | `docs/setup/windows.md` | What the owner sets up for Windows updates: the signing key |
 | `docs/LANDING.md` | Landing page story, words, download flow |
-| `docs/RELEASE.md` | The release: how to make one, backups, security, signing, versions, crash reports, speed |
+| `docs/RELEASE.md` | The release: how to make one, backups and a restore, security, signing, versions, crash reports, speed |
 
 Written when their part starts: TESTING, SECURITY, MIGRATION-EXPO (all in `docs/`), and README.
 

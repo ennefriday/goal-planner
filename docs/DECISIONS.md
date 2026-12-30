@@ -207,6 +207,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 199 | Deleting an account needs a sign-in from the last ten minutes, by password or emailed code, and the database checks it. | An open phone in someone's hand is not enough | Approved with the plan |
 | 200 | An account may hold 25 MB, trash and markers included. From 80% the app says so and offers "Empty trash". | The free plan has 500 MB for everybody. Heavy daily use needs about 5 years for it | Approved with the plan |
 | 201 | In a full account deleting always works. Everything that doesn't fit waits on the device, with one notice. | Nobody may get stuck or lose anything | Claude |
+| 202 | Backups keep the last 14 nights and the first copy of each of the last three months. Nights are counted, not days. | A week of failed nights costs no copy, and what someone deleted is gone from all copies within three months | Claude |
+| 203 | The nightly job reads with a login of its own that can change nothing. | The main password would open everything | Claude, from the security review |
+| 204 | After a restore, each device sends again whatever is newer than the backup, with its real times. | Nothing that is still on a phone may be lost | Claude |
+| 205 | Commits in the backup repo carry the owner's name with GitHub's no-reply address. | The owner's email stays out of a public workflow | Claude |
 
 ## To recheck before release
 
