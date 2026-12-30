@@ -2,8 +2,13 @@
 
 A personal goal and habit app for Android, Windows and iPhone (web version).
 
-**Status:** Phase 0. The app opens and has its look, navigation and themes. Features start in Phase 1.
-See `docs/PROGRESS.md`.
+Goals, plans, tasks, habits, routines, a journal and daily check-ins, with reminders. Everything works offline and syncs
+between your devices.
+
+- [Landing page](https://goalwren-landing.ennefriday.workers.dev)
+- [Web version](https://goalwren-web.ennefriday.workers.dev)
+
+**Status:** everything is built, and version 1.0.0 is being prepared. See `docs/PROGRESS.md`.
 
 ## Run it
 
@@ -12,6 +17,12 @@ You need [Node 24](https://nodejs.org) and pnpm (`corepack enable`).
 ```bash
 pnpm install
 pnpm dev        # opens on http://localhost:5173
+```
+
+The app then talks to the real Goalwren server. An account made there is a real one.
+
+```bash
+pnpm --filter @goalwren/landing dev     # the landing page
 ```
 
 ## Check it
@@ -24,7 +35,8 @@ pnpm test       # logic and design tokens
 pnpm e2e        # full screens in a real browser
 ```
 
-The first time, run `pnpm --filter @goalwren/app exec playwright install chromium` for the last one.
+The first time, run `pnpm --filter @goalwren/app exec playwright install chromium` for the last one. The other checks, such as the
+database and the web version, are in `docs/TESTING.md`.
 
 ## Android
 
@@ -57,6 +69,7 @@ pnpm --filter @goalwren/app run desktop:build    # makes the installer
 | `apps/app` | The app: screens, routes, Android and Windows projects |
 | `apps/landing` | The landing page |
 | `apps/worker` | The small server part that sends push notifications |
+| `apps/backup` | The nightly locked copy of the database, and how it is restored |
 | `packages/data` | Storage on the device and sync |
 | `packages/domain` | Pure logic: dates, streaks, progress |
 | `packages/platform` | One file for each device feature |
@@ -64,4 +77,5 @@ pnpm --filter @goalwren/app run desktop:build    # makes the installer
 | `supabase` | Database, access rules and their tests (`supabase/tests/run.sh`) |
 | `docs` | Product, design and technical documents |
 
-`AGENTS.md` has the working rules.
+`AGENTS.md` has the working rules, `docs/RELEASE.md` says how a version is released, and `docs/SECURITY.md` how to report a
+security problem.

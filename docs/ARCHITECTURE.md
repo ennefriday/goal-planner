@@ -180,7 +180,7 @@ release, test APKs come from GitHub Actions. How a release is made is in `docs/R
 
 `domain` and the types and sync rules in `data` move as they are. Screens and `platform` are replaced,
 and Dexie is swapped for a native database behind the same storage layer. `docs/MIGRATION-EXPO.md`
-will list each step.
+lists each step.
 
 ## To prove first (Phase 0 and 1)
 

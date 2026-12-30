@@ -88,8 +88,9 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/LANDING.md` | Landing page story, words, download flow |
 | `docs/RELEASE.md` | The release: how to make one, backups and a restore, security, signing, versions, crash reports, speed |
 | `docs/SECURITY.md` | What is protected and how, known limits, results of the reviews, reporting a problem, leaked keys |
-
-Written when their part starts: TESTING, MIGRATION-EXPO (all in `docs/`), and README.
+| `docs/TESTING.md` | What must pass before a phase is done, every check and how to run it |
+| `docs/MIGRATION-EXPO.md` | What stays and what is swapped when the phone apps move to Expo |
+| `README.md` | How to install and run the project |
 
 ## Skills
 
