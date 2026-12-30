@@ -1,6 +1,7 @@
 import { buttonClass, EmptyState, ErrorState, Toaster } from '@goalwren/ui/components'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
 import { Rewards } from '../badges/rewards'
+import { CrashQuestion } from '../crashes/question'
 import { WelcomeFirst } from '../onboarding/welcome-first'
 import { TellOthers } from '../push/tell-others'
 import { Reminders } from '../reminders/reminders'
@@ -61,6 +62,9 @@ function Failed() {
       >
         Reloading usually fixes it.
       </ErrorState>
+      <CrashQuestion />
+      {/* This takes the place of `Root`, with its messages. */}
+      <Toaster />
     </Screen>
   )
 }

@@ -2,6 +2,7 @@ import { platform } from '@goalwren/platform/device'
 import { Button, Disclosure } from '@goalwren/ui/components'
 import { Keyboard } from 'lucide-react'
 import { useState } from 'react'
+import { CrashReports } from '../crashes/setting'
 import { SeeWelcomeAgain } from '../onboarding/again'
 import { showKeys, useComputer } from '../shell/keys/store'
 import { NewVersion } from '../updates/new-version'
@@ -79,6 +80,7 @@ export function About() {
           </li>
         ))}
       </ul>
+      <CrashReports />
       <div>
         <SeeWelcomeAgain />
         {computer && (

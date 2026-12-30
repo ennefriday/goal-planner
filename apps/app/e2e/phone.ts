@@ -11,6 +11,8 @@ export type PhoneOptions = {
   pushToken?: string
   /** The app's id, as "app.goalwren.mobile". Without it the phone doesn't say, and the app asks for no new version. */
   appId?: string
+  /** How the app ended since it was last open: what our own Android part tells once. */
+  crashes?: object[]
   /** The tap that opened the app. The phone hands it to the first listener. */
   openedBy?: { actionId: 'done' | 'snooze' | 'tap'; notification: object }
 }
@@ -43,7 +45,15 @@ declare global {
  */
 export async function onAndroid(page: Page, options: PhoneOptions = {}) {
   await page.addInitScript((given: PhoneOptions) => {
-    const { display = 'granted', exact = true, silenced = [], openedBy, pushToken, appId } = given
+    const {
+      display = 'granted',
+      exact = true,
+      silenced = [],
+      openedBy,
+      pushToken,
+      appId,
+      crashes,
+    } = given
     const load = <T>(key: string, fallback: T): T =>
       JSON.parse(localStorage.getItem(`phone.${key}`) ?? 'null') ?? fallback
     const keep = (key: string, value: unknown) =>
@@ -147,12 +157,19 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
           header('Push', Object.keys(push)),
           header('SystemBars', ['setStyle']),
           header('Haptics', ['impact']),
+          ...(crashes ? [header('Crashes', ['phone', 'take', 'forget'])] : []),
           ...(appId ? [header('App', ['getInfo', 'minimizeApp'])] : []),
         ],
         nativePromise: async (name: string, method: string, given: unknown) => {
           if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
           if (name === 'Haptics') felt.push((given as { style: string }).style)
           if (name === 'App' && method === 'getInfo') return { id: appId }
+          if (name === 'Crashes') {
+            if (method === 'phone') return { maker: 'samsung', model: 'SM-A042F', release: '14' }
+            const news = load('crashes', crashes)
+            keep('crashes', [])
+            return method === 'take' ? { crashes: news } : {}
+          }
           if (name === 'Push') return push[method]?.(given as object) ?? {}
           if (name !== 'LocalNotifications') return {}
           calls.push(method)

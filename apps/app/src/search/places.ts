@@ -18,7 +18,7 @@ const ALSO: Partial<Record<AppPlace['to'], string>> = {
   '/news': 'bell',
   '/settings/look': 'theme dark light',
   '/settings/data': 'trash deleted export',
-  '/settings/about': 'version licences keyboard shortcuts welcome',
+  '/settings/about': 'version licences crash reports privacy keyboard shortcuts welcome',
 }
 
 /** Every screen that can be gone to by name. */

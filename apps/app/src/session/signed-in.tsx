@@ -92,7 +92,7 @@ function OpenAccount({ account, children }: { account: Account; children: ReactN
         setOpened({ data, sync })
       },
       (error) => {
-        console.error(error)
+        reportError(error)
         if (!left) setFailed(true)
       },
     )

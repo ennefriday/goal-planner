@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { CRASH_REPORTS } from './e2e/crashes/address'
 
 const phone = devices['Pixel 7']
 const desktop = devices['Desktop Chrome']
@@ -25,8 +26,8 @@ export default defineConfig({
     {
       command: `pnpm build && pnpm preview --port ${appPort} --strictPort`,
       url: APP,
-      // In place of our page, and nobody can ever have it (e2e/updates).
-      env: { VITE_SITE: 'https://goalwren.invalid' },
+      // In place of our page and of Sentry, and nobody can ever have them (e2e/updates, e2e/crashes).
+      env: { VITE_SITE: 'https://goalwren.invalid', VITE_CRASH_REPORTS: CRASH_REPORTS },
       reuseExistingServer: !process.env.CI,
     },
     {

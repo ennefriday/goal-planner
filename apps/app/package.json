@@ -12,7 +12,7 @@
     "e2e:web": "playwright test -c playwright.web.config.ts",
     "android": "vite build && cap sync android",
     "desktop": "tauri dev --config src-tauri/tauri.dev.conf.json",
-    "desktop:build": "tauri build"
+    "desktop:build": "node scripts/desktop.ts"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "11.0.0",

@@ -6,6 +6,8 @@ export type ComputerOptions = {
   allowed?: boolean
   /** What looking for a new version gives. `offline` until `computer.online()` is called. */
   update?: string | 'offline'
+  /** Where the native part broke the last time. */
+  panic?: object
 }
 type Kept = {
   id: number
@@ -85,6 +87,11 @@ export async function onWindows(page: Page, options: ComputerOptions = {}) {
         if (held) setTimeout(() => tell(held))
       },
       reminders_settings: () => null,
+      crash_take: () => {
+        const panic = load('panic', given.panic ?? null)
+        keep('panic', null)
+        return panic
+      },
       update_look: () => {
         if (update === 'offline') throw 'error sending request'
         return update ?? null

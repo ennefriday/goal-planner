@@ -42,7 +42,11 @@ export function useLive<T>(read: (data: Data) => Promise<T>, deps: DependencyLis
       .watch(() => question.read(data))
       .subscribe({
         next: (value) => setLatest({ question, value, error: undefined }),
-        error: (error) => setLatest({ question, value: undefined, error }),
+        error: (error) => {
+          setLatest({ question, value: undefined, error })
+          // The screen says so in its own words. For everything else it is an error that nobody caught.
+          reportError(error)
+        },
       })
     return () => watching.unsubscribe()
   }, [data, question])

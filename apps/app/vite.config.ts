@@ -2,7 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { OUR_SITE } from '../../packages/platform/src/known.ts'
+import { OUR_CRASH_REPORTS, OUR_SITE } from '../../packages/platform/src/known.ts'
 import app from './package.json' with { type: 'json' }
 import { androidPolicy } from './policy.ts'
 import { webVersion } from './web/plugin.ts'
@@ -17,7 +17,10 @@ const policyInPage = (): Plugin => ({
   apply: 'build',
   transformIndexHtml: () => {
     // The same choice as in config.ts of packages/platform.
-    const policy = androidPolicy(process.env.VITE_SITE || OUR_SITE)
+    const policy = androidPolicy(
+      process.env.VITE_SITE || OUR_SITE,
+      process.env.VITE_CRASH_REPORTS ?? OUR_CRASH_REPORTS,
+    )
     return [
       {
         tag: 'meta',
