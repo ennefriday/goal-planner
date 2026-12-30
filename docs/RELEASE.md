@@ -72,7 +72,7 @@ With Sentry's free plan. A report has the error, the place in the code, the app'
 
 - **One version number** for Android, Windows and the web, starting at 1.0.0.
 - **The Android signing key** is made by the owner, on their own computer, with the steps in `setup/android.md`. It goes
-  into two safe places and into GitHub's secrets. Claude never sees it.
+  into two safe places and into GitHub's environment `release`. Claude never sees it.
 - **One release button** on GitHub. It runs every check and builds both apps, and then **waits for the owner to approve**.
   Only then are they signed, checked against the known fingerprints, and put onto the landing page with their version.
 - **"A new version is ready"** on Android: a quiet line on Today, at most once for each version. A tap opens the download.
