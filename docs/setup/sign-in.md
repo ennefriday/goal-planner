@@ -73,21 +73,43 @@ In **Authentication**, **Emails**, **Templates**, change these two and save each
 the whole file, in the source view, not the preview. Leave `{{ .Token }}` exactly as it is: Supabase puts the
 code there.
 
+The second one is also sent to someone who deletes their account and doesn't know their password. Its text changed on
+2026-12-30 for that. If you pasted it before then, paste it once more, with the new subject.
+
 | Template | Subject | Message |
 |---|---|---|
 | **Confirm sign up** | `Your Goalwren code` | [`emails/confirm-sign-up.html`](emails/confirm-sign-up.html) |
-| **Reset password** | `Your code to reset your Goalwren password` | [`emails/reset-password.html`](emails/reset-password.html) |
+| **Reset password** | `Your Goalwren code` | [`emails/reset-password.html`](emails/reset-password.html) |
 
-### 4. Three settings
+### 4. The settings
 
-In **Authentication**, **Sign In / Providers**:
+In **Authentication**, **Sign In / Providers**, **Allow new users to sign up**: on. Then open **Email** in the list of
+providers. All of these are there:
 
-1. **Allow new users to sign up**: on.
-2. Open **Email** in the list of providers. **Confirm email**: on.
-3. In the same place, **Minimum password length**: `8`. The app asks for 8 too, so they must match.
+| Setting | Set it to | Why |
+|---|---|---|
+| **Confirm email** | on | Nobody can sign up with someone else's address |
+| **Secure email change** | on | A new address needs a code from the old one as well |
+| **Secure password change** | on | An open session alone can't set a new password after a day |
+| **Require current password when updating** | on | The same on the first day. "Change password" in the app still works, because it uses a code |
+| **Minimum password length** | `8` | The app asks for 8 too, so they must match |
+| **Email OTP expiration** | `3600` | The emails say one hour |
+| **Email OTP length** | `8` | A shorter code is easier to guess |
 
-Leave **Email OTP expiration** at 3600 seconds, because the emails say one hour. The length of the code doesn't
-matter: the app accepts any.
+The middle three matter for deleting an account: the app asks for the password first, and without them someone with an
+open phone could simply set a new one. Try **Settings, Account, Change password** in Goalwren once after saving.
+
+**Someone who tries passwords or codes again and again** is slowed down by Supabase, by internet address. There is
+nothing to switch on. The numbers are under **Authentication**, **Rate Limits**, and these should stay as they come:
+
+| Limit | In 5 minutes |
+|---|---|
+| Token verifications (the codes) | 30 |
+| Sign-ups, recovery and resends | 30 |
+| Sign-ins and token refreshes (the passwords) | 150. Every open Goalwren also uses one an hour |
+
+An address gets at most one email a minute. Supabase doesn't lock an account after wrong tries, so a good password still
+matters.
 
 ### 5. Try it
 
@@ -153,3 +175,6 @@ web. On Windows, people who signed up with Google choose **Reset password** once
 Supabase's guides on custom SMTP, email templates, password security, redirect URLs and Google sign-in, and
 Google's help on app passwords and Gmail's SMTP server, read on 23 December 2026. Google's own pages could only
 be read as search summaries, and dashboards move things. If a name differs, say in chat what you see.
+
+The settings in step 4 and the limits come from Supabase's guides on rate limits and password security and from the
+source of its login server and dashboard, read on 30 December 2026.

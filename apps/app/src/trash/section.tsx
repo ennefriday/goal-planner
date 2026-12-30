@@ -13,7 +13,9 @@ import {
 } from 'lucide-react'
 import { useRef } from 'react'
 import { useJournalLock } from '../lock/use-journal-lock'
+import { useFullness } from '../settings/room'
 import { SubHeading } from '../settings/sub-heading'
+import { EmptyTrash } from './empty'
 
 const KINDS: Record<TrashTable, { name: string; Icon: LucideIcon }> = {
   goals: { name: 'Goal', Icon: Flag },
@@ -42,6 +44,7 @@ export function TrashSection() {
   const { trash } = useData()
   const { locked } = useJournalLock()
   const heading = useRef<HTMLHeadingElement>(null)
+  const isFull = useFullness() !== null
   const { value: items, error } = useLive((data) => data.trash.list(), [])
 
   const nameOf = ({ table, name }: TrashItem) =>
@@ -104,6 +107,12 @@ export function TrashSection() {
               )
             })}
           </ul>
+          {isFull && (
+            <EmptyTrash
+              count={items.reduce((sum, item) => sum + 1 + item.with, 0)}
+              onDone={() => heading.current?.focus({ preventScroll: true })}
+            />
+          )}
         </>
       )}
     </section>

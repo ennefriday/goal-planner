@@ -189,6 +189,7 @@ first milestone, first goal completed; 7, 30, 100 and 365 day streaks; 4, 12, 26
 | Delete a task, habit, routine or entry | It goes to trash. | It is gone. A habit's logs go with it. |
 | Delete a life area of your own | It leaves the lists. What is in it stays, and keeps its colour. Undo brings it back. | The same. The area is never purged, because its row holds the colour. |
 
+- "Empty trash" does the same at once. It is offered when the account is getting full, and asks first.
 - The delete message states exactly what happens. One extra choice also trashes the tasks and habits.
 - Restoring within 30 days reconnects everything.
 - When a goal is gone for good, its tasks and habits keep its life area, and with it their colour.

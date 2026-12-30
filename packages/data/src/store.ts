@@ -3,7 +3,7 @@ import { type Database, NEW_STATE } from './db'
 import { LogBook } from './history'
 import { fixedId, newId } from './ids'
 import { InputError } from './input'
-import { enqueue } from './outbox'
+import { enqueue, hasText } from './outbox'
 import { blank, type Columns, type Row, type TableName, TOGETHER } from './tables'
 import { goalIdOf, PARENTS, type Parented, progressOf } from './tree'
 import { later, toWire } from './wire'
@@ -168,7 +168,8 @@ export class Writer {
         measured: this.offset !== null,
       },
     )
-    if (columns.has('body' as keyof Row<T>)) Object.assign(row, { textChangeId: sentAs })
+    // Also when only something else changed, but goes out together with a text that still waits.
+    if (hasText(sentAs)) Object.assign(row, { textChangeId: sentAs.id })
     await this.db.table(table).put(row)
 
     if (COUNTED.has(table)) {

@@ -15,12 +15,22 @@ export interface PullAnswer {
   server_time: string
 }
 
+/** In bytes, as the server counts them. */
+export interface Room {
+  used: number
+  limit: number
+}
+
 /** How the sync engine reaches the server. The formats are in supabase/README.md. */
 export interface Transport {
   apply(changes: Change[]): Promise<ApplyAnswer>
   pull(since: number, max: number): Promise<PullAnswer>
   /** The user's latest change number, or 0 for an account that has never synced. */
   latestRev(): Promise<number>
+  /** How much the account holds, and how much it may hold. */
+  room(): Promise<Room>
+  /** Removes everything in the trash for good. */
+  emptyTrash(): Promise<void>
   /** A table's current rows, or for tables with a `day` those from a day on. */
   read(table: TableName, fromDay?: string): Promise<WireRow[]>
   /** Calls back when another device may have sent something. Returns a function that stops. */

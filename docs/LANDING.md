@@ -143,9 +143,9 @@ A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrang
 | Other users can't read it. Whoever runs it could | Row Level Security with tests, `docs/DATABASE.md`. Nothing is encrypted end to end |
 | The lock hides, it doesn't encrypt | `docs/ARCHITECTURE.md`, Journal lock. `apps/app/src/lock/section.tsx` |
 | Reminders: up to three weeks on the server, Cloudflare, Firebase, Apple, and never journal or check-in text | `docs/NOTIFICATIONS.md`, Push |
-| A code by email, through an outside service | `packages/platform/src/auth.ts`, `docs/setup/sign-in.md` |
+| A code by email, through an outside service. Also for deleting the account | `packages/platform/src/auth.ts`, `docs/setup/sign-in.md` |
 | What the export holds, and leaves out | `docs/DATABASE.md`, Export |
-| 30 days in the trash. Deleting the account | `packages/data/src/features/trash.ts`, `delete_account()`, `apps/app/src/account/delete-account.tsx` |
+| 30 days in the trash, or emptying it. Deleting the account | `packages/data/src/features/trash.ts`, `apps/app/src/trash/empty.tsx`, `delete_account()`, `apps/app/src/account/delete-account.tsx` |
 | No ads, analytics or trackers | No such library in the repo. Firebase's data collection is off in the Android manifest, and a test makes sure |
 | This page: no cookies, only the theme is kept | `src/scripts/theme.ts`, and the policy in `_headers` |
 | Web3Forms receives the email address, the message and the internet address | `src/components/Contact.astro`, `src/scripts/contact.ts`. Shown only while there is a form |
