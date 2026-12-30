@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "core:window:allow-set-theme",
+    "allow-crash-take",
     "allow-reminders-allowed",
     "allow-reminders-kept",
     "allow-reminders-change",

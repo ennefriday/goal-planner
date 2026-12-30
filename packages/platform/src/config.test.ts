@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { androidPolicy, SCROLL_LOCK, WEB_POLICY } from '../../../apps/app/policy'
-import { SITE, SUPABASE_KEY, SUPABASE_URL } from './config'
-import { OUR_SITE } from './known'
+import { androidPolicy, SCROLL_LOCK, webPolicy, windowsPolicy } from '../../../apps/app/policy'
+import { CRASH_REPORTS, SITE, SUPABASE_KEY, SUPABASE_URL } from './config'
+import { crashService } from './crash-service'
+import { OUR_CRASH_REPORTS, OUR_SITE } from './known'
 
 const file = new URL('../../../apps/app/src-tauri/tauri.conf.json', import.meta.url)
 const { app } = JSON.parse(readFileSync(file, 'utf8'))
@@ -49,7 +50,7 @@ it('nothing may run or load that isn’t part of the app', () => {
 it('Android is as strict as Windows, but for one style tag and our page, which it asks for new versions', () => {
   const { 'frame-ancestors': _, ...rest } = windows
   expect(SITE).toBe(OUR_SITE)
-  expect(rules(androidPolicy(OUR_SITE))).toEqual({
+  expect(rules(androidPolicy(OUR_SITE, ''))).toEqual({
     ...rest,
     'style-src': `'self' ${SCROLL_LOCK}`,
     'connect-src': `${windows['connect-src']} ${OUR_SITE}`,
@@ -57,10 +58,32 @@ it('Android is as strict as Windows, but for one style tag and our page, which i
 })
 
 it('the web version is as strict as Windows, and may also reach Firebase for push', () => {
-  expect(rules(WEB_POLICY)).toEqual({
+  expect(rules(webPolicy(''))).toEqual({
     ...windows,
     'connect-src': `${windows['connect-src']} https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com`,
     'manifest-src': "'self'",
     'worker-src': "'self'",
   })
+})
+
+const DSN = 'https://abc123@o42.ingest.de.sentry.io/4507'
+
+it('the address for crash reports is allowed only when there is one, in every app', () => {
+  const ways = [windowsPolicy, (dsn: string) => androidPolicy(OUR_SITE, dsn), webPolicy]
+  for (const policy of ways) {
+    expect(policy('')).not.toContain('sentry')
+    const { 'connect-src': reach, ...others } = rules(policy(DSN))
+    const { 'connect-src': before, ...same } = rules(policy(''))
+    // This host and nothing wider, and no other rule changes for it.
+    expect(reach?.split(' ').sort()).toEqual(
+      [...(before?.split(' ') ?? []), 'https://o42.ingest.de.sentry.io'].sort(),
+    )
+    expect(others).toEqual(same)
+  }
+  expect(windowsPolicy('')).toBe(app.security.csp)
+})
+
+it('the address for crash reports is empty, or one that can be read', () => {
+  expect(CRASH_REPORTS).toBe(OUR_CRASH_REPORTS)
+  expect(crashService(OUR_CRASH_REPORTS) === null).toBe(OUR_CRASH_REPORTS === '')
 })

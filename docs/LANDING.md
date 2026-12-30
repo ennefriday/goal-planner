@@ -147,11 +147,12 @@ A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrang
 | What the export holds, and leaves out | `docs/DATABASE.md`, Export |
 | 30 days in the trash, or emptying it. Deleting the account | `packages/data/src/features/trash.ts`, `apps/app/src/trash/empty.tsx`, `delete_account()`, `apps/app/src/account/delete-account.tsx` |
 | The Android app asks this page once a day for a new version, and says nothing about the person | `packages/platform/src/updates.ts` |
+| Crash reports: only with a yes, what is in one, Sentry, 30 days, the internet address isn't kept. Shown only once there is an address for them | `docs/SECURITY.md`, Crash reports. `packages/domain/src/crash.ts`, `packages/platform/src/crash-reports.ts`, `docs/setup/crash-reports.md` |
 | No ads, analytics or trackers | No such library in the repo. Firebase's data collection is off in the Android manifest, and a test makes sure |
 | This page: no cookies, only the theme is kept | `src/scripts/theme.ts`, and the policy in `_headers` |
 | Web3Forms receives the email address, the message and the internet address | `src/components/Contact.astro`, `src/scripts/contact.ts`. Shown only while there is a form |
 
-It doesn't say yet what happens to signing in with Google or to crash reports, because the app has neither.
+It doesn't say yet what happens to signing in with Google, because the app doesn't have it.
 
 ## Search and sharing
 

@@ -1,5 +1,6 @@
 /// Everything the window may ask for. Each also has to be allowed by name in capabilities/main.json.
 const COMMANDS: &[&str] = &[
+    "crash_take",
     "reminders_allowed",
     "reminders_kept",
     "reminders_change",

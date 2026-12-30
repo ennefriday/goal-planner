@@ -11,9 +11,10 @@ import { toldOnToday, useNewsForToday } from './updates'
  * Android: one quiet line above the day, once for each version. It goes with the first tap on it, and it waits while the
  * check-in asks its question.
  */
-export function NewVersionOnToday({ plan: { day, checkIn } }: { plan: DayPlan }) {
+export function NewVersionOnToday({ plan, busy }: { plan: DayPlan; busy: boolean }) {
+  const { day, checkIn } = plan
   const asked = checkInCard(usePartOfDay(day), checkIn, usePutAway(day).away)
-  const shown = useNewsForToday() && (!asked || asked.done)
+  const shown = useNewsForToday() && !busy && (!asked || asked.done)
   return (
     <Glide by={String(shown)}>
       {shown && (

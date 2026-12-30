@@ -11,3 +11,9 @@ export const OUR_SITE: string = 'https://goalwren-landing.ennefriday.workers.dev
  * it once the key is made (docs/setup/android.md).
  */
 export const ANDROID_CERTIFICATE: string = ''
+
+/**
+ * Where crash reports go: the DSN of our project at Sentry (docs/setup/crash-reports.md). This line is the only place. While
+ * it is empty, the app has no crash reports, and the security policies allow no address for them.
+ */
+export const OUR_CRASH_REPORTS: string = ''

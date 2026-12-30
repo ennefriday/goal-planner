@@ -64,6 +64,18 @@ const PARTS = [
       'Settings, Account, Delete account asks for your password or a code by email. Then it removes your account and everything in it from our database, and from the device you do it on. That can’t be undone.',
     ],
   },
+  ...(CONFIG.crashReports
+    ? [
+        {
+          heading: 'If the app crashes',
+          words: [
+            'The next time you open it, it asks whether you want to send a report. Nothing goes out without your yes. You can also choose Always or Never, and change that in Settings, About.',
+            'A report says what kind of error it was, where in our code, the version of the app, and the kind of device with its version. It holds nothing you wrote, no names of goals or habits, no email address and nothing else about your account. You can read all of it before you send it.',
+            `It goes to a company called Sentry, which ${CONFIG.crashReports.includes('.de.sentry.io') ? 'stores it in Germany and ' : ''}deletes it after 30 days. Sentry sees the internet address it comes from. We told it not to keep that.`,
+          ],
+        },
+      ]
+    : []),
   {
     heading: 'Ads and tracking',
     words: ['There are none. The app has no ads, no analytics and no trackers.'],

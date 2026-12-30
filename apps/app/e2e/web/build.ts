@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { build } from 'vite'
+import { CRASH_REPORTS } from '../crashes/address'
 
 const app = join(import.meta.dirname, '../..')
 /** The web version as it is, and as if the next one was out, with an Android app to download. */
@@ -23,6 +24,7 @@ export const SERVER = 'goalwren.invalid'
 
 export default async function buildBoth() {
   process.env.VITE_SUPABASE_URL = `https://${SERVER}`
+  process.env.VITE_CRASH_REPORTS = CRASH_REPORTS
   process.env.VITE_WEB_PUSH = JSON.stringify(WEB_PUSH)
   const web = { root: app, mode: 'web', logLevel: 'error' } as const
   await build({ ...web, build: { outDir: FOLDERS.now, emptyOutDir: true } })

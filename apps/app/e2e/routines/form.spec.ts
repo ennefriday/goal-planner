@@ -245,6 +245,8 @@ test('search finds a routine by a step in it, and opens it', async ({ page, open
 test('says so when the routines can’t be read, and tries again', async ({ page, openRoutines }) => {
   await openRoutines(page, [{ name: 'Morning', steps: ['One'] }], { path: '/settings' })
   await page.evaluate(() => {
+    // Every other error still fails the test.
+    window.reportError = () => {}
     const { getAll } = IDBObjectStore.prototype
     IDBObjectStore.prototype.getAll = function (...query) {
       if (this.name === 'routine_steps') throw new DOMException('Broken', 'UnknownError')

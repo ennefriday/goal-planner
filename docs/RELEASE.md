@@ -70,6 +70,8 @@ With Sentry's free plan. A report has the error, the place in the code, the app'
 - **Nothing is sent by itself.** The next time the app opens after a crash, it asks "Send a crash report?", with Send, Always
   and Don't send. Settings shows the choice and can change it, and the privacy page explains it.
 - Without internet, a report the user agreed to is kept and sent later.
+- At most three reports are kept, for five days. The same crash is asked about once.
+- What the owner sets up, and how a report is read: `setup/crash-reports.md`.
 - A test sends a made-up crash full of private words, and checks that none of them leaves the device.
 
 ## 5. The real apps
@@ -176,7 +178,7 @@ release and of a restore, `MIGRATION-EXPO.md`, and an up-to-date `README.md`.
 | The two Cloudflare keys | 10 minutes | Everything that is online |
 | The signing key and the backup key | 20 minutes, on a computer | The real app and the backups |
 | "Setting up the backups", below | 30 minutes, on a computer | Backups |
-| A free Sentry account | 5 minutes | Crash reports |
+| A free Sentry account: `setup/crash-reports.md` | 10 minutes | Crash reports |
 | A second, empty Supabase project | 5 minutes | The restore for real |
 | Later: Google's free developer account | 15 minutes | Installing on other people's phones |
 | GitHub's settings, in `setup/github.md` | 20 minutes | Keys that no branch can read, and the approval before a release |
@@ -190,7 +192,6 @@ The Play Store, a paid Windows certificate (Windows goes on warning at the first
 
 ## To check while building
 
-- Whether Sentry keeps the data in Europe, and that this is chosen when the account is made.
 - That a nightly copy is enough for Supabase not to pause the project. Its guide says that a few requests to the database each
   day are typically enough, and that it sends an email about a week before it pauses one. The copy makes dozens each night.
 

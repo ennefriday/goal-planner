@@ -57,13 +57,17 @@ it('useLive loads, follows changes, and never shows the answer to an earlier que
   await view.close()
 })
 
-it('useLive hands over errors', async () => {
+it('useLive hands over errors, and the app hears of them', async () => {
+  const heard = vi.fn()
+  vi.stubGlobal('reportError', heard)
   const broken = async (): Promise<string> => {
     throw new Error('Broken')
   }
   const view = await render((): Live<string> => useLive(broken, []), null)
   await view.settled((now) => expect(now?.error).toMatchObject({ message: 'Broken' }))
+  expect(heard).toHaveBeenCalledWith(expect.objectContaining({ message: 'Broken' }))
   await view.close()
+  vi.unstubAllGlobals()
 })
 
 it('useToday follows the clock and the setting', async () => {

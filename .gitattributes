@@ -1,2 +1,4 @@
-# Skill scripts must keep LF line endings to run on Linux cloud machines.
-.claude/** text=auto eol=lf
+# The same bytes on every computer. The build gives a file its name after its content, so the Windows app has the files that a
+# build on another computer has, and a crash report from there can be read (docs/setup/crash-reports.md). Scripts need it too.
+* text=auto eol=lf
+*.bat -text

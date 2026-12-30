@@ -7,11 +7,12 @@ What Goalwren protects, how, and where that ends. Checked on 2026-12-30 by four 
 | What | How |
 |---|---|
 | An account's things on the server | Only the signed-in owner can read or change them. The database itself checks every row, not only the app |
-| The way there | Always encrypted. The app can reach its own server and nothing else. The Android app also asks our own page for a new version, and an iPhone reaches Google's push service |
+| The way there | Always encrypted. The app can reach its own server and nothing else, besides Sentry once crash reports are set up. The Android app also asks our own page for a new version, and an iPhone reaches Google's push service |
 | An account's things on a device | They stay in the app's own storage. On Android no other app can read it, and nothing goes into a backup or over a cable to another phone |
 | The sign-in on Android | Encrypted with a key that stays in the phone's own safe, the Keystore |
 | The journal, from someone who holds the unlocked device | A PIN or a fingerprint. More below |
 | The app, from foreign code | A security policy lets it run only its own files. Android, Windows and the web have the same one, from one place, with a few named differences (`apps/app/policy.ts`) |
+| What broke, in a crash report | Only with a yes, and without a word that the user wrote. More below |
 | What people write | It is always shown as plain text or cleaned first. It can't run anything or load a picture from elsewhere |
 | The account, from someone who holds the signed-in device | Deleting it takes the password or a code from the email, and the database checks that too |
 | Windows updates, once they are switched on | Installed only with our signature, and never an older version |
@@ -26,6 +27,21 @@ What Goalwren protects, how, and where that ends. Checked on 2026-12-30 by four 
 - An export asks for the PIN or the finger every time.
 - Signing out clears the device first and takes the lock off last. If the app is closed in the middle, the next start
   finishes it before anything shows.
+
+## Crash reports
+
+Off until there is an address for them (`setup/crash-reports.md`).
+
+- **Nothing goes out without a yes,** for one report or for all. The user can read each one word for word before.
+- **The text of an error is never sent.** It is compared with about 35 sentences we know, such as "is not a function", and the known
+  sentence goes in. Of a kind of error only a known name, and of a place in the code only one in our own files. The names of
+  functions are left out on the page, because one can be called like something the user wrote.
+- **Not in it either:** email, account or row ids, the screens' addresses, taps, the console, the time of the crash, pictures.
+- **Sentry sees the internet address** it comes from, as every server does. Each report tells it not to keep that, and the
+  owner switches it off there as well.
+- **On the device** the same shortened notes are kept, at most three, for five days. They have no private words, so signing out
+  doesn't remove them.
+- Tests put private words into every field an error has, in the page, in Java and in Rust, and look at everything that leaves.
 
 ## Known limits
 
@@ -62,6 +78,7 @@ These stay, and we know them.
 
 | Where | What |
 |---|---|
+| Android | With crash reports set up: end the app with `adb shell am crash app.goalwren.mobile`. Three seconds after the next start Today asks, and after Send the report is at Sentry, without an internet address |
 | Android | The export and a fingerprint work with the security policy. That the app opens, signs in, goes back and reminds with the app closed is tried on an emulated Android 14 with every change |
 | Android | A tap on a reminder opens Goalwren once, also when it is already open |
 | Android | Today with yesterday's line, with a lock set: recent apps show an empty picture |
@@ -87,5 +104,5 @@ Replace it first, look for the reason after that. Never send the key itself to a
 | Supabase secret key or database password | Replace it in Supabase under the project's settings. The app and the Worker don't use them. If the backups were set up with the password, also do their step 5 again |
 | A user's password, or a lost phone | Change the password on another device. That ends the sign-in on the lost one, but what is already on it stays there |
 
-The Supabase address and publishable key, the Firebase web values, the Google client ID and the Web3Forms key are public. They
+The Supabase address and publishable key, the address for crash reports, the Firebase web values, the Google client ID and the Web3Forms key are public. They
 stand in the app, and nobody can do harm with them alone.

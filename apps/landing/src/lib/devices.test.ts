@@ -2,7 +2,14 @@ import { expect, test } from 'vitest'
 import type { Config } from '../config'
 import { DEVICES, guessDevice, offerFor } from './devices'
 
-const NOTHING: Config = { site: null, android: null, windows: null, webApp: null, formKey: null }
+const NOTHING: Config = {
+  site: null,
+  android: null,
+  windows: null,
+  webApp: null,
+  formKey: null,
+  crashReports: null,
+}
 
 test('a device without anything to get has no button', () => {
   for (const device of DEVICES) expect(offerFor(device, NOTHING)).toBeNull()

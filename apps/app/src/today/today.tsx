@@ -30,6 +30,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, Plus, Rows3 } from 'lucide-react'
 import { type ReactNode, useCallback, useState } from 'react'
 import { CheckIn } from '../check-in/check-in'
+import { CrashQuestionOnToday, useQuestionOnToday } from '../crashes/on-today'
 import { AmountSheet, type AmountToSet } from '../habits/amount-sheet'
 import { useKept } from '../kept'
 import { NewsBell } from '../news/bell'
@@ -103,6 +104,7 @@ function Plan({ plan, today, onDay }: PlanProps) {
   const { isDone, setDone } = useTaskTicks(plan.tasks, plan.day === today ? undefined : plan.day)
   const { open: openTask, add: addTask, sheet: taskSheet } = useTaskSheet()
   const { add, addHabit, sheets: addSheets } = useAdd(addTask)
+  const hasQuestion = useQuestionOnToday(plan)
   const { held, setHeld, setView } = useChoices()
   const [said, setSaid] = useState('')
   const [writing, setWriting] = useState(false)
@@ -203,8 +205,9 @@ function Plan({ plan, today, onDay }: PlanProps) {
           {day === today && (anything || plan.checkIn) && (
             <CheckIn plan={plan} onWriting={setWriting} />
           )}
-          {day === today && <ReviewOnToday plan={plan} busy={writing} />}
-          {day === today && anything && <NewVersionOnToday plan={plan} />}
+          {day === today && anything && <CrashQuestionOnToday shown={hasQuestion && !writing} />}
+          {day === today && <ReviewOnToday plan={plan} busy={writing || hasQuestion} />}
+          {day === today && anything && <NewVersionOnToday plan={plan} busy={hasQuestion} />}
           <Glide by={ids}>
             {total > 0 ? (
               <div className="flex flex-col gap-8 pb-20 desk:pb-0">

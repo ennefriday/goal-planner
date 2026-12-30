@@ -152,6 +152,8 @@ test('with reduced motion nothing moves', async ({ page, openCalendar, isMobile 
 test('says so when the days can’t be read, and tries again', async ({ page, openCalendar }) => {
   await openCalendar(page, seed, '/habits')
   await page.evaluate(() => {
+    // Every other error still fails the test.
+    window.reportError = () => {}
     const { getAll } = IDBObjectStore.prototype
     IDBObjectStore.prototype.getAll = function (...query) {
       if (this.name === 'milestones') throw new DOMException('Broken', 'UnknownError')
