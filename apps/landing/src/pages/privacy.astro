@@ -6,15 +6,23 @@ import Page from '../layouts/Page.astro'
 /** Each of these is true of the app as it is. When the app changes, so does this page: docs/LANDING.md, "Privacy". */
 const PARTS = [
   {
+    heading: 'Who is responsible',
+    words: [
+      `Emmanuel Enne makes and runs Goalwren${CONFIG.formKey ? '. You can write with the form on the front page' : ''}.`,
+    ],
+  },
+  {
     heading: 'What Goalwren keeps',
     words: [
       'Your email address, and what you put in: goals, plans, tasks, habits, check-ins and journal, with your settings and time zone. It also notes which kinds of device you use, their app version and when each was last used.',
+      'With each sign-in, our database also keeps the internet address and the browser it came from.',
     ],
   },
   {
     heading: 'Where it is kept',
     words: [
       'First on your device. Then, over a secure connection, in a database at a company called Supabase, so that your other devices have it too.',
+      'The web version, which iPhones use, is hosted by a company called Cloudflare. Like any host, it sees the internet address you open it from.',
     ],
   },
   {
@@ -63,10 +71,10 @@ const PARTS = [
   {
     heading: 'This page',
     words: [
-      'It sets no cookies and counts no visitors. The goal you type at the top stays in your browser. If you choose light or dark, your browser remembers that. Cloudflare hosts the page and, like any host, sees the internet address you visit from.',
+      'It sets no cookies and counts no visitors. The goal you type at the top stays in your browser. If you choose light or dark, your browser remembers that. Cloudflare hosts this page too, and sees the internet address you visit from.',
       ...(CONFIG.formKey
         ? [
-            'What you send with the contact form goes through a service called Web3Forms to our inbox.',
+            'What you send with the contact form goes through a service called Web3Forms to our inbox. It receives your email address, your message and your internet address.',
           ]
         : []),
     ],
@@ -93,7 +101,7 @@ const PARTS = [
           </section>
         ))
       }
-      <p class="when">Last changed on 25 December 2026.</p>
+      <p class="when">Last changed on 30 December 2026.</p>
     </div>
   </main>
   <footer class="plain"><Small href="/">Back to Goalwren</Small></footer>

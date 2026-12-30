@@ -20,6 +20,13 @@ test('only a page with a contact form may talk to another server', () => {
   expect(open).not.toContain('unsafe')
 })
 
+test('a file that is missing for a moment is asked for again within the hour', () => {
+  // The rule for /assets/ also holds for what isn't there, and that can't be told apart.
+  expect(headers([page], { formKey: null })).toMatch(
+    /\n\/assets\/\*\n {2}Cache-Control: public, max-age=3600\n/,
+  )
+})
+
 test('search engines hear of the pages once there is an address', () => {
   expect(robots({ site: null })).toBe('User-agent: *\nAllow: /\n')
   expect(robots({ site: 'https://a.example' })).toContain('Sitemap: https://a.example/sitemap.xml')

@@ -15,6 +15,18 @@ it('the key is the public one', () => {
   expect(SUPABASE_KEY).toMatch(/^sb_publishable_/)
 })
 
+const headers = readFileSync(
+  new URL('../../../apps/app/web/static/_headers', import.meta.url),
+  'utf8',
+)
+
+it('the web version asks again within the hour for a file that was missing for a moment', () => {
+  // The rule for /assets/ also holds for what isn't there, and that can't be told apart.
+  expect(headers).toMatch(
+    /\n\/assets\/\*\n {2}! Cache-Control\n {2}Cache-Control: public, max-age=3600\n/,
+  )
+})
+
 const rules = (text: string) =>
   Object.fromEntries(text.split('; ').map((rule) => rule.split(/ (.*)/).slice(0, 2)))
 const windows = rules(app.security.csp)
