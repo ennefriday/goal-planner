@@ -470,3 +470,60 @@ it('looks again when the app came to the front during a sync', async () => {
   await sync.now()
   expect(waits.at(-1)).toBe(SECOND)
 })
+
+describe('how full the account is', () => {
+  const room = { used: 10_000_000, limit: 25_000_000 }
+
+  it('is asked at every sync while it is nearly full', async () => {
+    transport.room = vi.fn(async () => ({ ...room, used: 20_000_000 }))
+    const sync = start()
+    await sync.now()
+    await sync.now()
+    expect(transport.room).toHaveBeenCalledTimes(2)
+  })
+
+  it('is asked at the first sync and then once an hour, and is still known after a restart', async () => {
+    transport.room = vi.fn(async () => room)
+    const sync = start()
+    expect(sync.status()).toMatchObject({ room: null, full: false })
+    await sync.now()
+    await addTask()
+    await sync.now()
+    await vi.waitFor(() => expect(sync.status().room).toMatchObject(room))
+    expect(transport.room).toHaveBeenCalledTimes(1)
+    clock += 61 * MINUTE
+    await sync.now()
+    expect(transport.room).toHaveBeenCalledTimes(2)
+    sync.stop()
+    const again = start()
+    await vi.waitFor(() => expect(again.status().room).toMatchObject(room))
+  })
+
+  it('may stay unknown without harm, as with a server that can’t say yet', async () => {
+    transport.room = fail('failed')
+    const sync = start()
+    await addTask()
+    await sync.now()
+    expect(sync.status()).toMatchObject({ failing: false, waiting: 0, room: null })
+    expect(waits.at(-1)).toBe(5 * MINUTE)
+  })
+
+  it('tries again soon when something else made room in the same sync', async () => {
+    const left = [1000, 5000]
+    transport.room = async () => ({ used: 0, limit: left.shift() ?? 5000 })
+    const { apply } = transport
+    transport.apply = async (changes) => ({
+      ok: false,
+      server_time: new Date().toISOString(),
+      failed: changes.map(({ id }) => ({ change_id: id, code: 'account_full', field: null })),
+    })
+    const sync = start()
+    await addTask()
+    await sync.now()
+    expect(sync.status()).toMatchObject({ full: true, waiting: 1, problems: [], failing: false })
+    expect(waits.at(-1)).toBe(SECOND)
+    transport.apply = apply
+    await sync.now()
+    expect(sync.status()).toMatchObject({ full: false, waiting: 0 })
+  })
+})

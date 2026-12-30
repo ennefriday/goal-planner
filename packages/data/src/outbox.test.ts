@@ -92,6 +92,22 @@ describe('answers', () => {
     expect(entries[0]?.change.id).not.toBe(refused)
   })
 
+  it('a refused text keeps its place when only the mood changes: the next text builds on it', async () => {
+    const { journal } = world.data
+    const text = (words: string) => ({ title: null, body: { words }, plainText: words })
+    const id = await journal.create(text('One'))
+    const { changes, fresh } = await send()
+    const change_id = changes[0]?.id ?? ''
+    await reject(world.store.db, [{ change_id, code: 'account_full', field: null }], fresh)
+    await journal.update(id, { mood: 4 })
+    const [entry] = await queue()
+    expect((await journal.get(id))?.entry.textChangeId).toBe(entry?.change.id)
+    await journal.saveText(id, text('Two'), (await journal.get(id))?.entry.textChangeId ?? null)
+    expect((await queue()).map(({ change }) => change.fields)).toMatchObject([
+      { plain_text: 'Two', mood: 4 },
+    ])
+  })
+
   it('a refused batch may be split differently, but what was sent before stays as it was', async () => {
     const id = await knownTask()
     await world.data.tasks.update(id, { title: 'Perhaps arrived' })
@@ -132,6 +148,36 @@ describe('rows that arrive while changes wait', () => {
     const incoming = { ...toWire(theirs), id, rev: 9 }
     await saveIncoming(world.store.db, [{ table: 'journal_entries', row: incoming }], { rev: 9 })
     expect((await journal.get(id))?.entry).toMatchObject({ plainText: 'Mine', textChangeId: mine })
+  })
+
+  it('a journal text that became the other version gives way to the one that won', async () => {
+    const { journal } = world.data
+    const text = (words: string) => ({ title: null, body: { words }, plainText: words })
+    const id = await journal.create(text('Start'))
+    await answer('applied')
+    const mine = async (at: string) => {
+      world.clock.now = at
+      await journal.saveText(id, text('Mine'), (await journal.get(id))?.entry.textChangeId ?? null)
+      const row = await world.store.db.journal_entries.get(id)
+      const theirs = {
+        ...row,
+        ...text('Theirs'),
+        textChangeId: crypto.randomUUID(),
+        updatedAt: '2026-12-23T12:00:00.000Z',
+      }
+      const incoming = { ...toWire(theirs), id, rev: 9 }
+      await saveIncoming(world.store.db, [{ table: 'journal_entries', row: incoming }], { rev: 9 })
+      const { changes } = await send()
+      const copy_id = crypto.randomUUID()
+      await confirm(
+        world.store.db,
+        changes.map((change) => ({ change_id: change.id, status: 'applied', copy_id })),
+      )
+      return (await journal.get(id))?.entry.plainText
+    }
+    // It waited for a long time, for example because the account was full.
+    expect(await mine('2026-12-23T11:30:00.000Z')).toBe('Theirs')
+    expect(await mine('2026-12-23T12:30:00.000Z')).toBe('Mine')
   })
 
   it('from a table this version does not know are left alone', async () => {

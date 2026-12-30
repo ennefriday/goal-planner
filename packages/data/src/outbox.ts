@@ -12,6 +12,8 @@ const MAX_BYTES = 2_000_000
 export interface ChangeResult {
   change_id: string
   status: 'applied' | 'outdated' | 'repeat' | 'gone'
+  /** The journal "other version" that came of it. It holds this text or the one it met: the later one stays. */
+  copy_id?: string
 }
 
 export interface Failure {
@@ -20,7 +22,7 @@ export interface Failure {
   field: string | null
 }
 
-const hasText = (change: Change) => 'body' in change.fields
+export const hasText = (change: Change) => 'body' in change.fields
 const iso = (ms: number) => new Date(ms).toISOString()
 
 const entriesFor = (db: Database, table: TableName, rowId: string) =>
@@ -35,24 +37,24 @@ export function overlay<T extends Row<TableName>>(row: T, change: Change): T {
 
 /**
  * Adds a change to the outbox, joined with the row's last entry where that loses nothing.
- * Returns the id it will be sent under.
+ * Returns the change as it will be sent.
  */
 export async function enqueue(
   db: Database,
   change: Change,
   before: Row<TableName> | undefined,
   timing: Pick<Entry, 'clock' | 'measured'>,
-): Promise<string> {
+): Promise<Change> {
   const { table, row_id: rowId } = change
   const last = (await entriesFor(db, table, rowId)).at(-1)
   const joined = last && (await join(db, last, change))
   if (joined) {
     await db.outbox.put({ ...last, ...timing, change: joined, sent: false, failed: undefined })
-    return joined.id
+    return joined
   }
   if (!last && before) await db.server_rows.put({ table, id: rowId, row: before })
   await db.outbox.add({ table, rowId, change, isNew: !before, sent: false, ...timing })
-  return change.id
+  return change
 }
 
 /**
@@ -161,12 +163,13 @@ export function takeBatch(
  */
 export function confirm(db: Database, results: ChangeResult[]): Promise<number> {
   return db.transaction('rw', db.tables, async () => {
-    const statuses = new Map(results.map((result) => [result.change_id, result.status]))
+    const answers = new Map(results.map((result) => [result.change_id, result]))
     const rows = new Map<string, { table: TableName; id: string }>()
     let count = 0
     for (const entry of await db.outbox.orderBy('seq').toArray()) {
-      const status = statuses.get(entry.change.id)
-      if (!status) continue
+      const answer = answers.get(entry.change.id)
+      if (!answer) continue
+      const { status, copy_id } = answer
       count++
       const { table, rowId: id } = entry
       await db.outbox.delete(entry.seq)
@@ -174,12 +177,14 @@ export function confirm(db: Database, results: ChangeResult[]): Promise<number> 
       if (status === 'gone') await forget(db, table, id)
       const known = await db.server_rows.get([table, id])
       if (!known) continue
-      if (status === 'applied') {
+      const { updatedAt } = known.row
+      // This text may have lost against the one that is known here. If it won, the next pull brings it.
+      const mayHaveLost = copy_id !== undefined && entry.change.edited_at < updatedAt
+      if (status === 'applied' && !mayHaveLost) {
         await db.server_rows.put({ ...known, row: overlay(known.row, entry.change) })
       }
       // The answer to a repeat doesn't say whether it won the first time. It did, unless this device knows of
       // a later edit. Either way the next pull brings the truth, so don't claim a newer time than we know.
-      const { updatedAt } = known.row
       if (status === 'repeat' && updatedAt <= entry.change.edited_at) {
         await db.server_rows.put({
           ...known,
@@ -293,7 +298,9 @@ export function discardRefused(db: Database, table: TableName, rowId: string): P
   })
 }
 
-/** Puts everything that was set aside back in line. */
-export async function retryFailed(db: Database): Promise<void> {
-  await db.outbox.filter((entry) => entry.failed !== undefined).modify({ failed: undefined })
+/** Puts everything that was set aside back in line, or only what was refused for one reason. */
+export async function retryFailed(db: Database, code?: string): Promise<void> {
+  await db.outbox
+    .filter(({ failed }) => failed !== undefined && (!code || failed.code === code))
+    .modify({ failed: undefined })
 }

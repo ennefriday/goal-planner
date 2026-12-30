@@ -90,7 +90,10 @@ test('from nothing to day one', async ({ page, open, server, me }) => {
   })
   const saved = server.data.account(me.id)
   await expect.poll(() => [...saved.rows.values()].some((r) => r.table === 'habit_logs')).toBe(true)
-  await expect.poll(async () => rowsOf(page, 'outbox')).toEqual([])
+  // When this device was last used goes along with the next sync. It doesn't start one.
+  await expect
+    .poll(async () => (await rowsOf(page, 'outbox')).filter(({ table }) => table !== 'devices'))
+    .toEqual([])
   // It is in the area's colour, through the goal.
   const [goal] = await rowsOf(page, 'goals')
   const area = (await rowsOf(page, 'categories')).find(({ id }) => id === goal?.categoryId)

@@ -17,6 +17,7 @@ const WORDS: Record<AuthProblem, string> = {
   unavailable: 'This account can’t be used right now.',
   google_failed: 'Google sign-in didn’t finish. Try again.',
   other_account: 'That’s a different account. Sign out here first to switch.',
+  prove_again: 'That took a while. Confirm once more that it’s you.',
   unknown: 'Something went wrong on our side. Try again in a minute.',
 }
 

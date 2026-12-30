@@ -129,11 +129,12 @@ select is(tests.row('tasks', 't of plan') ->> 'category_id', null, 'Goal: so doe
 select is((select done from habit_logs where id = tests.id('log')), true, 'Goal: habits keep their full history');
 select is(pg_temp.parent('goal_updates', 'update'), 'gone', 'Goal: its number updates are gone');
 select is(pg_temp.parent('goal_progress_days', 'progress'), 'gone', 'Goal: its progress days are gone');
-select is(tests.row('activity', 'act') -> 'detail' ->> 'name', 'g', 'Goal: activity keeps the name');
+select is((tests.row('activity', 'act') ->> 'action') is not null and tests.row('activity', 'act') -> 'detail' ->> 'name' is null, true,
+  'Goal: activity keeps the line, without the name');
 select set_eq($$ select r ->> 'table' || ' ' || (r -> 'row' ->> 'purged_at' is not null)
     from jsonb_array_elements(public.pull_changes((select rev from seen)) -> 'rows') r $$,
   $$ values ('goals true'), ('milestones true'), ('goal_updates true'), ('goal_progress_days true'), ('tasks false'),
-     ('plans false'), ('habits false'), ('routines false'), ('journal_entries false') $$,
+     ('plans false'), ('habits false'), ('routines false'), ('journal_entries false'), ('activity false') $$,
   'Other devices hear about every purge and every move');
 select is((select r -> 'row' from jsonb_array_elements(public.pull_changes((select rev from seen)) -> 'rows') r
     where r ->> 'table' = 'goals') - 'purged_at' - 'rev', jsonb_build_object('id', tests.id('g')),

@@ -16,11 +16,14 @@ create function tests.new_user(name text) returns uuid language sql as $$
   returning id
 $$;
 
--- Become a signed-in user, as the API does it.
-create function tests.login(name text) returns void language plpgsql as $$
+-- Become a signed-in user, as the API does it. The token itself is always new, as after a refresh. `ago` is how long
+-- ago the password was typed.
+create function tests.login(name text, ago interval default '0', method text default 'password')
+returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims',
-    json_build_object('sub', tests.id(name), 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', tests.id(name), 'role', 'authenticated',
+    'iat', floor(extract(epoch from clock_timestamp())), 'amr', json_build_array(json_build_object(
+      'method', method, 'timestamp', floor(extract(epoch from clock_timestamp() - ago)))))::text, true);
   perform set_config('role', 'authenticated', true);
 end
 $$;

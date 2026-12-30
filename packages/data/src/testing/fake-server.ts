@@ -62,8 +62,20 @@ class Refusal extends Error {
   }
 }
 
+const CHANGE = 140
+const sizeOf = (row?: Record<string, unknown>) => {
+  if (!row) return 0
+  const { user_id, field_times, updated_at, rev, ...rest } = row
+  return 100 + JSON.stringify(rest).length
+}
+
 class Account {
   rev = 0
+  /** Roughly as the database counts. */
+  used = 0
+  limit = 25_000_000
+  /** The "other version" that the last change made. */
+  copied = ''
   readonly rows = new Map<string, { table: TableName; row: Stored }>()
   readonly handled = new Map<string, string>()
 
@@ -72,6 +84,7 @@ class Account {
   }
   put(table: TableName, row: Record<string, unknown>): void {
     const numbered = { ...row, rev: ++this.rev } as Stored
+    this.used += sizeOf(numbered) - sizeOf(this.get(table, String(row.id)))
     this.rows.set(`${table}:${row.id}`, { table, row: numbered })
   }
   purge(table: TableName, id: string): void {
@@ -103,6 +116,8 @@ export class FakeServer {
     const account = this.account(user)
     const copy = new Account()
     copy.rev = account.rev
+    copy.used = account.used
+    copy.limit = account.limit
     for (const [key, value] of account.rows) copy.rows.set(key, value)
     for (const [key, value] of account.handled) copy.handled.set(key, value)
 
@@ -111,11 +126,22 @@ export class FakeServer {
     const failed: Failure[] = []
     const missing: { change: Change; field: string; key: string }[] = []
     for (const change of changes) {
+      const key = `${change.table}:${change.row_id}`
+      const before = { used: copy.used, row: copy.rows.get(key) }
+      copy.copied = ''
       try {
         const status = this.applyOne(copy, change, server_time, (field, table, id) =>
           missing.push({ change, field, key: `${table}:${id}` }),
         )
-        results.push({ change_id: change.id, status })
+        const grown = copy.used - before.used
+        if (status !== 'repeat') copy.used += CHANGE
+        if (copy.used > copy.limit && grown > 100) {
+          copy.used = before.used
+          if (before.row) copy.rows.set(key, before.row)
+          else copy.rows.delete(key)
+          throw new Refusal('account_full')
+        }
+        results.push({ change_id: change.id, status, ...(copy.copied && { copy_id: copy.copied }) })
       } catch (error) {
         if (!(error instanceof Refusal)) throw error
         failed.push({ change_id: change.id, code: error.code, field: error.field })
@@ -242,6 +268,7 @@ export class FakeServer {
             !row.deleted_at,
         )
         const copyId = again?.row.id ?? change.id.replace(/^.{8}/, '00000000')
+        account.copied = copyId
         account.put(table, {
           ...(again?.row ?? { ...next, conflict_of: root, field_times: {} }),
           ...loser,
@@ -260,6 +287,27 @@ export class FakeServer {
       field_times: times,
     })
     return 'applied'
+  }
+
+  room(user: string) {
+    const { used, limit } = this.account(user)
+    return { used, limit }
+  }
+
+  /** What belongs to a purged item goes too. What only stood under it becomes standalone. */
+  emptyTrash(user: string): void {
+    const account = this.account(user)
+    for (const { table, row } of [...account.rows.values()]) {
+      if (!row.deleted_at || row.purged_at || table === 'categories') continue
+      account.purge(table, row.id)
+      for (const { table: other, row: child } of [...account.rows.values()]) {
+        const linkedBy = (links: Record<string, TableName> = {}) =>
+          Object.keys(links).find((column) => links[column] === table && child[column] === row.id)
+        const parent = linkedBy(PARENTS[other])
+        if (linkedBy(OWNERS[other])) account.purge(other, child.id)
+        else if (parent) account.put(other, { ...child, [parent]: null })
+      }
+    }
   }
 
   pull(user: string, since: number, max: number): PullAnswer {

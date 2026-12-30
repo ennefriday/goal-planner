@@ -16,6 +16,8 @@ export type AuthProblem =
   | 'google_failed'
   /** Signed in as someone else while this device still holds the first account's things. */
   | 'other_account'
+  /** Too long ago since the user proved who they are. */
+  | 'prove_again'
   | 'unknown'
 
 export const MIN_PASSWORD = 8

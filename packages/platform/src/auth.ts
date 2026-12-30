@@ -343,16 +343,32 @@ const hex = (data: Uint8Array) =>
   Array.from(data, (byte) => byte.toString(16).padStart(2, '0')).join('')
 
 /**
+ * For someone signed in, before something that can't be undone: signs in once more, with the password or a code from
+ * `sendCode('reset', email)`. The server remembers when that was. A code works once.
+ */
+export const proveIdentity = (
+  email: string,
+  proof: { password: string } | { code: string },
+): Promise<AuthProblem | null> =>
+  attempt((auth) =>
+    'password' in proof
+      ? auth.signInWithPassword({ email, password: proof.password })
+      : auth.verifyOtp({ email, token: proof.code, type: 'recovery' }),
+  )
+
+/**
  * Removes the account and everything it has on the server. Clear this device afterwards, with `signOut`. Needs a
- * connection and a session.
+ * connection and `proveIdentity` in the ten minutes before: the server checks that, and otherwise it is
+ * `prove_again`.
  */
 export async function deleteAccount(): Promise<AuthProblem | null> {
   try {
-    const { error } = await (await connect()).rpc('delete_account')
+    const { error, status } = await (await connect()).rpc('delete_account')
     // Already gone, on another device perhaps.
     if (!error || error.message === 'account_gone') return null
+    if (error.message === 'sign_in_again') return 'prove_again'
     console.error('Delete account', error)
-    return navigator.onLine ? 'unknown' : 'offline'
+    return status ? 'unknown' : 'offline'
   } catch {
     return 'offline'
   }

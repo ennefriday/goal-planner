@@ -19,6 +19,12 @@ An outbox entry holds: change id, table, row id, only the fields that changed, a
 - Discarding puts the row back to the server's copy, with any other edits that still wait. A row the server
   never got is removed, with everything that waits for it.
 
+**A full account** (`packages/data/src/sync/room.ts`). The server refuses each change that adds something, with
+`account_full`. That is no problem to decide about, so it isn't listed as one: the changes wait on the device, and
+everything else still syncs. They go by themselves once there is more room than when they were refused. The device asks how
+much room there is once an hour, and at every sync from 80% on. An older app shows them as changes that couldn't sync, with
+Retry and Discard.
+
 ## Receiving
 
 - Every accepted change gets the user's next number, `rev`. Numbers are given out one at a time per user,
@@ -64,6 +70,8 @@ accepts an edit time in the future: it uses its own time instead.
 - Signing out with unsent changes warns first, offers "Sync now", then clears local data.
 - A new device downloads everything once, showing real progress. Today loads first.
 - A device away for over 180 days downloads again from the start, after sending its own changes.
+
+**Emptying the trash** needs a connection: it syncs, purges on the server, and downloads the markers.
 
 ## What the user sees
 
