@@ -13,6 +13,7 @@ What Goalwren protects, how, and where that ends. Checked on 2026-12-30 by four 
 | The journal, from someone who holds the unlocked device | A PIN or a fingerprint. More below |
 | The app, from foreign code | A security policy lets it run only its own files. Android, Windows and the web have the same one, from one place (`apps/app/policy.ts`) |
 | What people write | It is always shown as plain text or cleaned first. It can't run anything or load a picture from elsewhere |
+| The account, from someone who holds the signed-in device | Deleting it takes the password or a code from the email, and the database checks that too |
 | Windows updates, once they are switched on | Installed only with our signature, and never an older version |
 
 ## The journal lock
@@ -37,6 +38,8 @@ These stay, and we know them.
   the journal that way. Asking only for the password would shut out people who sign in with Google.
 - **A fingerprint added to the phone later** opens the journal too, if the fingerprint is switched on. Adding one needs the
   phone's own code.
+- **Deleting an account happens on the server first.** If the app is closed right after that, what was on the device stays
+  there, behind the lock. Settings then offers "Clear this device".
 - **Moods show while the journal is locked,** on Progress and in the calendar. The words don't.
 - **Another Android app can send Goalwren a made-up tap on a reminder.** It can open a screen, and tick something only if it
   knows its long random id. It can't read anything, and the journal stays locked. A key in each tap would close this, but the
