@@ -198,7 +198,6 @@ test('long days become rows, and the choice is remembered', async ({ page, openA
 
 test('says so when habits can’t be read, and tries again', async ({ page, openApp }) => {
   await openApp(page, [read])
-  // The streak shows once everything has been downloaded, so nothing is read again by itself.
   await expect(onToday(page, 'Read')).toContainText('3 day streak')
   await page.evaluate(() => {
     const { getAll } = IDBObjectStore.prototype
@@ -210,8 +209,9 @@ test('says so when habits can’t be read, and tries again', async ({ page, open
     addEventListener('mend', () => {
       IDBObjectStore.prototype.getAll = getAll
     })
+    // At once: a sync that ends just now makes Today read again by itself, and then this button is gone.
+    document.querySelector<HTMLElement>('button[aria-label="Day before"]')?.click()
   })
-  await page.getByRole('button', { name: 'Day before' }).click()
   await expect(page.getByRole('alert')).toContainText('Your day couldn’t open')
   await page.evaluate(() => dispatchEvent(new Event('mend')))
   await page.getByRole('button', { name: 'Try again' }).click()
