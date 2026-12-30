@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from '@playwright/test'
-import { ANDROID_POLICY } from '../policy'
+import { androidPolicy } from '../policy'
 import { expect, test } from './signed-in'
 
 const CAPACITOR = join(import.meta.dirname, '../node_modules/@capacitor/android/capacitor/src/main')
@@ -79,7 +79,10 @@ for (const [way, bringIn] of [
       () => typeof (window as { Capacitor?: { fromNative?: unknown } }).Capacitor?.fromNative,
     )
     expect(kind).toBe('function')
-    expect(await page.locator('meta[http-equiv]').getAttribute('content')).toBe(ANDROID_POLICY)
+    expect(await page.locator('meta[http-equiv]').getAttribute('content')).toBe(
+      // The address that playwright.config.ts builds with.
+      androidPolicy('https://goalwren.invalid'),
+    )
     expect(refused).toEqual([])
   })
 }

@@ -23,11 +23,16 @@ const change = (policy: string, rules: Record<string, (value: string) => string 
 
 const { csp } = windows.app.security
 
-/** In a tag of the page itself, where no policy can speak about frames. Nothing can frame a page inside the app. */
-export const ANDROID_POLICY = change(csp, {
-  'style-src': (value) => `${value} ${SCROLL_LOCK}`,
-  'frame-ancestors': () => null,
-})
+/**
+ * In a tag of the page itself, where no policy can speak about frames. Nothing can frame a page inside the app. `site` is
+ * our own page, which it asks for a new version (updates.ts in packages/platform).
+ */
+export const androidPolicy = (site: string) =>
+  change(csp, {
+    'style-src': (value) => `${value} ${SCROLL_LOCK}`,
+    'connect-src': (value) => (site ? `${value} ${site}` : value),
+    'frame-ancestors': () => null,
+  })
 
 /** It may also reach Firebase for push, and has a manifest and a service worker. */
 export const WEB_POLICY = `${change(csp, {

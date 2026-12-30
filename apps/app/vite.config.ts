@@ -2,8 +2,9 @@ import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+import { OUR_SITE } from '../../packages/platform/src/known.ts'
 import app from './package.json' with { type: 'json' }
-import { ANDROID_POLICY } from './policy.ts'
+import { androidPolicy } from './policy.ts'
 import { webVersion } from './web/plugin.ts'
 
 /**
@@ -11,16 +12,20 @@ import { webVersion } from './web/plugin.ts'
  * Capacitor puts that right behind `<head>`, so before the policy. A newer one runs it outside the page (JSInjector and
  * Bridge in Capacitor 9). Windows and the web get their policy with the answer instead.
  */
-const androidPolicy = (): Plugin => ({
+const policyInPage = (): Plugin => ({
   name: 'goalwren-policy',
   apply: 'build',
-  transformIndexHtml: () => [
-    {
-      tag: 'meta',
-      attrs: { 'http-equiv': 'Content-Security-Policy', content: ANDROID_POLICY },
-      injectTo: 'head-prepend',
-    },
-  ],
+  transformIndexHtml: () => {
+    // The same choice as in config.ts of packages/platform.
+    const policy = androidPolicy(process.env.VITE_SITE || OUR_SITE)
+    return [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: policy },
+        injectTo: 'head-prepend',
+      },
+    ]
+  },
 })
 
 export default defineConfig(({ mode }) => ({
@@ -35,7 +40,7 @@ export default defineConfig(({ mode }) => ({
     // `pnpm web`, for browsers. Android and Windows bring their files along and get none of it.
     mode === 'web' && webVersion(),
     // Tauri says so when it is the one that builds.
-    mode !== 'web' && !process.env.TAURI_ENV_PLATFORM && androidPolicy(),
+    mode !== 'web' && !process.env.TAURI_ENV_PLATFORM && policyInPage(),
   ],
   // Rust build files are large and locked while compiling, which breaks the watcher on Windows.
   server: { watch: { ignored: ['**/src-tauri/**'] } },

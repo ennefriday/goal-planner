@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { ANDROID_POLICY, SCROLL_LOCK, WEB_POLICY } from '../../../apps/app/policy'
-import { SUPABASE_KEY, SUPABASE_URL } from './config'
+import { androidPolicy, SCROLL_LOCK, WEB_POLICY } from '../../../apps/app/policy'
+import { SITE, SUPABASE_KEY, SUPABASE_URL } from './config'
+import { OUR_SITE } from './known'
 
 const file = new URL('../../../apps/app/src-tauri/tauri.conf.json', import.meta.url)
 const { app } = JSON.parse(readFileSync(file, 'utf8'))
@@ -45,9 +46,14 @@ it('nothing may run or load that isn’t part of the app', () => {
   })
 })
 
-it('Android is as strict as Windows, and allows the one style tag that locks the page behind a sheet', () => {
+it('Android is as strict as Windows, but for one style tag and our page, which it asks for new versions', () => {
   const { 'frame-ancestors': _, ...rest } = windows
-  expect(rules(ANDROID_POLICY)).toEqual({ ...rest, 'style-src': `'self' ${SCROLL_LOCK}` })
+  expect(SITE).toBe(OUR_SITE)
+  expect(rules(androidPolicy(OUR_SITE))).toEqual({
+    ...rest,
+    'style-src': `'self' ${SCROLL_LOCK}`,
+    'connect-src': `${windows['connect-src']} ${OUR_SITE}`,
+  })
 })
 
 it('the web version is as strict as Windows, and may also reach Firebase for push', () => {
