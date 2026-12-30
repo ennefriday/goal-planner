@@ -12,10 +12,11 @@ const said = async (device: AndroidDevice, command: string) =>
 
 /**
  * A test app also logs every "no" of a plugin, though the app expects these: nothing is stored yet, no export was left
- * behind, and what was asked before the made-up server was there. Nothing can reach a real one from here.
+ * behind, and what was asked before the made-up server was there. Nothing can reach a real one from here. That goes for
+ * Google's push service too: the app then leaves all reminders to the phone, and the test waits for one of those.
  */
 const EXPECTED =
-  /Item with given key does not exist|'rmdir' failed because file at|Failed to load|net::ERR/
+  /Item with given key does not exist|'rmdir' failed because file at|FCM Registration failed|Failed to load|net::ERR/
 
 /** Opens the app as a tap on its icon does, and gives its page. */
 async function open(device: AndroidDevice, server: FakeSupabase, problems: string[]) {
