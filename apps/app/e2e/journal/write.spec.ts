@@ -173,40 +173,45 @@ test('styles by button and by typing, with undo', async ({ page, openJournal }) 
   await expect(text.locator('blockquote')).toHaveText('Said')
 })
 
-test('what is pasted keeps its words and simple styles, and nothing that runs or opens', async ({
-  page,
-  openJournal,
-}) => {
-  await openJournal(page, [], '/journal/new')
-  await paper(page).evaluate((node) => {
-    const data = new DataTransfer()
-    data.setData(
-      'text/html',
-      `<h1 style="color:red">Big</h1><p onclick="alert(1)">Some <a href="javascript:alert(1)">link</a>
+test.describe('pasting', () => {
+  // The colours and sizes of what is pasted are refused already as it is read.
+  test.use({ mayLog: /^Applying inline style violates/ })
+
+  test('what is pasted keeps its words and simple styles, and nothing that runs or opens', async ({
+    page,
+    openJournal,
+  }) => {
+    await openJournal(page, [], '/journal/new')
+    await paper(page).evaluate((node) => {
+      const data = new DataTransfer()
+      data.setData(
+        'text/html',
+        `<h1 style="color:red">Big</h1><p onclick="alert(1)">Some <a href="javascript:alert(1)">link</a>
        <b>bold</b> <span style="font-size:90px">huge</span></p><img src="https://example.com/x.png" onerror="alert(1)">
        <script>alert(1)</script><iframe src="https://example.com"></iframe><table><tr><td>Cell</td></tr></table>
        <ul><li>Point</li></ul>`,
-    )
-    data.setData('text/plain', 'plain')
-    node.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
-    )
+      )
+      data.setData('text/plain', 'plain')
+      node.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      )
+    })
+    const text = paper(page)
+    await expect(text.getByRole('heading', { level: 2, name: 'Big' })).toBeVisible()
+    await expect(text).toContainText('Some link bold huge')
+    await expect(text).toContainText('Cell')
+    await expect(text.locator('li')).toHaveText(['Point'])
+    const left = await text.evaluate((node) => ({
+      tags: [...new Set([...node.querySelectorAll('*')].map(({ tagName }) => tagName))].sort(),
+      risky: [...node.querySelectorAll('*')].flatMap((element) =>
+        [...element.attributes]
+          .map(({ name }) => name)
+          .filter((name) => /^(on|style|href|src)/.test(name)),
+      ),
+    }))
+    expect(left.tags.filter((tag) => tag !== 'BR')).toEqual(['H2', 'LI', 'P', 'STRONG', 'UL'])
+    expect(left.risky).toEqual([])
   })
-  const text = paper(page)
-  await expect(text.getByRole('heading', { level: 2, name: 'Big' })).toBeVisible()
-  await expect(text).toContainText('Some link bold huge')
-  await expect(text).toContainText('Cell')
-  await expect(text.locator('li')).toHaveText(['Point'])
-  const left = await text.evaluate((node) => ({
-    tags: [...new Set([...node.querySelectorAll('*')].map(({ tagName }) => tagName))].sort(),
-    risky: [...node.querySelectorAll('*')].flatMap((element) =>
-      [...element.attributes]
-        .map(({ name }) => name)
-        .filter((name) => /^(on|style|href|src)/.test(name)),
-    ),
-  }))
-  expect(left.tags.filter((tag) => tag !== 'BR')).toEqual(['H2', 'LI', 'P', 'STRONG', 'UL'])
-  expect(left.risky).toEqual([])
 })
 
 test('an entry that is full takes in no more, and says so', async ({ page, openJournal }) => {

@@ -159,8 +159,8 @@ Built. Not yet on Cloudflare, and never opened on a real iPhone.
   same two keys as the first one. Without them that job is green and does nothing.
 - **The address matters.** Everything on an iPhone belongs to it. If it changes later, people have to sign in and add
   Goalwren to the home screen again. Until there is a domain, only the owner should use it.
-- `apps/app/web/static/_headers` holds the security policy. It is as strict as in the Windows app, plus Google's two addresses
-  for push. A test compares the two.
+- `_headers` carries the security policy, filled in by the build from `apps/app/policy.ts`. It is as strict as in the Windows
+  app, plus Google's two addresses for push.
 - Files with a name of their own for each version may be kept for a year. Everything else is asked for again each time: the
   page, the service worker and `windows/latest.json`.
 - The Windows installer and its `latest.json` go along into `/windows/`, once GitHub makes signed ones. Cloudflare takes

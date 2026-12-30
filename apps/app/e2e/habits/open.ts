@@ -79,7 +79,11 @@ export const settled = (page: Page) =>
   )
 
 /** Signed in, and fails the test if the page logs an error. */
-export const test = signedIn.extend<{ watched: undefined; openApp: OpenApp }>({
+export const test = signedIn.extend<{
+  watched: undefined
+  mayLog: RegExp | undefined
+  openApp: OpenApp
+}>({
   locale: 'en-GB',
   timezoneId: 'Africa/Lagos',
   openApp: ({ server, me }, use) =>
@@ -99,12 +103,15 @@ export const test = signedIn.extend<{ watched: undefined; openApp: OpenApp }>({
       await page.goto(path)
       await opened(page)
     }),
+  /** Errors that belong to what a test does. */
+  mayLog: [undefined, { option: true }],
   watched: [
-    async ({ page }, use) => {
+    async ({ page, mayLog }, use) => {
       const problems: string[] = []
       page.on('pageerror', (error) => problems.push(error.message))
       page.on('console', (message) => {
-        if (message.type() === 'error') problems.push(message.text())
+        if (message.type() === 'error' && !mayLog?.test(message.text()))
+          problems.push(message.text())
       })
       await use(undefined)
       expect(problems).toEqual([])

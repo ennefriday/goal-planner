@@ -70,7 +70,7 @@ Only the web version uses a service worker. It is a build of its own, `pnpm web`
 ## Web version
 
 ```
-apps/app/web/static          manifest, icons, opening screens, `_headers`, all copied as they are
+apps/app/web/static          manifest, icons, opening screens and `_headers`, which gets its security policy from `policy.ts`
 apps/app/web/plugin.ts       the tags in the page, and the list of files for the service worker
 apps/app/web/worker          the service worker: files.ts keeps the app, push.ts shows reminders
 apps/app/src/web             registering it, and the screen about the home screen
@@ -92,8 +92,10 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
 - Two things are kept apart. The **account** (whose things are on this device) is known at once and only goes
   away by signing out. The **session** (the right to reach the server) can end at any time. While it is over,
   the app keeps working and asks to sign in again. Only the same account can: another one has to sign out first.
-- The server's address, public key and Google client id are in `packages/platform/src/config.ts`. The Windows
-  app's security policy names the same address, and a test compares the two.
+- The server's address, public key and Google client id are in `packages/platform/src/config.ts`. The security
+  policy names the same address, and a test compares the two.
+- The security policy says what a page may run, load and reach. Its source is `src-tauri/tauri.conf.json`. `policy.ts` makes
+  Android's (a tag in the page) and the web's (a header) from it.
 - Signing out is noted first (`session/leave.ts`). If the app is closed in the middle, the next start finishes it before
   anything of the account opens. The journal's lock goes last, after the account.
 - What the owner sets up in Supabase and Google is in `docs/setup/sign-in.md`.
