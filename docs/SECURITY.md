@@ -7,11 +7,11 @@ What Goalwren protects, how, and where that ends. Checked on 2026-12-30 by four 
 | What | How |
 |---|---|
 | An account's things on the server | Only the signed-in owner can read or change them. The database itself checks every row, not only the app |
-| The way there | Always encrypted. The app can reach its own server and nothing else (on an iPhone also Google's push service) |
+| The way there | Always encrypted. The app can reach its own server and nothing else. The Android app also asks our own page for a new version, and an iPhone reaches Google's push service |
 | An account's things on a device | They stay in the app's own storage. On Android no other app can read it, and nothing goes into a backup or over a cable to another phone |
 | The sign-in on Android | Encrypted with a key that stays in the phone's own safe, the Keystore |
 | The journal, from someone who holds the unlocked device | A PIN or a fingerprint. More below |
-| The app, from foreign code | A security policy lets it run only its own files. Android, Windows and the web have the same one, from one place (`apps/app/policy.ts`) |
+| The app, from foreign code | A security policy lets it run only its own files. Android, Windows and the web have the same one, from one place, with a few named differences (`apps/app/policy.ts`) |
 | What people write | It is always shown as plain text or cleaned first. It can't run anything or load a picture from elsewhere |
 | The account, from someone who holds the signed-in device | Deleting it takes the password or a code from the email, and the database checks that too |
 | Windows updates, once they are switched on | Installed only with our signature, and never an older version |
@@ -82,8 +82,10 @@ Replace it first, look for the reason after that. Never send the key itself to a
 |---|---|
 | Worker's secret, Firebase key, Cloudflare token | `setup/push.md`, "If a key ever gets out" |
 | Windows signing key or its password | `setup/windows.md`, "If something happens" |
+| Android signing key or its password | `setup/android.md`, "If something happens" |
+| Anything of the backups | `RELEASE.md`, "If a key gets out" |
 | Gmail app password, Resend key, Google client secret | `setup/sign-in.md`: make a new one in the same step, then delete the old one |
-| Supabase secret key or database password | Replace it in Supabase under the project's settings. The app and the Worker don't use them |
+| Supabase secret key or database password | Replace it in Supabase under the project's settings. The app, the Worker and the backups don't use them |
 | A user's password, or a lost phone | Change the password on another device. That ends the sign-in on the lost one, but what is already on it stays there |
 
 The Supabase address and publishable key, the Firebase web values, the Google client ID and the Web3Forms key are public. They
