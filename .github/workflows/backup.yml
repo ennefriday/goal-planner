@@ -1,0 +1,96 @@
+# A copy of the whole database, every night. What it does is in docs/RELEASE.md, and how the owner sets it up in
+# docs/setup/backups.md. This repo's logs are public: they say which step failed, and never what was in it.
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  copy:
+    if: github.repository == 'ennefriday/goal-planner' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Only main may use it, so no other branch ever gets these secrets.
+    environment:
+      name: backup
+      deployment: false
+    # Postgres 17.12, as Supabase has it: its programs for the copy, and the empty database to try it in.
+    container: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    steps:
+      # A step can't ask for a secret in its `if`, so this one says whether they are there, and not what they are.
+      - id: settings
+        run: |
+          missing=()
+          for name in SUPABASE_DB_URL BACKUP_DEPLOY_KEY BACKUP_PUBLIC_KEY BACKUP_REPO; do
+            [ "${!name}" = true ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::notice::No backup was made. Not set yet: ${missing[*]}. See docs/setup/backups.md."
+            echo "there=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "there=true" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL != '' }}
+          BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY != '' }}
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY != '' }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO != '' }}
+      - if: steps.settings.outputs.there == 'true'
+        run: |
+          apt-get -qq update
+          apt-get -qq install -y --no-install-recommends ca-certificates curl git openssh-client > /dev/null
+      - if: steps.settings.outputs.there == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # No cache and no libraries: nothing runs here that isn't in this repo, in Postgres or below.
+      - if: steps.settings.outputs.there == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - if: steps.settings.outputs.there == 'true'
+        run: |
+          curl -fsSL --retry 3 -o /tmp/age.tar.gz https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  /tmp/age.tar.gz" | sha256sum --check --quiet
+          tar -xzf /tmp/age.tar.gz -C /usr/local/bin --strip-components=1 age/age
+      # Only this step gets the secrets.
+      - if: steps.settings.outputs.there == 'true'
+        run: node apps/backup/src/main.ts
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_DEPLOY_KEY: ${{ secrets.BACKUP_DEPLOY_KEY }}
+          BACKUP_PUBLIC_KEY: ${{ vars.BACKUP_PUBLIC_KEY }}
+          BACKUP_REPO: ${{ vars.BACKUP_REPO }}
+      # The step above cleans up by itself. This is for when it was stopped from outside.
+      - if: always()
+        run: rm -rf /tmp/goalwren-backup.*
+
+  # GitHub switches timed jobs off after 60 days without a change. In a job of its own, so that it never hides whether the
+  # copy itself worked.
+  awake:
+    if: github.repository == 'ennefriday/goal-planner' && github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node apps/backup/src/awake.ts

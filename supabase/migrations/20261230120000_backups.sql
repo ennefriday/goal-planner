@@ -1,0 +1,228 @@
+-- Backups: a login that can only read, and what is needed when a backup is put back.
+--
+-- A restored server is older than the devices. What they had sent after the backup was made is only on them, so they
+-- send it again, marked with "again". docs/SYNC.md has the rules, supabase/README.md the format.
+
+-- For the owner, in Supabase's SQL editor: select private.new_backup_login();
+-- Shows the password of the nightly backup's own login this one time. The one before it stops working at once.
+-- The login reads everything, sign-in accounts included, and can change nothing.
+create function private.new_backup_login() returns text
+language plpgsql volatile set search_path = ''
+as $$
+declare
+  -- Three random uuids hold 366 random bits. The hash makes 32 even bytes of them.
+  password text := encode(sha256(uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid())
+    || uuid_send(gen_random_uuid())), 'hex');
+begin
+  if not exists (select from pg_catalog.pg_roles where rolname = 'goalwren_backup') then
+    create role goalwren_backup login bypassrls;
+    grant pg_read_all_data to goalwren_backup;
+    alter role goalwren_backup set default_transaction_read_only = on;
+  end if;
+  execute format('alter role goalwren_backup password %L', password);
+  return password;
+end
+$$;
+
+
+-- restored_at   when this database was last put back from a backup. A device that hears of a new one sends again
+-- restored_rev  the change number the backup ended with, the lowest one if it happened more than once. Up to here the
+--               server has everything
+alter table public.user_sync
+  add column restored_at timestamptz,
+  add column restored_rev bigint check (restored_rev >= 0);
+
+-- The last step of every restore.
+create function private.mark_restored() returns void
+language sql volatile set search_path = ''
+as $$
+  update public.user_sync set restored_at = now(), restored_rev = least(restored_rev, rev)
+$$;
+
+
+-- What a device sends again after a restore. It differs from an ordinary change in two ways:
+--   * Deleting something this server never had leaves a marker, so no device that still has it brings it back, and what
+--     links to it can arrive.
+--   * Journal text comes with `text_id`, the change that first wrote it. Text that the old server had was one line of
+--     versions, each written on top of the one before. So here the later one follows the earlier one, without making an
+--     "other version". Text written since the restore still gets the ordinary rules, where both are kept.
+create function private.apply_again(
+  p_user uuid, p_change jsonb, p_now timestamptz, inout rev bigint,
+  out status text, out copy_id uuid, out missing jsonb
+)
+language plpgsql set search_path = ''
+as $$
+declare
+  tbl text := p_change ->> 'table';
+  fields jsonb := p_change -> 'fields';
+  text_id uuid;
+  cur jsonb;
+  cur_text uuid;
+  at timestamptz;
+  text_time timestamptz;
+  restored timestamptz;
+begin
+  missing := '[]';
+  -- Anything malformed is left to apply_edit, which knows what to say about it.
+  if jsonb_typeof(fields) is not distinct from 'object'
+    and private.is_kind(p_change -> 'row_id', 'uuid') and p_change ->> 'row_id' is not null
+    and private.is_kind(p_change -> 'edited_at', 'at') and p_change ->> 'edited_at' is not null
+    and exists (select from private.synced_tables where table_name = tbl)
+  then
+    cur := private.read_row(p_user, tbl, (p_change ->> 'row_id')::uuid);
+    at := least(date_trunc('milliseconds', (p_change ->> 'edited_at')::timestamptz), p_now);
+
+    if cur is null and fields ->> 'deleted_at' is not null and fields - 'deleted_at' = '{}'
+      and (select can_delete from private.synced_tables where table_name = tbl)
+    then
+      rev := rev + 1;
+      perform private.write_row(p_user, tbl, (p_change ->> 'row_id')::uuid, false, jsonb_build_object(
+        'purged_at', p_now, 'created_at', at, 'updated_at', p_now, 'rev', rev));
+      status := 'gone';
+      return;
+    end if;
+
+    if tbl = 'journal_entries' and fields ? 'body' and private.is_kind(p_change -> 'text_id', 'uuid') then
+      text_id := p_change ->> 'text_id';
+    end if;
+  end if;
+
+  if text_id is not null then
+    cur_text := cur ->> 'text_change_id';
+    if cur_text is not null and exists (
+      select from private.applied_changes a where a.user_id = p_user and a.change_id = text_id)
+    then
+      status := 'outdated'; -- it was here before, so what stands there now came after it
+      return;
+    end if;
+    select s.restored_at into restored from public.user_sync s where s.user_id = p_user;
+    insert into private.applied_changes (user_id, change_id, content, applied_at)
+      values (p_user, text_id, private.sent_again(), coalesce(restored, p_now)) on conflict do nothing;
+
+    if cur_text is not null and restored is not null and not exists (
+      select from private.applied_changes a
+      where a.user_id = p_user and a.change_id = cur_text and a.applied_at > restored)
+    then
+      text_time := cur -> 'field_times' ->> 'body';
+      if at < text_time then
+        status := 'outdated';
+        return;
+      elsif at > text_time then
+        p_change := p_change || jsonb_build_object('base', cur_text);
+      end if;
+    end if;
+  end if;
+
+  select e.rev, e.status, e.copy_id, e.missing into rev, status, copy_id, missing
+    from private.apply_edit(p_user, p_change, p_now, rev) e;
+
+  if text_id is not null then
+    -- Under its first id, so an edit that was written on top of it still finds it.
+    update public.journal_entries set text_change_id = text_id
+      where user_id = p_user and text_change_id = (p_change ->> 'id')::uuid;
+  end if;
+end
+$$;
+
+-- Stands in applied_changes for the content of a text that came back with "again": its own change may have held more.
+create function private.sent_again() returns uuid
+language sql immutable set search_path = ''
+as $$
+  select '00000000-0000-0000-0000-000000000000'::uuid
+$$;
+
+-- apply_changes goes on calling apply_change, which now only decides who handles it.
+alter function private.apply_change(uuid, jsonb, timestamptz, bigint) rename to apply_edit;
+create function private.apply_change(
+  p_user uuid, p_change jsonb, p_now timestamptz, inout rev bigint,
+  out status text, out copy_id uuid, out missing jsonb
+)
+language plpgsql set search_path = ''
+as $$
+begin
+  if p_change -> 'again' = 'true' then
+    select a.rev, a.status, a.copy_id, a.missing into rev, status, copy_id, missing
+      from private.apply_again(p_user, p_change, p_now, rev) a;
+    return;
+  end if;
+  -- The device that first wrote a text may still wait for an answer about it, after another device brought it back.
+  if private.is_kind(p_change -> 'id', 'uuid') and exists (
+    select from private.applied_changes a
+    where a.user_id = p_user and a.change_id = (p_change ->> 'id')::uuid and a.content = private.sent_again())
+  then
+    status := 'repeat';
+    missing := '[]';
+    return;
+  end if;
+  select e.rev, e.status, e.copy_id, e.missing into rev, status, copy_id, missing
+    from private.apply_edit(p_user, p_change, p_now, rev) e;
+end
+$$;
+
+
+-- As before, and it says when the database was last restored. The user's rows changed after a number, oldest change first. Runs as the signed-in user, so Row Level
+-- Security limits it as well.
+create or replace function public.pull_changes(since bigint default 0, max_rows integer default 500) returns jsonb
+language plpgsql set search_path = '' set timezone = 'UTC'
+as $$
+declare
+  me uuid := auth.uid();
+  per_page integer := least(greatest(coalesce(max_rows, 500), 1), 1000);
+  latest bigint;
+  restored jsonb;
+  reached bigint := greatest(coalesce(since, 0), 0);
+  k record;
+  r jsonb;
+  size bigint := 0;
+  found_rows jsonb[] := '{}';
+  more boolean := false;
+begin
+  perform private.ensure_account();
+  -- Fix the end first. Everything up to this number is committed, so nothing below it can still turn
+  -- up later. Changes that commit while we read have a higher number and come next time.
+  select s.rev, jsonb_build_object('restored_at', private.iso(s.restored_at), 'restored_rev', s.restored_rev)
+    into latest, restored from public.user_sync s where s.user_id = me;
+  if latest is null then
+    raise exception 'account_gone' using errcode = '28000';
+  end if;
+  if reached > latest then
+    -- The server is behind this device, for example after a backup was restored.
+    return jsonb_build_object('rows', '[]'::jsonb, 'rev', 0, 'more', true, 'reset', true,
+      'server_time', private.iso(clock_timestamp())) || restored;
+  end if;
+
+  for k in execute (
+    select string_agg(format('(select %L as tbl, id, rev from public.%I
+      where user_id = $1 and rev > $2 and rev <= $3 order by rev limit $4)', name, name), ' union all ')
+      || ' order by rev limit $4'
+    from private.synced_table_names() name
+  ) using me, reached, latest, per_page + 1
+  loop
+    -- About 2 MB a page, so long journal entries don't add up to a huge answer.
+    if cardinality(found_rows) = per_page or size > 2000000 then
+      more := true;
+      exit;
+    end if;
+    execute format('select to_jsonb(t) - ''user_id'' from public.%I t
+      where user_id = $1 and id = $2 and rev = $3', k.tbl) into r using me, k.id, k.rev;
+    reached := k.rev;
+    -- Changed since the line above listed it: it has a higher number now and comes next time. No test
+    -- covers this, because nothing can be made to happen between the two reads. Without it the row
+    -- would only arrive twice.
+    continue when r is null;
+    if r ->> 'purged_at' is not null then
+      r := jsonb_build_object('id', r -> 'id', 'purged_at', r -> 'purged_at', 'rev', r -> 'rev');
+    end if;
+    size := size + octet_length(r::text);
+    found_rows := found_rows || jsonb_build_object('table', k.tbl, 'row', r);
+  end loop;
+
+  return jsonb_build_object('rows', to_jsonb(found_rows),
+    'rev', case when more then reached else latest end, 'more', more, 'reset', false,
+    'server_time', private.iso(clock_timestamp())) || restored;
+end
+$$;
+
+revoke all on function private.new_backup_login(), private.mark_restored(), private.sent_again(),
+  private.apply_again(uuid, jsonb, timestamptz, bigint), private.apply_change(uuid, jsonb, timestamptz, bigint)
+  from public, anon, authenticated, service_role;
