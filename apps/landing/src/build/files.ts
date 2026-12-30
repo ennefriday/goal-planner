@@ -43,6 +43,17 @@ export function headers(pages: string[], { formKey }: Pick<Config, 'formKey'>): 
 # Their names change with what is in them.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The Android app asks this one whether there is a newer version. It says nothing but that, so anyone may read it.
+/download/latest.json
+  Access-Control-Allow-Origin: *
+
+# Never shown in place of downloaded, and by the right name.
+/download/*.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment
+/windows/*.exe
+  Content-Disposition: attachment
 `
 }
 

@@ -1,0 +1,279 @@
+name: Release
+run-name: Release ${{ inputs.version }}
+
+# The one button that makes a new version of the Android and the Windows app. How to press it is in docs/RELEASE.md.
+#
+#   ready → checks, android, windows → THE OWNER APPROVES → sign → verify → keep → page → publish → compare
+#
+# Only `sign` ever has the signing keys, and it builds nothing. Whoever changes these files can change what is signed, so
+# they reach main only like all other code: docs/setup/github.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The new version, for example 1.0.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# The input is only ever used as this variable, never put into a command.
+env:
+  VERSION: ${{ inputs.version }}
+  ASTRO_TELEMETRY_DISABLED: 1
+
+# No job here uses a cache, because other jobs can write into those.
+jobs:
+  ready:
+    name: Is everything there?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To see whether the environment `release` asks for the owner's approval.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - run: node apps/app/scripts/release/ready.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # All of ci.yml, on exactly this commit. Its deployments only run after a push, so not here.
+  checks:
+    name: Checks
+    needs: ready
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    name: Build Android
+    needs: ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.file.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @goalwren/app run android
+      - run: ./gradlew :app:assembleRelease --console=plain
+        working-directory: apps/app/android
+      - id: file
+        run: |
+          mkdir unsigned
+          mv apps/app/android/app/build/outputs/apk/release/app-release-unsigned.apk "unsigned/Goalwren-$VERSION.apk"
+          cd unsigned
+          sum="$(sha256sum "Goalwren-$VERSION.apk" | cut -d ' ' -f 1)"
+          echo "sha256=$sum" >> "$GITHUB_OUTPUT"
+          printf '### Android, not signed yet\n\nVersion %s, from commit `%s`\n\nSHA-256 `%s`\n' "$VERSION" "$GITHUB_SHA" "$sum" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-android
+          path: unsigned
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Build Windows
+    needs: ready
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      sha256: ${{ steps.file.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      # bash, because PowerShell can drop the "--" before the cargo options.
+      - run: pnpm --filter @goalwren/app run desktop:build -- --locked
+        shell: bash
+      - id: file
+        shell: bash
+        run: |
+          mkdir unsigned
+          name="Goalwren_${VERSION}_x64-setup.exe"
+          mv "apps/app/src-tauri/target/release/bundle/nsis/$name" unsigned/
+          cd unsigned
+          sum="$(sha256sum < "$name" | cut -d ' ' -f 1)"
+          echo "sha256=$sum" >> "$GITHUB_OUTPUT"
+          printf '### Windows, not signed yet\n\nVersion %s, from commit `%s`\n\nSHA-256 `%s`\n' "$VERSION" "$GITHUB_SHA" "$sum" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-windows
+          path: unsigned
+          if-no-files-found: error
+          retention-days: 14
+
+  # GitHub waits here until the owner has approved, and only then hands out the keys. This job builds nothing and
+  # installs no library of ours: only Tauri's signing program, and what the machine brings along for Android.
+  sign:
+    name: Sign
+    needs: [checks, android, windows]
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: unsigned-*
+          merge-multiple: true
+          path: unsigned
+      # Still the files that were built, and that the owner saw.
+      - run: |
+          mkdir signed
+          echo "$ANDROID  unsigned/Goalwren-$VERSION.apk" | sha256sum --check
+          echo "$WINDOWS  unsigned/Goalwren_${VERSION}_x64-setup.exe" | sha256sum --check
+          mv "unsigned/Goalwren_${VERSION}_x64-setup.exe" signed/
+        env:
+          ANDROID: ${{ needs.android.outputs.sha256 }}
+          WINDOWS: ${{ needs.windows.outputs.sha256 }}
+      - run: node apps/app/scripts/release/tauri-cli.ts "$RUNNER_TEMP/tauri"
+      - run: node apps/app/scripts/release/sign-android.ts "unsigned/Goalwren-$VERSION.apk" "signed/Goalwren-$VERSION.apk"
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          ANDROID_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_SIGNING_KEY_PASSWORD }}
+      - run: node apps/app/scripts/release/sign-windows.ts "signed/Goalwren_${VERSION}_x64-setup.exe" "$VERSION" "$RUNNER_TEMP/tauri"
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: signed
+          path: signed
+          if-no-files-found: error
+          retention-days: 14
+
+  # Both signatures against the fingerprints in this repo. A wrong key ends the release here, with nothing online.
+  verify:
+    name: Check the signatures
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: signed
+          path: signed
+      - run: node apps/app/scripts/release/describe.ts signed "$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release
+          path: signed
+          if-no-files-found: error
+          retention-days: 14
+
+  # GitHub keeps every release for good. Each later deployment of the page takes the newest one from there, so nothing is
+  # lost and nothing goes back to an older version. That is why this comes first.
+  keep:
+    name: Keep it on GitHub
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release
+          path: release
+      - run: |
+          gh release create "v$VERSION" --latest --target "$GITHUB_SHA" --title "Goalwren $VERSION" \
+            --notes "Goalwren for Android and Windows. Download it from the page, where the steps are too." \
+            "Goalwren-$VERSION.apk" "Goalwren_${VERSION}_x64-setup.exe" release.json
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # The landing page as main has it now, because main may have moved on while this waited for the approval.
+  page:
+    name: Build the page
+    needs: keep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: node apps/app/scripts/release/fetch.ts apps/landing/public
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: pnpm --filter @goalwren/landing build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: page
+          path: apps/landing/dist
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Put it online
+    needs: page
+    environment: production
+    # Every other deployment of the page waits for this one, and the other way round.
+    concurrency: landing-page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --filter @goalwren/worker
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: page
+          path: apps/landing/dist
+      - run: apps/worker/deploy.sh deploy:landing
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  compare:
+    name: Download it again
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release
+          path: release
+      - run: node apps/app/scripts/release/compare.ts release
+      - run: printf '### Goalwren %s is out\n\nBoth apps are on the page, and are the ones that were signed.\n' "$VERSION" >> "$GITHUB_STEP_SUMMARY"
