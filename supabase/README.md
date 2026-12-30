@@ -149,10 +149,13 @@ What the app sends is kept only until it is due. The plan is in `docs/NOTIFICATI
 | `take_pushes(secret, max_pushes, platforms)` | What is due now, 40 unless asked and at most 200. `platforms` is `{android}` unless asked |
 | `report_pushes(secret, results)` | What came of it |
 
+- Accounts take turns: each gets one push, then each a second one, until the turn is full. The oldest goes first, and
+  whoever is alone gets the whole turn. One device gets at most 20 in a turn.
 - What was taken is not handed out again until it is reported, or two minutes have passed. After failures it takes 4, 8
   and then 16 minutes.
 - What was due more than four hours ago is dropped. So is what was done elsewhere, four hours after it was told.
-- The exact format is written above each function in `migrations/20261224190000_push.sql`.
+- The exact format is written above each function in `migrations/20261224190000_push.sql`. `take_pushes` itself is now in
+  `migrations/20261230140000_push_turns.sql`.
 
 **For the owner**, only in the SQL editor: `select private.new_push_secret();` shows a new secret once, and ends the old
 one.
