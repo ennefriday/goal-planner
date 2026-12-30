@@ -1,5 +1,5 @@
-import { restartIntoUpdate } from '@goalwren/platform/updates'
-import { Button } from '@goalwren/ui/components'
+import { DOWNLOAD_PAGE, restartIntoUpdate, updatesItself } from '@goalwren/platform/updates'
+import { Button, buttonClass, cx } from '@goalwren/ui/components'
 import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useNewVersion } from './updates'
@@ -34,9 +34,15 @@ export function NewVersion() {
         </span>
       </p>
       <div className="grow">
-        <Button wide loading={state === 'restarting'} onClick={restart}>
-          Restart now
-        </Button>
+        {updatesItself() ? (
+          <Button wide loading={state === 'restarting'} onClick={restart}>
+            Restart now
+          </Button>
+        ) : (
+          <a href={DOWNLOAD_PAGE} className={cx(buttonClass(), 'w-full')}>
+            Get it
+          </a>
+        )}
       </div>
     </div>
   )

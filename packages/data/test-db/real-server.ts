@@ -91,7 +91,50 @@ export function supabaseOver(user: string): SupabaseLike {
   }
 }
 
-export const realServer: TestServer = {
+/** Everything a backup holds of one user, and a function that puts it back as a restore does. */
+async function backup(user: string): Promise<() => Promise<void>> {
+  const names = await admin.query<{ name: string }>(
+    `select format('public.%I', table_name) as name from private.synced_tables
+      union all select unnest('{public.user_sync, private.applied_changes, private.returned_texts, private.account_use}'::text[])`,
+  )
+  const tables = names.rows.map(({ name }) => name)
+  const saved = new Map<string, string>()
+  for (const table of tables) {
+    const sql = `select coalesce(jsonb_agg(to_jsonb(t)), '[]')::text as rows from ${table} t where user_id = $1`
+    saved.set(table, (await admin.query<{ rows: string }>(sql, [user])).rows[0]?.rows ?? '[]')
+  }
+  return async () => {
+    const client = await admin.connect()
+    try {
+      await client.query('begin')
+      // Only the rows themselves are put back. What triggers count is among them.
+      await client.query('set local session_replication_role = replica')
+      for (const table of tables)
+        await client.query(`delete from ${table} where user_id = $1`, [user])
+      for (const [table, rows] of saved) {
+        await client.query(
+          `insert into ${table} select * from jsonb_populate_recordset(null::${table}, $1)`,
+          [rows],
+        )
+      }
+      // As private.mark_restored() does for everybody.
+      await client.query(
+        `update public.user_sync set restores = restores || now(), restored_rev = least(restored_rev, rev)
+          where user_id = $1`,
+        [user],
+      )
+      await client.query('commit')
+    } catch (error) {
+      await client.query('rollback')
+      throw error
+    } finally {
+      client.release()
+    }
+  }
+}
+
+export const realServer = {
+  backup,
   newUser: async () => {
     const id = crypto.randomUUID()
     await admin.query('insert into auth.users (id) values ($1)', [id])
@@ -109,4 +152,4 @@ export const realServer: TestServer = {
     const sql = `select to_jsonb(t) as row from public.${table} t where user_id = $1`
     return (await admin.query<{ row: WireRow }>(sql, [user])).rows.map(({ row }) => row)
   },
-}
+} satisfies TestServer

@@ -50,7 +50,7 @@
       "desktop": { "schemes": ["goalwren"] }
     },
     "updater": {
-      "endpoints": [],
+      "endpoints": ["https://goalwren-landing.ennefriday.workers.dev/windows/latest.json"],
       "pubkey": "",
       "requireSignedVersion": true,
       "windows": { "installMode": "quiet" }

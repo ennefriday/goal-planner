@@ -115,6 +115,10 @@ select is(tests.push_code(tests.change('tasks', 'open', '{"deleted_at": "2026-12
 select is(tests.push_code(tests.change('tasks', 'open', '{"deleted_at": null}')), 'account_full', 'and there is no way back until there is room');
 select is(tests.push_code(tests.change('tasks', 'other', jsonb_build_object('deleted_at', '2026-12-23T00:00:00Z', 'notes', 'x'))), 'account_full',
   'nor anything else along with it');
+select is(tests.push_code(tests.change('tasks', 'never ' || i, '{"deleted_at": "2026-12-23T00:00:00Z"}') || '{"again": true}'), 'account_full',
+  'What is sent again after a restore is no way around it: a marker of something this server never had') from generate_series(1, 2) i;
+select is(tests.push_code(tests.change('journal_entries', 'j', '{"title": null, "body": {}, "plain_text": "x"}', '9 hours')
+  || jsonb_build_object('again', true, 'text_id', gen_random_uuid(), 'line', null)), 'account_full', 'nor a text that comes too late');
 select lives_ok('select public.empty_trash()', 'The trash can still be emptied');
 select throws_ok('update private.account_use set max_bytes = 1e12', '42501', null, 'The limit is out of reach');
 select throws_ok(format('insert into public.tags (user_id, id, name, rev) values (%L, %L, ''x'', 999)', tests.id('a'), tests.id('direct')),

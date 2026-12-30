@@ -10,6 +10,14 @@ export interface Change {
   fields: Record<string, unknown>
   /** Journal text only: the `text_change_id` the text had before this edit. */
   base?: string
+  /** The server had this before it was put back from a backup. See again.ts. */
+  again?: true
+  /** Added when it is sent: the last restore this device knows of. After a newer one the server refuses everything. */
+  restored?: string | null
+  /** Journal text that is sent again: the change that first wrote it. */
+  text_id?: string
+  /** With it: the last restore this device knew of when it had this text, or null. */
+  line?: string | null
 }
 
 export type WireRow = { id: string; rev: number; purged_at?: string | null } & Record<

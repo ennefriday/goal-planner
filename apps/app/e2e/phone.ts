@@ -9,6 +9,8 @@ export type PhoneOptions = {
   silenced?: string[]
   /** Google Play services are there, and give the phone this address. */
   pushToken?: string
+  /** The app's id, as "app.goalwren.mobile". Without it the phone doesn't say, and the app asks for no new version. */
+  appId?: string
   /** The tap that opened the app. The phone hands it to the first listener. */
   openedBy?: { actionId: 'done' | 'snooze' | 'tap'; notification: object }
 }
@@ -41,7 +43,7 @@ declare global {
  */
 export async function onAndroid(page: Page, options: PhoneOptions = {}) {
   await page.addInitScript((given: PhoneOptions) => {
-    const { display = 'granted', exact = true, silenced = [], openedBy, pushToken } = given
+    const { display = 'granted', exact = true, silenced = [], openedBy, pushToken, appId } = given
     const load = <T>(key: string, fallback: T): T =>
       JSON.parse(localStorage.getItem(`phone.${key}`) ?? 'null') ?? fallback
     const keep = (key: string, value: unknown) =>
@@ -145,10 +147,12 @@ export async function onAndroid(page: Page, options: PhoneOptions = {}) {
           header('Push', Object.keys(push)),
           header('SystemBars', ['setStyle']),
           header('Haptics', ['impact']),
+          ...(appId ? [header('App', ['getInfo', 'minimizeApp'])] : []),
         ],
         nativePromise: async (name: string, method: string, given: unknown) => {
           if (name === 'SecureStoragePlugin') return secure[method]?.(given as never) ?? {}
           if (name === 'Haptics') felt.push((given as { style: string }).style)
+          if (name === 'App' && method === 'getInfo') return { id: appId }
           if (name === 'Push') return push[method]?.(given as object) ?? {}
           if (name !== 'LocalNotifications') return {}
           calls.push(method)

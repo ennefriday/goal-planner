@@ -33,6 +33,7 @@ const MOTIONS: Record<string, Keyframe[]> = {
   'arrow-down-up': POP,
   bell: SWING,
   check: POP,
+  download: nudge('0 4px'),
   ellipsis: POP,
   eye: POP,
   'eye-off': POP,

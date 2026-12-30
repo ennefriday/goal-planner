@@ -166,6 +166,8 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
 
+  apps/backup: {}
+
   apps/landing:
     dependencies:
       '@fontsource-variable/urbanist':

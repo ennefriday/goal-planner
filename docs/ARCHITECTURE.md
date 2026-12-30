@@ -47,7 +47,8 @@ fails the build if a screen imports Dexie or Supabase.
 | Supabase Postgres | Main copy of the data, access rules, applying changes | Decide streaks or show logic |
 | Supabase Realtime | Tells other devices to fetch | Carry the data itself |
 | Cloudflare Worker | Push sending, scheduled jobs, emails, version check | Serve everyday reads or writes |
-| Cloudflare R2 | APK, database backups | Hold user files |
+| Cloudflare R2 | APK | Hold user files |
+| A second, private GitHub repo | Locked copies of the database, one a night (`apps/backup`) | Hold anything that isn't locked, or anything else at all |
 | Cloudflare static hosting | Landing page and web version | – |
 | Firebase Cloud Messaging | Delivers push to Android and the iPhone web version | – |
 | Gmail, later Resend | Sends login emails through Supabase | – |
@@ -142,9 +143,10 @@ apps/app/android   PushService: checks the account, then goes through the remind
 
 ## Android signing key
 
-Made once in Phase 0. Google sign-in and every future update depend on it, so losing it means users must
-uninstall and start again. It is kept as a GitHub Actions secret, with two private copies held by the user.
-It is never in the repo. Until the first release, test APKs come from GitHub Actions.
+Made once by the owner (`docs/setup/android.md`). Google sign-in and every future update depend on it, so losing it means
+users must uninstall and start again. It is kept as a secret of GitHub's environment `release`, which only opens after the
+owner's approval, with two private copies held by the user. It is never in the repo, a cache or an artifact. Until the first
+release, test APKs come from GitHub Actions. How a release is made is in `docs/RELEASE.md`.
 
 ## Built to grow
 

@@ -81,9 +81,11 @@ CLAUDE.md points here. The user's current message always wins over this file.
 | `docs/DEVICES.md` | iPhone web version and Windows: install, offline, reminders, updates, keyboard |
 | `docs/setup/sign-in.md` | What the owner sets up for sign-in: Gmail, Supabase, Google |
 | `docs/setup/push.md` | What the owner sets up for push: Firebase and Cloudflare |
+| `docs/setup/github.md` | What the owner sets up on GitHub: who may use which key, the approval, the rule for `main` |
+| `docs/setup/android.md` | How the owner makes the Android signing key |
 | `docs/setup/windows.md` | What the owner sets up for Windows updates: the signing key |
 | `docs/LANDING.md` | Landing page story, words, download flow |
-| `docs/RELEASE.md` | Plan for the release: backups, security, signing, versions, crash reports, speed |
+| `docs/RELEASE.md` | The release: how to make one, backups and a restore, security, signing, versions, crash reports, speed |
 | `docs/SECURITY.md` | What is protected and how, known limits, results of the reviews, reporting a problem, leaked keys |
 
 Written when their part starts: TESTING, MIGRATION-EXPO (all in `docs/`), and README.
