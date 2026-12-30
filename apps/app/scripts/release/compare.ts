@@ -45,9 +45,7 @@ for (let left = TRIES - 1; ; left--) {
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error)
     if (left === 0)
-      stop(
-        `Version ${version} is not online as it should be: ${why}. Say so in chat. The old one still works.`,
-      )
+      stop(`Version ${version} is not online as it should be: ${why}. Say so in chat.`)
     console.log(`${why}. Trying again.`)
     await wait(Number(process.env.WAIT_MS ?? 10_000))
   }
