@@ -115,17 +115,17 @@ All of it is in `src/config.ts`, and each line can come by itself:
 | Entry | What it does |
 |---|---|
 | `site` | The page's address, without a `/` at the end. Search engines may come, and sharing shows the picture |
-| `android`, `windows` | Version, date, size in bytes and address. The button appears |
+| `android`, `windows` | Nothing by hand: the release fills them, and the buttons appear (`docs/RELEASE.md`, "How it is built") |
 | `webApp` | The address of the web version. The iPhone button appears |
 | `formKey` | The access key of Web3Forms. The contact form appears, and the privacy page names Web3Forms |
 
-`apps/app/scripts` and the release itself are Phase 10. The same APK address also goes into `ANDROID_APP_URL`
-(`packages/platform/src/config.ts`).
+From the first release on, the web version sends phones with Android to this page as well. GitHub sets that
+(`ANDROID_APP_URL`) when it builds the web version.
 
 ## Hosting
 
 A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrangler.jsonc`). GitHub puts it there from
-`main`, with the same two keys as the others. Without them that job is green and does nothing.
+`main`, with the same two keys as the others.
 
 ## Privacy
 
@@ -141,6 +141,7 @@ A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrang
 | A code by email, through an outside service | `packages/platform/src/auth.ts`, `docs/setup/sign-in.md` |
 | What the export holds, and leaves out | `docs/DATABASE.md`, Export |
 | 30 days in the trash. Deleting the account | `packages/data/src/features/trash.ts`, `delete_account()`, `apps/app/src/account/delete-account.tsx` |
+| The Android app asks this page once a day for a new version, and says nothing about the person | `packages/platform/src/updates.ts` |
 | No ads, analytics or trackers | No such library in the repo. Firebase's data collection is off in the Android manifest, and a test makes sure |
 | This page: no cookies, only the theme is kept | `src/scripts/theme.ts`, and the policy in `_headers` |
 

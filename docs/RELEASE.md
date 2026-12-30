@@ -73,12 +73,59 @@ With Sentry's free plan. A report has the error, the place in the code, the app'
 - **One version number** for Android, Windows and the web, starting at 1.0.0.
 - **The Android signing key** is made by the owner, on their own computer, with the steps in `setup/android.md`. It goes
   into two safe places and into GitHub's secrets. Claude never sees it.
-- **One release button** on GitHub. It runs every check, builds and signs both apps, checks the signatures against the
-  known ones, and then **waits for the owner to approve**. Only then do the files and the version go onto the landing page.
+- **One release button** on GitHub. It runs every check and builds both apps, and then **waits for the owner to approve**.
+  Only then are they signed, checked against the known fingerprints, and put onto the landing page with their version.
 - **"A new version is ready"** on Android: a quiet line on Today, at most once for each version. A tap opens the download.
   Windows already updates by itself, and the web version as well.
 - **From the test app to the real one:** they are two apps. Signing in brings everything over.
 - A release that turns out bad is replaced by a new one with a higher number. Phones don't accept an older one.
+
+### Making a release
+
+For the owner. About an hour, of which you need five minutes. The first time, do these guides before:
+[setup/github.md](setup/github.md), [setup/android.md](setup/android.md) and [setup/windows.md](setup/windows.md).
+
+1. Ask in chat which version comes next. It is a number like `1.0.0`, and it has to be on `main` already.
+2. Open the repository on GitHub, then **Actions**, and **Release** on the left.
+3. Press **Run workflow** on the right. Leave **Branch: main**, type the version, and press the green **Run workflow**.
+   **You should see** a new line, "Release 1.0.0", after a few seconds. Open it.
+4. If it stops within a minute with a red cross, nothing has happened. Open **Is everything there?**: it says in plain words
+   what is missing.
+5. Otherwise wait about half an hour. GitHub sends you an email when it needs you.
+   **You should see** "Review deployments" at the top, and further down the version and a long number for each app.
+6. Do you want this version to go out, and did you press the button yourself? Then choose **Review deployments**, tick
+   **release**, and press **Approve and deploy**. If anything looks strange, press **Reject**. Nothing has gone out until then.
+7. After about ten minutes, **you should see** green ticks everywhere, and "Goalwren 1.0.0 is out".
+8. Open the landing page on your phone and install it. That is the proof that counts.
+
+| If it stops | What it means |
+|---|---|
+| Before you approved | Nothing went out. Send the red words in chat |
+| At **Sign** | A key or a password in GitHub's environment `release` is missing or doesn't fit. The red words say which guide |
+| At **Check the signatures** | The apps were signed with another key than the known one. Nothing went out. Don't try again: say so in chat at once |
+| At **Put it online** or later | The version exists on GitHub, but may not be on the page. Press **Re-run jobs**, **Re-run failed jobs**. Still red: say so in chat |
+
+A version that is bad is never taken back. The next one, with a higher number, replaces it.
+
+### How it is built
+
+```
+button → ready → checks, android, windows → THE OWNER → sign → verify → keep → page → publish → compare
+```
+
+- `.github/workflows/release.yml` holds the jobs, and `apps/app/scripts/release` what they run. Only `sign` has the signing
+  keys. It builds nothing and installs only Tauri's signing program.
+- **One version**, in `apps/app/package.json`. Android's own number is counted from it: 1.10.2 is 11002. Cloudflare gets it as
+  the note of each deployment.
+- **What is known** is in the repo: `OUR_SITE` and `ANDROID_CERTIFICATE` in `packages/platform/src/known.ts`, `pubkey` and
+  `endpoints` in `tauri.conf.json`. The owner also keeps both fingerprints outside the repo.
+- **GitHub keeps every release**, with both files and `release.json`. Each deployment of the landing page fetches the newest
+  one from there and checks it again. So the page never loses its downloads and never goes back to old values. If they can't
+  be had, the page isn't deployed.
+- On the page: `/download/Goalwren-1.0.0.apk`, `/download/latest.json` for the buttons and the Android app, and
+  `/windows/` with the installer and Tauri's `latest.json`. No file may be over 25 MB, which is Cloudflare's limit.
+- GitHub tries the whole way with throwaway keys at every change (`rehearse.ts`), and the lines of `setup/android.md` on a
+  real Windows (`android-key.ps1`).
 
 ## 6. Installing on Android
 
@@ -128,10 +175,9 @@ release and of a restore, `MIGRATION-EXPO.md`, and an up-to-date `README.md`.
 | A free Sentry account | 5 minutes | Crash reports |
 | A second, empty Supabase project | 5 minutes | The restore for real |
 | Later: Google's free developer account | 15 minutes | Installing on other people's phones |
-| Making the repo private, or deciding that it stays public | 1 minute | The user wanted it private when done |
+| GitHub's settings, in `setup/github.md` | 20 minutes | Keys that no branch can read, and the approval before a release |
 
-A private repo has a monthly limit on free build minutes, and our checks use many. Before the switch they are measured,
-and made fewer if needed.
+The repo stays public, as the user decided on 2026-12-30: GitHub offers the approval only there, unless one pays.
 
 ## Not in this phase
 

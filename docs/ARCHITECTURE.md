@@ -134,9 +134,10 @@ apps/app/android   PushService: checks the account, then goes through the remind
 
 ## Android signing key
 
-Made once in Phase 0. Google sign-in and every future update depend on it, so losing it means users must
-uninstall and start again. It is kept as a GitHub Actions secret, with two private copies held by the user.
-It is never in the repo. Until the first release, test APKs come from GitHub Actions.
+Made once by the owner (`docs/setup/android.md`). Google sign-in and every future update depend on it, so losing it means
+users must uninstall and start again. It is kept as a secret of GitHub's environment `release`, which only opens after the
+owner's approval, with two private copies held by the user. It is never in the repo, a cache or an artifact. Until the first
+release, test APKs come from GitHub Actions. How a release is made is in `docs/RELEASE.md`.
 
 ## Built to grow
 

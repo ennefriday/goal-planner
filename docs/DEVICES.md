@@ -77,7 +77,8 @@ click → goalwren://reminder/done/<key> → the installed app → the one that 
   shut down: then it is downloaded again another time.
 - Each update is signed with a key of our own. **Losing it means everyone must install again by hand**, as with the Android
   key, so it is kept the same way. The owner makes it: `setup/windows.md`.
-- Nothing is looked for while the address of the updates isn't set. It is one setting, `endpoints` in `tauri.conf.json`.
+- Nothing is looked for while the address of the updates isn't set. It is one setting, `endpoints` in `tauri.conf.json`:
+  the landing page, where each release puts the installer (`docs/RELEASE.md`).
 - The test app never updates itself. It would become the real one.
 - Windows still warns at the first install, because a certificate costs money every year. Decide at the release.
 
@@ -123,8 +124,8 @@ Built. Not yet on Cloudflare, and never opened on a real iPhone.
   "View More". Before that, Share is in the toolbar.
 - In another browser on an iPhone, and in the small window that an app opens for a link, it says to open the page in Safari
   and offers the address to copy.
-- An Android phone is shown the app first as soon as it has an address: `ANDROID_APP_URL` in
-  `packages/platform/src/config.ts`. Until then it goes straight in. A computer always does.
+- An Android phone is shown the app first as soon as there is a release: GitHub then sets `ANDROID_APP_URL` to the landing
+  page. Until then it goes straight in. A computer always does.
 - An iPad counts as an iPhone everywhere.
 - It has its own icon and an opening screen in both themes, for every iPhone since the 8. An iPhone with a new screen size
   needs a line in `apps/app/web/screens.ts` and `node web/images.ts`. Without it, its opening screen is empty.
@@ -156,15 +157,13 @@ Built. Not yet on Cloudflare, and never opened on a real iPhone.
 ### Hosting
 
 - A second Worker on Cloudflare, `goalwren-web`, with files only. GitHub puts it there from `main` after all checks, with the
-  same two keys as the first one. Without them that job is green and does nothing.
+  same two keys as the first one.
 - **The address matters.** Everything on an iPhone belongs to it. If it changes later, people have to sign in and add
   Goalwren to the home screen again. Until there is a domain, only the owner should use it.
 - `apps/app/web/static/_headers` holds the security policy. It is as strict as in the Windows app, plus Google's two addresses
   for push. A test compares the two.
 - Files with a name of their own for each version may be kept for a year. Everything else is asked for again each time: the
-  page, the service worker and `windows/latest.json`.
-- The Windows installer and its `latest.json` go along into `/windows/`, once GitHub makes signed ones. Cloudflare takes
-  files up to 25 MB.
+  page and the service worker.
 - Search engines are asked to stay away from the app. Nothing counts or follows visitors.
 
 ### What Safari does differently
