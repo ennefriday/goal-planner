@@ -122,6 +122,7 @@ test.describe('without our service worker', () => {
     page,
     server,
   }) => {
+    test.slow() // it opens eight pages
     await open(page, server)
     const width = page.viewportSize()?.width
     const check = async (place: string) => {
