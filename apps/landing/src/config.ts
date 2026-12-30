@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { OUR_CRASH_REPORTS } from '../../../packages/platform/src/known'
 
 /**
  * Everything about the page that changes at a launch. All of it is public. While something is missing, the page says so
@@ -21,6 +22,8 @@ export interface Config {
   webApp: string | null
   /** The access key of Web3Forms. Without it there is no contact form. It is made to be public. */
   formKey: string | null
+  /** Where the app's crash reports go, as Sentry's DSN. The privacy page tells of them once there is one. */
+  crashReports: string | null
 }
 
 interface Released {
@@ -53,6 +56,7 @@ const OURS: Config = {
   ...downloads(existsSync(RELEASE) ? JSON.parse(readFileSync(RELEASE, 'utf8')) : null),
   webApp: null,
   formKey: '5d0fb261-34ef-4f1b-959a-24cbf511d0ba',
+  crashReports: OUR_CRASH_REPORTS || null,
 }
 
 /** The tests build the page a second time, as if everything was out. */

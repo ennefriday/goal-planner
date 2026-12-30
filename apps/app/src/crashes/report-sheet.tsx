@@ -91,7 +91,7 @@ function Contents({ report, letter }: Written) {
   )
 }
 
-type ReportSheetProps = { crashes: CrashNote[]; open: boolean; onClose: () => void }
+export type ReportSheetProps = { crashes: CrashNote[]; open: boolean; onClose: () => void }
 
 /** Everything that would be sent, first to read and then exactly as it goes out. */
 export function ReportSheet({ crashes, open, onClose }: ReportSheetProps) {

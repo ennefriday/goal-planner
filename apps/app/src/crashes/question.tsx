@@ -1,11 +1,12 @@
 import type { CrashNote } from '@goalwren/domain'
 import { Button, toast } from '@goalwren/ui/components'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { type ComponentType, lazy, Suspense, useEffect, useState } from 'react'
 import { TextButton } from '../sign-in/frame'
 import { answer, sendReports, useQuestion, wasAsked } from './book'
+import type { ReportSheetProps } from './report-sheet'
 
 /** Only few people ever open it. If it can't be had, the question must not break the screen. */
-const ReportSheet = lazy(() =>
+const ReportSheet = lazy<ComponentType<ReportSheetProps>>(() =>
   import('./report-sheet').then(
     ({ ReportSheet }) => ({ default: ReportSheet }),
     () => ({ default: () => null }),

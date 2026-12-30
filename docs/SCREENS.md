@@ -263,7 +263,7 @@ On a phone a short list, each line opening its own page. On a desktop the list s
 | **Journal lock** | As now |
 | **Areas** | The user's own areas: add, rename, change colour and icon, order, delete. Goals keep their colour |
 | **Your data** | Export, and the trash |
-| **About** | Version, "See the welcome again", privacy in three short lines |
+| **About** | Version, privacy in three short lines, crash reports (Ask me, Always, Never), "See the welcome again" |
 
 - **Export:** one file with everything in it, and the journal as readable text beside it. Made on the device, so it works
   offline. With a journal lock, the PIN is asked first. On Android it opens the share menu, elsewhere it downloads.
@@ -343,6 +343,20 @@ Approved by the user on 2026-12-24. What is sent and when is in `docs/NOTIFICATI
   version: it goes with a tap on it or on its X. It waits while the check-in asks its question. The bell gets no dot.
   The phone asks the landing page once a day, says nothing about the person, and stays silent when it can't ask. The test
   app and the web version never ask.
+
+### After a crash
+
+Only once crash reports are set up (`docs/setup/crash-reports.md`).
+
+- **The next time the app opens,** a card above the day asks "Send a crash report?", with Send, Always and Don't send. The day
+  below stays free to use. It waits while the check-in asks its question. The weekly review and a new version wait for it. The
+  journal and its lock never show it.
+- **See what's in it:** a sheet with what broke, where in the code, the app's version and the kind of device. "Word for word"
+  opens the text exactly as it is sent.
+- **When Today itself can't open,** the card is under the words that say so.
+- **Once for each crash:** the same one in the same version is never asked about again. After an answer, a day passes before
+  another one is. A question that nobody answers goes after a day.
+- **Without internet** a report waits, and the message says so. At most three are kept, for five days.
 
 ### Remind me, in the task sheet
 

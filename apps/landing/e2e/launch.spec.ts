@@ -79,6 +79,17 @@ test('with a contact form, the privacy page says who receives what', async ({ pa
   )
 })
 
+test('the privacy page tells of crash reports only while there are some', async ({
+  page,
+  launched,
+}) => {
+  await page.goto('/privacy')
+  await expect(page.getByText('Sentry')).toHaveCount(0)
+  await page.goto(`${launched}/privacy`)
+  await expect(page.getByRole('heading', { name: 'If the app crashes' })).toBeVisible()
+  await expect(page.getByText('called Sentry')).toContainText('stores it in Germany')
+})
+
 test.describe('the contact form', () => {
   const answerWith = async (page: Page, answer: 'taken' | 'refused' | 'lost') => {
     const asked: unknown[] = []

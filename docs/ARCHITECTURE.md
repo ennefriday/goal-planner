@@ -53,7 +53,7 @@ fails the build if a screen imports Dexie or Supabase.
 | Firebase Cloud Messaging | Delivers push to Android and the iPhone web version | – |
 | Gmail, later Resend | Sends login emails through Supabase | – |
 | Web3Forms | Landing page contact form | Login emails (it can't) |
-| Sentry | Crash reports, with journal and personal text removed | – |
+| Sentry, once it is set up | Crash reports that the user agreed to | Get anything the user wrote, or collect anything by itself |
 
 ## One app, three packages
 
@@ -140,6 +140,27 @@ apps/app/android   PushService: checks the account, then goes through the remind
 
 - **On an iPhone** the server sends every reminder, and the web version's service worker shows it.
 - Timing, limits and known gaps are in `docs/NOTIFICATIONS.md`.
+
+## Crash reports
+
+```
+crash → packages/domain/src/crash.ts      cut down to known words, and when to ask
+      → apps/app/src/crashes/book.ts      kept on the device
+      → Today asks, or Settings says so
+      → packages/platform/src/crash-reports.ts → Sentry
+```
+
+- **Our own small sender instead of Sentry's library.** Theirs is 57 to 90 KB of script more at every start, and collects taps,
+  addresses and the console by itself. Ours is 10 KB at the start and 7 KB when there is something to send. It can only send what
+  is written down in it.
+- **What counts:** an error that took the place of a screen, one that nobody caught, and a read from the device's database that
+  failed. Not: a lost connection, something that was stopped on purpose, an error of a browser extension.
+- **The page can't see the app itself end.** On Android, `crashes/` in our own code notes the kind of a Java error and its places,
+  and from Android 11 on the phone tells of hanging and of crashes below Java. On Windows, `src-tauri/src/crash.rs` notes the
+  line of a panic. Both are asked three seconds after the next start.
+- **One line switches it on:** `OUR_CRASH_REPORTS` in `packages/platform/src/known.ts`. While it is empty there is no question, no
+  setting, and the security policies allow no address for it.
+- How the owner sets it up, and how the lines in a report are read: `docs/setup/crash-reports.md`.
 
 ## Android signing key
 
