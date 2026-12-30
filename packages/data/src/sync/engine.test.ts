@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { forceCloseDatabase, IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { dataOf, openStore } from '../open'
+import { dataOf, eraseData, openStore } from '../open'
 import type { Store } from '../store'
 import { fakeServer } from '../testing/harness'
 import { type SyncOptions, type SyncStatus, startSync } from './engine'
@@ -442,6 +442,21 @@ it('sends which device this is along with the next sync, and never counts it as 
   await sync.now()
   expect(sync.status()).toMatchObject({ waiting: 0, problems: [], failing: true })
   expect(await sync.signOut()).toEqual({ signedOut: true, unsent: 0 })
+})
+
+it('clears an account whose sign-out was cut short, but never what only this device has', async () => {
+  const name = store.db.name
+  await addTask()
+  store.close()
+  expect(await eraseData(store.userId)).toBe(false)
+  store = await openStore(store.userId, store.device)
+  expect(await store.db.outbox.count()).toBe(1)
+  store.close()
+  expect(await eraseData(store.userId, { discard: true })).toBe(true)
+  expect(await Dexie.exists(name)).toBe(false)
+  // Nothing is left, so doing it once more changes nothing.
+  expect(await eraseData(store.userId)).toBe(true)
+  expect(await Dexie.exists(name)).toBe(false)
 })
 
 it('looks again when the app came to the front during a sync', async () => {

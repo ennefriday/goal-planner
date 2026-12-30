@@ -94,6 +94,8 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
   the app keeps working and asks to sign in again. Only the same account can: another one has to sign out first.
 - The server's address, public key and Google client id are in `packages/platform/src/config.ts`. The Windows
   app's security policy names the same address, and a test compares the two.
+- Signing out is noted first (`session/leave.ts`). If the app is closed in the middle, the next start finishes it before
+  anything of the account opens. The journal's lock goes last, after the account.
 - What the owner sets up in Supabase and Google is in `docs/setup/sign-in.md`.
 
 ## Journal lock

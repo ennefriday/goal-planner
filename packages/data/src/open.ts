@@ -30,7 +30,7 @@ import { dayPlan } from './features/today'
 import { trash } from './features/trash'
 import { welcome } from './features/welcome'
 import { type Device, Store } from './store'
-import { type Sync, type SyncOptions, startSync } from './sync/engine'
+import { clearUnlessUnsent, type Sync, type SyncOptions, startSync } from './sync/engine'
 import type { Transport } from './sync/transport'
 import type { Change } from './wire'
 
@@ -51,6 +51,20 @@ const thisDevice: Device = {
  */
 export async function openData(userId: string, device: Device = thisDevice): Promise<Data> {
   return dataOf(await openStore(userId, device))
+}
+
+/**
+ * Clears an account from this device without opening it: what is left of a sign-out that was cut short. False when
+ * there are changes that only this device has, unless `discard` is set. Then everything is still there.
+ */
+export async function eraseData(userId: string, { discard = false } = {}): Promise<boolean> {
+  const store = await openStore(userId, thisDevice)
+  if ((await clearUnlessUnsent(store.db, discard)) > 0 && !discard) {
+    store.close()
+    return false
+  }
+  await store.delete()
+  return true
 }
 
 /**

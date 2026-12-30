@@ -29,6 +29,8 @@ const fail = (status: number, code: string, more = {}): FakeAnswer => ({
 })
 const ok = (body: unknown = {}): FakeAnswer => ({ status: 200, body })
 
+const tokenOf = ({ headers }: FakeRequest) => (headers.authorization ?? '').replace('Bearer ', '')
+
 export class FakeAuth {
   readonly users: User[] = []
   /** Every email sent, the newest last. New projects send eight digits. */
@@ -41,7 +43,7 @@ export class FakeAuth {
   private readonly refresh = new Map<string, User>()
   /** The newest token that came in place of an older one. */
   private readonly newer = new Map<string, string>()
-  private readonly access = new Map<string, { user: User; until: number }>()
+  private readonly access = new Map<string, { user: User; until: number; refresh_token: string }>()
   private count = 0
   private failures: FakeAnswer[] = []
 
@@ -65,8 +67,8 @@ export class FakeAuth {
   }
 
   /** Who a request comes from, if its token is still good. */
-  userOf({ headers }: FakeRequest): User | undefined {
-    const known = this.access.get((headers.authorization ?? '').replace('Bearer ', ''))
+  userOf(request: FakeRequest): User | undefined {
+    const known = this.access.get(tokenOf(request))
     return known && known.until > Date.now() / 1000 ? known.user : undefined
   }
 
@@ -80,7 +82,7 @@ export class FakeAuth {
       'x',
     ].join('.')
     const refresh_token = `refresh-${n}`
-    this.access.set(access_token, { user, until })
+    this.access.set(access_token, { user, until, refresh_token })
     this.refresh.set(refresh_token, user)
     return {
       access_token,
@@ -148,8 +150,10 @@ export class FakeAuth {
         return ok(this.publicUser(me))
       }
       case '/logout': {
-        const me = this.userOf(request)
-        if (me) this.revoke(me)
+        // Only this session, as the app asks for. The same person may have signed in again meanwhile.
+        const token = tokenOf(request)
+        this.refresh.delete(this.access.get(token)?.refresh_token ?? '')
+        this.access.delete(token)
         return { status: 204, body: null }
       }
       default:
