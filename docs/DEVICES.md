@@ -160,8 +160,8 @@ Built. Not yet on Cloudflare, and never opened on a real iPhone.
   same two keys as the first one.
 - **The address matters.** Everything on an iPhone belongs to it. If it changes later, people have to sign in and add
   Goalwren to the home screen again. Until there is a domain, only the owner should use it.
-- `apps/app/web/static/_headers` holds the security policy. It is as strict as in the Windows app, plus Google's two addresses
-  for push. A test compares the two.
+- `_headers` carries the security policy, filled in by the build from `apps/app/policy.ts`. It is as strict as in the Windows
+  app, plus Google's two addresses for push.
 - Browsers keep files with a name of their own for each version for an hour, then ask if they are still the same. Not
   longer, because Cloudflare puts the same rule on a file that is missing while a new version is on its way. Opening the app
   doesn't wait for this: its service worker has the files. Everything else is asked for again each time: the page and the

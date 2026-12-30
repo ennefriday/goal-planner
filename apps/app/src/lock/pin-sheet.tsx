@@ -1,6 +1,6 @@
 import { askFingerprint } from '@goalwren/platform/biometrics'
 import { Button, FieldError, Sheet, toast } from '@goalwren/ui/components'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { EnterPin } from './enter-pin'
 import { LEAST, PinPad } from './pin-pad'
 import { useJournalLock } from './use-journal-lock'
@@ -25,8 +25,15 @@ type PinSheetProps = {
 
 /** Everything that is done with a PIN in Settings. Give it a new `key` each time it opens. */
 export function PinSheet({ task, open, onClose, onProven }: PinSheetProps) {
-  const { lock, fingerprint } = useJournalLock()
+  const { lock, fingerprint, phase } = useJournalLock()
   const [proven, setProven] = useState(task === 'set')
+
+  // What was proven before the journal locked says nothing about who is there now.
+  const isOver = phase === 'locked' && task !== 'open' && task !== 'export'
+  const close = useEffectEvent(onClose)
+  useEffect(() => {
+    if (isOver) close()
+  }, [isOver])
 
   const done = () => {
     onClose()

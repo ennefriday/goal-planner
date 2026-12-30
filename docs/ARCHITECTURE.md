@@ -71,7 +71,7 @@ Only the web version uses a service worker. It is a build of its own, `pnpm web`
 ## Web version
 
 ```
-apps/app/web/static          manifest, icons, opening screens, `_headers`, all copied as they are
+apps/app/web/static          manifest, icons, opening screens and `_headers`, which gets its security policy from `policy.ts`
 apps/app/web/plugin.ts       the tags in the page, and the list of files for the service worker
 apps/app/web/worker          the service worker: files.ts keeps the app, push.ts shows reminders
 apps/app/src/web             registering it, and the screen about the home screen
@@ -93,8 +93,12 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
 - Two things are kept apart. The **account** (whose things are on this device) is known at once and only goes
   away by signing out. The **session** (the right to reach the server) can end at any time. While it is over,
   the app keeps working and asks to sign in again. Only the same account can: another one has to sign out first.
-- The server's address, public key and Google client id are in `packages/platform/src/config.ts`. The Windows
-  app's security policy names the same address, and a test compares the two.
+- The server's address, public key and Google client id are in `packages/platform/src/config.ts`. The security
+  policy names the same address, and a test compares the two.
+- The security policy says what a page may run, load and reach. Its source is `src-tauri/tauri.conf.json`. `policy.ts` makes
+  Android's (a tag in the page) and the web's (a header) from it.
+- Signing out is noted first (`session/leave.ts`). If the app is closed in the middle, the next start finishes it before
+  anything of the account opens. The journal's lock goes last, after the account.
 - What the owner sets up in Supabase and Google is in `docs/setup/sign-in.md`.
 
 ## Journal lock
@@ -103,12 +107,16 @@ their own configuration (`pnpm --filter @goalwren/app e2e:web`).
   set for each account on each device, and never synced.
 - Only a salted, slow hash of the PIN is kept (PBKDF2), in the same place as the login session.
 - After five wrong tries it waits: 30 seconds, then 1, 2, 5, 10 and 15 minutes. The wait only counts down while the
-  app is open, by a clock that can't be set, so a restart or another date doesn't make it shorter.
+  app is open, by a clock that can't be set, so neither a restart, another date nor more tabs make it shorter.
+- It locks after the chosen time out of sight, and also after that time without a key, a click or a touch (a minute for "at
+  once"). The second is for a computer, where the window stays on the screen. `lock.used()` hears of each of them.
 - Forgotten: signing in again with the password, or with a code from the email, takes the lock off.
-- On Android, a fingerprint can stand in for the PIN, and the journal stays out of recent apps and screenshots.
+- On Android, a fingerprint can stand in for the PIN, and every screen that shows words of the journal stays out of recent
+  apps and screenshots.
 - It hides the journal from someone who picks up an unlocked device. The entries themselves are not encrypted, so it
   doesn't stop someone who can read the device's storage, and developer tools in a browser can.
-- Everything that shows journal or check-in text outside the Journal tab asks `useJournalLock()` first.
+- Everything that shows journal or check-in text outside the Journal tab asks `useJournalLock()` first. While the text is
+  there it calls `useKeepPrivate()` and has `data-private` on it.
 
 ## Reminders
 

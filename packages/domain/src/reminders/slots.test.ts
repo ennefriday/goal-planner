@@ -31,6 +31,20 @@ it('makes nothing of the test reminder, or of what it does not know', () => {
     expect(readSlots(saved)).toEqual([])
 })
 
+it('leaves out what has no real day or time, and keeps the rest', () => {
+  const good = { type: 'habit', id: 'h1', ...at }
+  const bad = [
+    { ...good, day: 'garbage' },
+    { ...good, day: '2026-02-30' },
+    { ...good, day: '2026-12-23T00:00' },
+    { ...good, time: 'x' },
+    { ...good, time: '24:00' },
+    { ...good, time: '6:00' },
+    { habitId: 'h1', day: 'garbage', time: '06:00' },
+  ]
+  expect(readSlots([...bad, good])).toEqual([good])
+})
+
 it('tells two things at one time apart', () => {
   const task = { type: 'task', id: 'a', ...at } as const
   expect(isSameSlot(task, { ...task })).toBe(true)

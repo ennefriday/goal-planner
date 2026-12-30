@@ -1,34 +1,29 @@
-import {
-  type Data,
-  keepOnDevice,
-  openData,
-  pushServer,
-  type Sync,
-  supabaseTransport,
-} from '@goalwren/data'
+import { type Data, keepOnDevice, openData, type Sync, supabaseTransport } from '@goalwren/data'
 import { DataProvider, useLive, useSyncStatus } from '@goalwren/data/react'
-import {
-  type Account,
-  authState,
-  connect,
-  signOut as forgetAccount,
-  onAuthState,
-} from '@goalwren/platform/auth'
+import { type Account, authState, connect, onAuthState } from '@goalwren/platform/auth'
 import { ErrorState, Loading, toast } from '@goalwren/ui/components'
 import { useNavigate } from '@tanstack/react-router'
-import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import { LockContext, useOpenLock } from '../lock/use-journal-lock'
-import { leavePush, stopHearing } from '../push/saving'
-import { removeReminders } from '../reminders/replan'
 import { SignIn } from '../sign-in/sign-in'
 import { InstallFirst } from '../web/install-first'
 import { type Session, SessionContext, type SignInAgain } from './context'
 import { GettingReady } from './getting-ready'
+import { cutShort, finishLeaving, leave } from './leave'
 import { useMark } from './sync-mark'
 
 /** Shows the sign-in screens, or opens the user's data and gives it to every screen inside. */
 export function SignedIn({ children }: { children: ReactNode }) {
   const { account, checking, problem } = useSyncExternalStore(onAuthState, authState)
+  const [unfinished, setUnfinished] = useState(cutShort)
+  if (unfinished) return <FinishLeaving {...unfinished} onDone={() => setUnfinished(null)} />
   if (checking) return <Opening />
   if (!account) {
     const signIn = <SignIn problem={problem} />
@@ -46,6 +41,30 @@ const Opening = () => (
     <Loading label="Opening">{null}</Loading>
   </main>
 )
+
+/** The app was closed in the middle of signing out. Nothing of the account shows until that is over. */
+function FinishLeaving({
+  id,
+  discard,
+  onDone,
+}: {
+  id: string
+  discard: boolean
+  onDone: () => void
+}) {
+  const navigate = useNavigate()
+  const [failed, setFailed] = useState(false)
+  const finish = useEffectEvent(() => {
+    const goHome = () => navigate({ to: '/', replace: true })
+    finishLeaving({ id, discard, goHome }).then(onDone, (error) => {
+      console.error('Sign-out', error)
+      setFailed(true)
+    })
+  })
+  useEffect(() => finish(), [])
+  if (!failed) return <Opening />
+  return <Stopped title="Signing out isn’t finished">Reload to try again.</Stopped>
+}
 
 /** Opens the data on this device at once, and syncs behind it. No network is needed to get in. */
 function OpenAccount({ account, children }: { account: Account; children: ReactNode }) {
@@ -128,19 +147,16 @@ function Running({ account, data, sync, children }: RunningProps) {
       mark,
       ended,
       signInAgain: (options = {}) => setAgain(options),
-      signOut: async (options) => {
+      signOut: async ({ discard = false } = {}) => {
         // The screens go first, because they read from what is about to be cleared.
         setLeaving(true)
         try {
-          const { signedOut } = await sync.signOut(options)
-          if (signedOut) {
-            await stopHearing()
-            await lock.remove()
-            await removeReminders()
-            await leavePush(pushServer(connect))
-            await navigate({ to: '/', replace: true })
-            return await forgetAccount()
-          }
+          const goHome = () => navigate({ to: '/', replace: true })
+          const isOut = await leave(
+            { id: account.id, discard, goHome },
+            async () => (await sync.signOut({ discard })).signedOut,
+          )
+          if (isOut) return
           toast('Something was changed just now and isn’t saved yet.')
         } catch (error) {
           console.error('Sign-out', error)
@@ -149,7 +165,7 @@ function Running({ account, data, sync, children }: RunningProps) {
         setLeaving(false)
       },
     }),
-    [account, sync, mark, ended, navigate, lock],
+    [account, sync, mark, ended, navigate],
   )
 
   if (leaving) return <Opening />

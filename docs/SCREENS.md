@@ -204,6 +204,8 @@ and the evening one go separately.
 
 - Off by default, offered once after the third entry. In Settings: turn on, change PIN, turn off, and when it locks: at
   once, or after 1 or 5 minutes away.
+- Away is also a window left on the screen without a key, a click or a touch: 1 or 5 minutes, and 1 for "at once".
+  Someone who is writing keeps it open.
 - A PIN of 4 to 6 digits, or the fingerprint on Android where there is one.
 - Locked, nothing of the journal shows: no entries, no search, no win or improve lines. Today and habits work as usual.
 - Closing the app always locks it. "Lock now" is at the top of the journal.

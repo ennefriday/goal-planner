@@ -2,8 +2,8 @@ import type { Sync, SyncProblem } from '@goalwren/data'
 import { Button, ConfirmSheet, dismissToast, toast } from '@goalwren/ui/components'
 import { CircleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { useJournalLock } from '../lock/use-journal-lock'
-import { withoutPrivateName, wordsOf } from './problem-words'
+import { useJournalLock, useKeepPrivate } from '../lock/use-journal-lock'
+import { hasPrivateName, withoutPrivateName, wordsOf } from './problem-words'
 
 type ProblemsProps = { problems: SyncProblem[]; sync: Sync; busy: boolean }
 
@@ -11,6 +11,7 @@ type ProblemsProps = { problems: SyncProblem[]; sync: Sync; busy: boolean }
 export function Problems({ problems: all, sync, busy }: ProblemsProps) {
   const { locked } = useJournalLock()
   const problems = locked ? all.map(withoutPrivateName) : all
+  useKeepPrivate(problems.some(hasPrivateName))
   const [asking, setAsking] = useState<SyncProblem>()
   const [open, setOpen] = useState(false)
   const [retrying, setRetrying] = useState(false)
@@ -41,7 +42,12 @@ export function Problems({ problems: all, sync, busy }: ProblemsProps) {
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-line border-b px-pad-md py-3 last:border-b-0"
               >
                 <div className="min-w-40 flex-1">
-                  <p className="break-words font-semibold">{item}</p>
+                  <p
+                    data-private={hasPrivateName(problem) || undefined}
+                    className="break-words font-semibold"
+                  >
+                    {item}
+                  </p>
                   <p className="text-label text-muted">{reason}</p>
                 </div>
                 <button

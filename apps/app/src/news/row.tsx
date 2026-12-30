@@ -81,7 +81,7 @@ export function NewsRow({ item, today, isNew, onBadge }: RowProps) {
 /** With the journal locked it names no entry. */
 function JournalRow({ id, title, isNew }: { id: string; title: string | null; isNew: boolean }) {
   const { locked } = useJournalLock()
-  useKeepPrivate()
+  useKeepPrivate(!locked)
   return (
     <Link to="/journal/$id" params={{ id }} className={LOOK} data-private={!locked || undefined}>
       <Content icon={Copy} isNew={isNew} line="Two versions to compare">

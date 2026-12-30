@@ -47,7 +47,7 @@ function block(node: Node): string {
       return inline(parts)
     case 'heading':
       // Days are level 2 and titles level 3, so headings in the text come below.
-      return `${'#'.repeat(Number(node.attrs?.level ?? 2) + 2)} ${inline(parts)}`
+      return `${node.attrs?.level === 3 ? '#####' : '####'} ${inline(parts)}`
     case 'blockquote':
       return blocks(parts)
         .split('\n')
@@ -56,7 +56,8 @@ function block(node: Node): string {
     case 'bulletList':
     case 'orderedList':
     case 'taskList': {
-      const first = Number(node.attrs?.start ?? 1)
+      const { start } = node.attrs ?? {}
+      const first = Number.isInteger(start) ? Number(start) : 1
       return parts
         .map((item, index) => {
           const mark =
@@ -75,6 +76,17 @@ function block(node: Node): string {
 }
 
 const blocks = (nodes: Node[] = [], between = '\n\n'): string => nodes.map(block).join(between)
+
+/** Without formatted text, or when it isn't what the editor writes, the plain words. One entry must not stop an export. */
+function textOf({ body, plainText }: JournalText): string {
+  try {
+    const text = blocks((body as Node | null)?.content)
+    if (text.trim()) return text.trim()
+  } catch (error) {
+    console.error('Export', error)
+  }
+  return (plainText ?? '').trim()
+}
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
 
@@ -99,9 +111,8 @@ export function journalMarkdown(entries: JournalText[], locale?: string): string
       entry.otherVersion && 'Other version',
     ].filter(Boolean)
     if (about.length > 0) parts.push(`_${about.join(' · ')}_`)
-    // Without formatted text, the plain words.
-    const text = blocks((entry.body as Node | null)?.content) || (entry.plainText ?? '')
-    if (text.trim()) parts.push(text.trim())
+    const text = textOf(entry)
+    if (text) parts.push(text)
     // Two entries of one day, without titles, would otherwise read as one.
     parts.push('---')
   }

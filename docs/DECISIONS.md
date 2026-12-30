@@ -216,6 +216,10 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 208 | One version number for all apps, in `apps/app/package.json`. Android's is counted from it. | They can't drift apart | Approved with the plan |
 | 209 | `cargo audit` stops a release, but not `main`. | A new entry in a public list must not block an urgent fix | Claude |
 | 210 | A commit goes to `main` only after "All checks" passed on exactly that commit. | Found by the security review: the database updates from `main` without waiting | Claude, from the security review |
+| 211 | With a lock on the journal, nobody touching anything counts as being away: after the chosen time, or a minute for "At once". | A computer stays on long after someone has left it | Claude, from the security review |
+| 212 | Signing out is noted first and finished at the next start. The lock comes off last. | Closing the app halfway used to open the journal | Claude, from the security review |
+| 213 | One security policy for all apps, made from the Windows one, with named differences. | They can't drift apart | Claude, from the security review |
+| 214 | No secret key in the taps of Android's reminders. | Reminders already on their way have none, so taps without one would have to be accepted anyway | Claude |
 
 ## To recheck before release
 

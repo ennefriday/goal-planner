@@ -12,7 +12,7 @@ import {
   SquareCheck,
 } from 'lucide-react'
 import { useRef } from 'react'
-import { useJournalLock } from '../lock/use-journal-lock'
+import { useJournalLock, useKeepPrivate } from '../lock/use-journal-lock'
 import { useFullness } from '../settings/room'
 import { SubHeading } from '../settings/sub-heading'
 import { EmptyTrash } from './empty'
@@ -47,6 +47,9 @@ export function TrashSection() {
   const isFull = useFullness() !== null
   const { value: items, error } = useLive((data) => data.trash.list(), [])
 
+  const isPrivate = ({ table, name }: TrashItem) =>
+    table === 'journal_entries' && !locked && Boolean(name)
+  useKeepPrivate(items?.some(isPrivate))
   const nameOf = ({ table, name }: TrashItem) =>
     (table === 'journal_entries' && locked ? '' : name) || KINDS[table].name
 
@@ -92,7 +95,12 @@ export function TrashSection() {
                 >
                   <Icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />
                   <div className="min-w-0 flex-1">
-                    <p className="break-words font-semibold">{name}</p>
+                    <p
+                      data-private={isPrivate(item) || undefined}
+                      className="break-words font-semibold"
+                    >
+                      {name}
+                    </p>
                     <p className="text-label text-muted">{detail(item)}</p>
                   </div>
                   <button

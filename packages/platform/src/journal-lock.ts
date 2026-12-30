@@ -37,6 +37,8 @@ interface Kept {
   waitLeft: number
 }
 
+type Moment = { wall: number; steady: number }
+
 interface Device {
   storage: SecureStorage
   /** Says that there is a lock, in case what is kept in `storage` can't be read any more. */
@@ -57,6 +59,8 @@ const WAITS = [30 * SECOND, MINUTE, 2 * MINUTE, 5 * MINUTE, 10 * MINUTE, 15 * MI
 const waitFor = (wrong: number) =>
   wrong < FREE_TRIES ? 0 : (WAITS[Math.min(wrong - FREE_TRIES, WAITS.length - 1)] ?? 0)
 const SAVE_WAIT_EVERY = 5 * SECOND
+/** How often it looks whether someone is still there. */
+const LOOK_EVERY = 5 * SECOND
 
 const NO_LOCK = { after: 0, fingerprint: false, digits: 0, waitLeft: 0 } as const
 
@@ -67,8 +71,14 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
   const key = keyOf(accountId)
   let kept: Kept | null = null
   let state: LockState = { phase: 'checking', ...NO_LOCK }
-  let awaySince: { wall: number; steady: number } | null = null
+  let awaySince: Moment | null = null
+  let lastUse: Moment | null = null
   let stopCounting = () => {}
+  let stopLooking = () => {}
+
+  const thisMoment = (): Moment => ({ wall: wall(), steady: steady() })
+  /** By the clock that ran further. The steady one stands still while a device sleeps, and the other can be changed. */
+  const sinceThen = (then: Moment) => Math.max(wall() - then.wall, steady() - then.steady)
 
   const listeners = new Set<() => void>()
   const show = (phase: LockState['phase']) => {
@@ -82,12 +92,55 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
         waitLeft: kept.waitLeft,
       }),
     }
+    if (phase !== 'open') stopWatching()
+    else if (!lastUse) watch()
     for (const listener of listeners) listener()
+  }
+
+  /**
+   * A computer stays on, with the journal on the screen, long after someone has left it. So without a sign of anyone it
+   * locks too, after the time that was chosen, or a minute for "at once".
+   */
+  const lockIfLeft = () => {
+    if (!lastUse || !kept || awaySince) return
+    if (sinceThen(lastUse) >= Math.max(kept.after, 1) * MINUTE) show('locked')
+  }
+  const watch = () => {
+    lastUse = thisMoment()
+    stopLooking = every(LOOK_EVERY, lockIfLeft)
+  }
+  const stopWatching = () => {
+    stopLooking()
+    lastUse = null
   }
 
   const save = async (next: Kept) => {
     kept = next
     await storage.setItem(key, JSON.stringify(next))
+  }
+
+  /** One at a time, so that every try is counted. */
+  let turn: Promise<unknown> = Promise.resolve()
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const answer = turn.then(work)
+    turn = answer.catch(() => {})
+    return answer
+  }
+
+  /**
+   * Writes down how much of the wait is over. Several tabs count the same wait, and the shortest of theirs is right. But one
+   * that still counts an older wait takes over what is there now: a wrong try in another tab began a longer one.
+   */
+  const saveWait = async () => {
+    const there = await read()
+    if (!kept) return
+    if (!there) return load()
+    if (there.hash === kept.hash && there.wrong === kept.wrong) {
+      return save({ ...kept, waitLeft: Math.min(kept.waitLeft, there.waitLeft) })
+    }
+    kept = there
+    show(state.phase)
+    countDown()
   }
 
   /**
@@ -107,7 +160,7 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
       if (kept.waitLeft === 0) stopCounting()
       if (kept.waitLeft === 0 || now - savedAt >= SAVE_WAIT_EVERY) {
         savedAt = now
-        void save(kept).catch((error) => console.error('Lock', error))
+        void inTurn(saveWait).catch((error) => console.error('Lock', error))
       }
       show(state.phase)
     })
@@ -160,13 +213,7 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
     return 'wrong'
   }
 
-  /** One at a time, so that every try is counted. */
-  let turn: Promise<unknown> = Promise.resolve()
-  const check = (pin: string): Promise<PinAnswer> => {
-    const answer = turn.then(() => tryPin(pin))
-    turn = answer.catch(() => {})
-    return answer
-  }
+  const check = (pin: string) => inTurn(() => tryPin(pin))
 
   return {
     state: () => state,
@@ -178,11 +225,14 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
     },
     load,
 
-    /** Sets a first PIN or a new one. The journal stays open for whoever set it. */
+    /** Sets a first PIN or a new one. The journal stays open for whoever set it. Refused while it is locked. */
     setPin: async (pin: string): Promise<void> => {
       if (!isPin(pin)) throw new Error('A PIN has 4 to 6 digits')
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)))
       const hash = await hashOf(pin, salt, ROUNDS)
+      // Not before the slow part, because it can lock meanwhile. Another tab may have put a lock on.
+      const isTheirs = state.phase === 'open' || (state.phase === 'off' && !marker.get())
+      if (!isTheirs) throw new Error('The journal is locked')
       const { after = 1, fingerprint = false } = kept ?? {}
       await save({
         ...{ salt, hash, rounds: ROUNDS, digits: pin.length },
@@ -227,6 +277,12 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
     /** Takes the lock off. Ask for the PIN first, or for signing in again. */
     remove,
 
+    /** Someone is there: a key, a click, a touch. First it looks how long nobody was, as a computer may have slept. */
+    used: (): void => {
+      lockIfLeft()
+      if (lastUse) lastUse = thisMoment()
+    },
+
     /** The app went out of sight, or came back. */
     away: (hidden: boolean): void => {
       // Another tab may have put a lock on, or taken it off.
@@ -237,20 +293,22 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
       }
       if (state.phase !== 'open' || !kept) return
       if (hidden) {
-        awaySince = { wall: wall(), steady: steady() }
+        awaySince = thisMoment()
         if (kept.after === 0) show('locked')
         return
       }
       if (!awaySince) return
-      const onTheClock = wall() - awaySince.wall
-      const gone = Math.max(onTheClock, steady() - awaySince.steady)
-      awaySince = null
       // A clock that went backwards was changed, so nobody knows how long it was.
-      if (onTheClock < 0 || gone >= kept.after * MINUTE) show('locked')
+      const isTooLong = wall() < awaySince.wall || sinceThen(awaySince) >= kept.after * MINUTE
+      awaySince = null
+      if (isTooLong) show('locked')
+      // Coming back is a sign of someone.
+      else lastUse = thisMoment()
     },
 
     stop: () => {
       stopCounting()
+      stopWatching()
       listeners.clear()
     },
   }

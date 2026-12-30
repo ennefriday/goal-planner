@@ -6,6 +6,7 @@ import { Button, cx, ErrorState, FieldError, Sheet, TextField } from '@goalwren/
 import { Star } from 'lucide-react'
 import { useState } from 'react'
 import { useKept } from '../kept'
+import { useKeepPrivate } from '../lock/use-journal-lock'
 import { problemOf } from '../problem'
 import { AddLine } from '../tasks/add-line'
 import { whenWords } from '../tasks/words'
@@ -44,6 +45,7 @@ export function ChooseSheet({ open, onClose, onFirst, plan, improve }: ChooseShe
   const [tries, setTries] = useState(0)
   const { value, error: broken } = useLive((all) => all.tasks.groups(before), [before, tries])
   const groups = useKept(value)
+  useKeepPrivate(open && !!improve)
 
   const all = tasksToChoose(groups ?? [], first)
   const found = search.trim() ? all.filter(({ task }) => hasWords(task.title, search)) : all
@@ -80,7 +82,10 @@ export function ChooseSheet({ open, onClose, onFirst, plan, improve }: ChooseShe
       description={
         improve && (
           <>
-            From yesterday: <span className="break-words font-semibold text-ink">“{improve}”</span>
+            From yesterday:{' '}
+            <span data-private className="break-words font-semibold text-ink">
+              “{improve}”
+            </span>
           </>
         )
       }

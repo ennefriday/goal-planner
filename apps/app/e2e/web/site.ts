@@ -3,6 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join } from 'node:path'
 import type { Page } from '@playwright/test'
+import { SCROLL_LOCK } from '../../policy'
 import { expect, signedOutTest } from '../signed-in'
 import { FOLDERS, SERVER } from './build'
 
@@ -72,12 +73,6 @@ async function open(): Promise<{ site: Site; close: () => void }> {
   return { site, close }
 }
 
-/**
- * Radix locks the page behind a sheet with a style tag. Without that one the page still can't be moved by a finger or a
- * wheel, because Radix also stops those itself.
- */
-const SCROLL_LOCK = 'sha256-nzTgYzXYDNe6BAHiiI7NNlfK8n/auuOAhh2t92YvuXo='
-
 /** Each test has the web version at an address of its own, so what a browser keeps there is its own too. */
 export const test = signedOutTest.extend<{ site: Site; blocked: string[] }>({
   site: [
@@ -97,7 +92,8 @@ export const test = signedOutTest.extend<{ site: Site; blocked: string[] }>({
       context.on('console', (message) => {
         const text = message.text()
         // WebKit names no hash.
-        const isLock = text.includes(SCROLL_LOCK) || /apply a stylesheet/.test(text)
+        const isLock =
+          text.includes(SCROLL_LOCK.replaceAll("'", '')) || /apply a stylesheet/.test(text)
         if (/Content Security Policy/i.test(text) && !isLock) blocked.push(text)
       })
       await use(blocked)

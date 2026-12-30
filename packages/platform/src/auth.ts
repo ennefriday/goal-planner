@@ -374,15 +374,23 @@ export async function deleteAccount(): Promise<AuthProblem | null> {
   }
 }
 
-/** Forgets the account and the session. Clear the user's things first, with `sync.signOut`. */
-export async function signOut(): Promise<void> {
+/**
+ * Forgets the account and the session. Clear the user's things first, with `sync.signOut`. `last` runs once the account
+ * is gone from this device, before any screen hears of it. The server is told afterwards, and nobody has to wait for that.
+ */
+export async function signOut(last = async () => {}): Promise<{ told: Promise<void> }> {
   const saved = await secureStorage.getItem(SESSION)
   await secureStorage.removeItem(SESSION)
   localStorage.removeItem(ACCOUNT)
+  await last()
   show({ account: null, ended: false, problem: null })
-  // Best effort: also ends it on the server. Not `auth.signOut`, which waits for the network before it lets go.
+  return { told: endOnServer(saved) }
+}
+
+/** Best effort. Not `auth.signOut`, which waits for the network before it lets go. */
+async function endOnServer(session: string | null): Promise<void> {
   try {
-    const token = JSON.parse(saved ?? '{}').access_token
+    const token = JSON.parse(session ?? '{}').access_token
     if (token) await (await connect()).auth.admin.signOut(token, 'local')
   } catch (error) {
     console.warn('Sign-out', error)

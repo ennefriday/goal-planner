@@ -294,8 +294,19 @@ describe('a session', () => {
   it('is given up on the server too when signing out', async () => {
     server.tokenLife = 3600
     await auth.signIn(me.email, me.password)
-    await auth.signOut()
+    const { told } = await auth.signOut()
+    await told
     expect(server.asked.at(-1)).toBe('POST /logout')
+  })
+
+  it('nobody hears that the account is gone before the last clean-up is done', async () => {
+    await auth.signIn(me.email, me.password)
+    const seen: unknown[] = []
+    auth.onAuthState(() => seen.push('gone'))
+    await auth.signOut(async () => {
+      seen.push(localStorage.getItem('goalwren.account'), auth.authState().account?.email)
+    })
+    expect(seen).toEqual([null, me.email, 'gone'])
   })
 
   it('follows another tab that signs in or out', async () => {

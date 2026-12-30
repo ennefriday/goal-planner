@@ -15,8 +15,8 @@ function phone() {
   const time = { wall: 1_000_000_000, steady: 0 }
   let marked = false
   let timers = new Set<() => void>()
-  const start = async () => {
-    timers = new Set()
+  /** Another tab, next to those that are open. */
+  const open = async () => {
     const lock = openJournalLock('me', {
       storage: {
         getItem: async (key) => saved.get(key) ?? null,
@@ -34,10 +34,15 @@ function phone() {
     await lock.load()
     return lock
   }
+  const start = () => {
+    timers = new Set()
+    return open()
+  }
   return {
     saved,
     time,
     start,
+    open,
     /** Time passes while the app is open. */
     pass: (ms: number) => {
       time.wall += ms
@@ -103,6 +108,21 @@ describe('the PIN', () => {
     expect(await lock.check('22222')).toBe('right')
   })
 
+  it('no new PIN can be set while it is locked, also when it locked in the middle of that', async () => {
+    const lock = await device.start()
+    const other = await device.start()
+    await lock.setPin('1111')
+    const setting = lock.setPin('2222')
+    lock.lockNow()
+    await expect(setting).rejects.toThrow('locked')
+    await expect(lock.setPin('2222')).rejects.toThrow('locked')
+    expect(lock.state().phase).toBe('locked')
+    // A tab that hasn't noticed the lock yet can't put another one in its place.
+    expect(other.state().phase).toBe('off')
+    await expect(other.setPin('2222')).rejects.toThrow('locked')
+    expect(await lock.unlock('1111')).toBe('right')
+  })
+
   it('a lock that can no longer be read stays shut, and signing in takes it off', async () => {
     const lock = await device.start()
     await lock.setPin('1111')
@@ -148,6 +168,7 @@ describe('wrong tries', () => {
     lock.lockNow()
     await wrongly(lock, 5)
     device.pass(10_000)
+    await vi.waitFor(() => expect(device.kept().waitLeft).toBe(20_000))
     device.time.wall += 365 * 24 * 60 * MINUTE
     const again = await device.start()
     expect(again.state().waitLeft).toBe(20_000)
@@ -172,6 +193,42 @@ describe('wrong tries', () => {
     await trying
   })
 
+  it('more tabs don’t make the wait shorter, nor longer', async () => {
+    const first = await device.start()
+    await first.setPin('4826')
+    first.lockNow()
+    await wrongly(first, 5)
+    const tabs = [first]
+    // The others open one after another, while it waits.
+    const pass = async (ms: number) => {
+      for (let gone = 0; gone < ms; gone += 250) {
+        device.pass(250)
+        await Promise.resolve()
+      }
+      await new Promise((done) => setTimeout(done))
+    }
+    for (let n = 0; n < 12; n++) {
+      await pass(1000)
+      tabs.push(await device.open())
+    }
+    const triesWithin = async (seconds: number) => {
+      let tries = 0
+      for (let gone = 0; gone < seconds; gone++) {
+        for (const tab of tabs) {
+          if (tab.state().waitLeft === 0 && (await tab.unlock('0000')) === 'wrong') tries++
+        }
+        await pass(1000)
+      }
+      return tries
+    }
+    // One when the 30 seconds are over, and one a minute later, as with a single tab.
+    expect(await triesWithin(18 + 60 + 10)).toBe(2)
+    expect(device.kept()).toMatchObject({ wrong: 7 })
+    // Two minutes from then on the right one opens it.
+    await pass(2 * MINUTE)
+    expect(await first.unlock('4826')).toBe('right')
+  }, 20_000)
+
   it('two tries at once are both counted', async () => {
     const lock = await device.start()
     await lock.setPin('4826')
@@ -183,7 +240,8 @@ describe('wrong tries', () => {
 describe('being away', () => {
   const opened = async (after: 0 | 1 | 5) => {
     const lock = await device.start()
-    await lock.setPin('4826')
+    if (lock.state().phase === 'off') await lock.setPin('4826')
+    else await lock.unlock('4826')
     await lock.change({ after })
     return lock
   }
@@ -235,6 +293,81 @@ describe('being away', () => {
     await one.remove()
     two.away(false)
     await vi.waitFor(() => expect(two.state().phase).toBe('off'))
+  })
+})
+
+describe('nobody there, with the window still on the screen', () => {
+  const opened = async (after: 0 | 1 | 5) => {
+    const lock = await device.start()
+    if (lock.state().phase === 'off') await lock.setPin('4826')
+    else await lock.unlock('4826')
+    await lock.change({ after })
+    return lock
+  }
+
+  it.each([
+    [0, 1],
+    [1, 1],
+    [5, 5],
+  ] as const)('set to %i, it locks after %i minutes', async (after, minutes) => {
+    const lock = await opened(after)
+    device.pass(minutes * MINUTE - 1)
+    expect(lock.state().phase).toBe('open')
+    device.pass(1)
+    expect(lock.state().phase).toBe('locked')
+  })
+
+  it('stays open for as long as someone writes', async () => {
+    const lock = await opened(1)
+    for (let n = 0; n < 30; n++) {
+      device.pass(MINUTE / 2)
+      lock.used()
+    }
+    expect(lock.state().phase).toBe('open')
+    device.pass(MINUTE)
+    expect(lock.state().phase).toBe('locked')
+    // Touching it afterwards opens nothing.
+    lock.used()
+    expect(lock.state().phase).toBe('locked')
+  })
+
+  it('a computer that slept is locked by the first touch, before that counts as someone being there', async () => {
+    const lock = await opened(5)
+    // Nothing runs while it sleeps, and the steady clock may stand still.
+    device.time.wall += 60 * MINUTE
+    lock.used()
+    expect(lock.state().phase).toBe('locked')
+  })
+
+  it('a clock that is corrected by a little closes nothing', async () => {
+    const lock = await opened(1)
+    device.time.wall -= 5000
+    lock.used()
+    device.pass(1000)
+    expect(lock.state().phase).toBe('open')
+  })
+
+  it('reading and then being away for a moment are not added up', async () => {
+    const lock = await opened(1)
+    device.pass(50_000)
+    lock.away(true)
+    device.pass(50_000)
+    lock.away(false)
+    device.pass(50_000)
+    expect(lock.state().phase).toBe('open')
+  })
+
+  it('counts from the moment it was opened, and not while there is no lock', async () => {
+    const lock = await device.start()
+    device.pass(60 * MINUTE)
+    lock.used()
+    expect(lock.state().phase).toBe('off')
+    await lock.setPin('4826')
+    lock.lockNow()
+    device.pass(60 * MINUTE)
+    await lock.unlock('4826')
+    device.pass(MINUTE / 2)
+    expect(lock.state().phase).toBe('open')
   })
 })
 

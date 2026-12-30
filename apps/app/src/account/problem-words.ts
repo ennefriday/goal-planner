@@ -30,6 +30,8 @@ const PRIVATE = new Set<SyncProblem['table']>(['journal_entries', 'journal_entry
 export const withoutPrivateName = (problem: SyncProblem): SyncProblem =>
   PRIVATE.has(problem.table) ? { ...problem, name: null } : problem
 
+export const hasPrivateName = ({ table, name }: SyncProblem) => PRIVATE.has(table) && Boolean(name)
+
 /** The codes are in supabase/README.md. Most only mean that the app and the server disagree about something. */
 const REASON: Record<string, string> = {
   duplicate: 'Another device already added the same thing.',

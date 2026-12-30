@@ -2,6 +2,7 @@ import type { DayPlan } from '@goalwren/data'
 import { MOST_TOP } from '@goalwren/domain'
 import { cx, IconButton } from '@goalwren/ui/components'
 import { Star, X } from 'lucide-react'
+import { useKeepPrivate } from '../lock/use-journal-lock'
 import { Opener } from './opener'
 
 type MorningCardProps = {
@@ -17,6 +18,8 @@ const COUNT = ['', 'one task', 'two tasks', 'three tasks'][MOST_TOP]
 
 export function MorningCard({ tasks, done, improve, onOpen, onPutAway }: MorningCardProps) {
   const chosen = tasks.filter(({ isTop }) => isTop).map(({ task }) => task.title)
+  const asks = !done && improve
+  useKeepPrivate(!!asks)
   const star = (
     <Star
       aria-hidden
@@ -34,9 +37,12 @@ export function MorningCard({ tasks, done, improve, onOpen, onPutAway }: Morning
           <>
             <span className="block pt-px font-bold text-title">What matters today?</span>
             <span className="mt-1 line-clamp-2 break-words text-label text-muted">
-              {improve ? (
+              {asks ? (
                 <>
-                  From yesterday: <span className="font-semibold text-ink">“{improve}”</span>
+                  From yesterday:{' '}
+                  <span data-private className="font-semibold text-ink">
+                    “{improve}”
+                  </span>
                 </>
               ) : (
                 `Choose up to ${COUNT}.`

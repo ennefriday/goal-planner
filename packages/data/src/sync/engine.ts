@@ -504,7 +504,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 const lastOf = ({ restores }: PullAnswer) => restores?.at(-1) ?? null
 
 /** Counts and clears in one step, so a change made in between is never lost unseen. */
-function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
+export function clearUnlessUnsent(db: Database, discard: boolean): Promise<number> {
   return db.transaction('rw', db.tables, async () => {
     const unsent = await db.outbox.filter(isUsers).count()
     if (unsent === 0 || discard) await Promise.all(db.tables.map((table) => table.clear()))

@@ -216,12 +216,14 @@ export async function stopHearing(): Promise<void> {
 
 /** The rest of it, while the session still exists. What the server can't be told now ends at the next push. */
 export async function leavePush(server: PushServer): Promise<void> {
-  if (token() || read().saved) await atMost(PATIENCE, server.drop(deviceId()))
+  if (token() || read().saved) {
+    await atMost(PATIENCE, server.drop(deviceId()))
+    await atMost(PATIENCE, unregisterFromPush())
+    usePushToken.setState({ token: undefined })
+  }
+  // Last, so that a sign-out that was cut short still knows that there is something to end.
   saveNote(KEY, {})
   forgetDevice()
-  if (!token()) return
-  await atMost(PATIENCE, unregisterFromPush())
-  usePushToken.setState({ token: undefined })
 }
 
 const atMost = (ms: number, work: Promise<unknown>) =>

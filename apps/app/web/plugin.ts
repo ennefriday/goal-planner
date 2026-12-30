@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build, type HtmlTagDescriptor, type Plugin, type Rolldown } from 'vite'
+import { WEB_POLICY } from '../policy.ts'
 import { START_SCREENS, THEMES } from './screens.ts'
 
 const here = import.meta.dirname
@@ -76,6 +77,8 @@ export function webVersion(): Plugin {
     async writeBundle({ dir }, bundle) {
       if (!isBuild || !dir) return
       cpSync(join(here, 'static'), dir, { recursive: true })
+      const headers = readFileSync(join(dir, '_headers'), 'utf8')
+      writeFileSync(join(dir, '_headers'), headers.replace('{policy}', WEB_POLICY))
       const names = filesIn(dir)
       const version = createHash('sha256')
       for (const name of names) version.update(name).update(readFileSync(join(dir, name)))
