@@ -44,6 +44,14 @@ it('sends only what was changed after the backup, each field with its own time',
   expect(await store.db.state.get('sync')).toMatchObject({ rev: 0, restoredAt: LAST })
 })
 
+it('says nothing about a row nobody ever touched', async () => {
+  const profile = { id: 'ada', rev: 60, created_at: CREATED, updated_at: CREATED, deleted_at: null }
+  const fields = { theme: 'system', week_start: 'monday', day_ends_at: 0, field_times: {} }
+  const { store, changes } = await lost([{ table: 'profiles', row: { ...profile, ...fields } }], 50)
+  expect(changes).toEqual([])
+  expect(await store.db.server_rows.count()).toBe(0)
+})
+
 it('sends deletions first for what is gone, and last for what is in the trash', async () => {
   const { changes } = await lost(
     [
@@ -59,6 +67,29 @@ it('sends deletions first for what is gone, and last for what is in the trash', 
     ['trashed', CREATED, { title: 'Task' }],
     ['trashed', LATER, { deleted_at: LATER }],
   ])
+})
+
+it('leaves half of something to a device that has all of it', async () => {
+  const times = { title: CREATED }
+  const { store, changes } = await lost(
+    [
+      // The connection broke before the habit and the area were here.
+      {
+        table: 'habit_logs',
+        row: {
+          ...{ id: 'log', rev: 60, habit_id: 'not-here', day: '2026-12-20', done: true },
+          ...{ created_at: CREATED, updated_at: CREATED, deleted_at: null, field_times: {} },
+        },
+      },
+      task('one', 61, times, { category_id: 'not-here' }),
+    ],
+    50,
+  )
+  expect(changes.map(({ row_id, fields }) => [row_id, fields])).toEqual([
+    ['one', { title: 'Task' }],
+  ])
+  expect(await store.db.habit_logs.count()).toBe(0)
+  expect((await store.db.tasks.get('one'))?.categoryId).toBe('not-here')
 })
 
 it('puts what still waited behind it, and tries what was refused once more', async () => {

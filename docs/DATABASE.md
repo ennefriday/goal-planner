@@ -159,6 +159,9 @@ on the two have nothing to do with each other.
 `applied_changes` keeps the id of every handled change for 200 days, a little longer than a device may stay
 away. That is how a repeat is recognised when the first answer was lost.
 
+`returned_texts` keeps, after a restore from a backup, how new the journal text is that a device brought back (`SYNC.md`, "After
+a restore").
+
 Three tables there are for push (`NOTIFICATIONS.md`). They are not synced, and the API can't read them, not even for their
 owner. Deleting the account empties them.
 

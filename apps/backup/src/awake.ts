@@ -12,7 +12,7 @@ export function warning(lastChange: Date, now: Date): string | null {
   const days = Math.floor((now.getTime() - lastChange.getTime()) / 86_400_000)
   if (days < WARN_AFTER) return null
   const left = Math.max(0, SWITCHED_OFF_AFTER - days)
-  return `Nothing changed in this repo for ${days} days. In ${left} days GitHub switches the nightly backup off. Any change on main prevents it: docs/setup/backups.md, "The backup is about to be switched off".`
+  return `Nothing changed in this repo for ${days} days. In ${left} days GitHub switches the nightly backup off. Any change on main prevents it: docs/RELEASE.md, "The backup is about to be switched off".`
 }
 
 if (import.meta.main) {

@@ -1,5 +1,5 @@
 -- Puts a copy of Goalwren into a new, empty Supabase project: all of it, or nothing.
--- The steps are in docs/setup/backups.md. Run it with: psql "the address" -f restore.sql
+-- The steps are in docs/RELEASE.md, "Restoring a backup". Run it with: psql "the address" -f restore.sql
 \set ON_ERROR_STOP on
 \set QUIET on
 \pset tuples_only on

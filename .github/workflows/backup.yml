@@ -1,5 +1,5 @@
-# A copy of the whole database, every night. What it does is in docs/RELEASE.md, and how the owner sets it up in
-# docs/setup/backups.md. This repo's logs are public: they say which step failed, and never what was in it.
+# A copy of the whole database, every night. What it does and how the owner sets it up is in docs/RELEASE.md. This repo's
+# logs are public: they say which step failed, and never what was in it.
 name: Backup
 
 on:
@@ -38,7 +38,7 @@ jobs:
             [ "${!name}" = true ] || missing+=("$name")
           done
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::notice::No backup was made. Not set yet: ${missing[*]}. See docs/setup/backups.md."
+            echo "::notice::No backup was made. Not set yet: ${missing[*]}. See docs/RELEASE.md, Setting up the backups."
             echo "there=false" >> "$GITHUB_OUTPUT"
           else
             echo "there=true" >> "$GITHUB_OUTPUT"

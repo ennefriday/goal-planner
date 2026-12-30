@@ -174,14 +174,10 @@ export function confirm(db: Database, results: ChangeResult[], rev: number): Pro
       rows.set(`${table}:${id}`, { table, id })
       if (status === 'gone') await forget(db, table, id)
       const known = await db.server_rows.get([table, id])
-      if (status === 'applied' || status === 'repeat') await noteSent(db, entry, known?.row)
-      if (!known) {
-        // Not its real number, which comes with the next pull, but it says that the server has the row by now.
-        await db.table(table).update(id, { rev })
-        continue
-      }
+      if (status === 'applied' || status === 'repeat') await noteSent(db, entry, known?.row, rev)
+      if (!known) continue
       if (status === 'applied') {
-        await db.server_rows.put({ ...known, row: { ...overlay(known.row, entry.change), rev } })
+        await db.server_rows.put({ ...known, row: overlay(known.row, entry.change) })
       }
       // The answer to a repeat doesn't say whether it won the first time. It did, unless this device knows of
       // a later edit. Either way the next pull brings the truth, so don't claim a newer time than we know.
@@ -189,7 +185,7 @@ export function confirm(db: Database, results: ChangeResult[], rev: number): Pro
       if (status === 'repeat' && updatedAt <= entry.change.edited_at) {
         await db.server_rows.put({
           ...known,
-          row: { ...overlay(known.row, entry.change), updatedAt, rev },
+          row: { ...overlay(known.row, entry.change), updatedAt },
         })
       }
     }

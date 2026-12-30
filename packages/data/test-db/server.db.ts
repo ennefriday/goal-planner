@@ -16,7 +16,10 @@ beforeEach(async () => {
   await laptop.settle()
 })
 const settleAll = async () => {
-  for (const device of [phone, laptop, phone, laptop]) await device.settle()
+  for (const device of [phone, laptop, phone, laptop]) {
+    await device.settle()
+    expect(device.sync.status().problems).toEqual([])
+  }
   await expectSame(realServer, user, [phone, laptop])
 }
 

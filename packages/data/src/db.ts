@@ -32,6 +32,8 @@ export interface FieldTimes {
   id: string
   /** When each field was last edited, by the server's names. Missing means never since the row was made. */
   times: Record<string, string>
+  /** The server took a change of this device by this number, and what came of it hasn't been fetched yet. */
+  sentBy?: number
   /** Journal texts the server took, while this device hasn't fetched yet what came of them. */
   texts?: Change[]
   /** The row is gone for good, since this change number and moment. */
