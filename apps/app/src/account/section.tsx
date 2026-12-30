@@ -4,6 +4,7 @@ import { Button, dismissToast } from '@goalwren/ui/components'
 import { type ReactNode, useState } from 'react'
 import { useSession } from '../session/context'
 import { DeleteAccount } from './delete-account'
+import { FullNotice } from './full-notice'
 import { NameField } from './name-field'
 import { PasswordRow } from './password'
 import { Problems } from './problems'
@@ -24,7 +25,7 @@ function lastSync({ lastSyncAt, download }: SyncStatus): string {
 export function AccountSection() {
   const { account, sync, ended, signOut } = useSession()
   const status = useSyncStatus(sync)
-  const { phase, failing, waiting, problems } = status
+  const { phase, failing, waiting, full, problems } = status
   const [asked, setAsked] = useState(false)
   const [warning, setWarning] = useState(false)
   const unsent = waiting + problems.length
@@ -42,6 +43,7 @@ export function AccountSection() {
         <Line name="Last synced">{lastSync(status)}</Line>
         <Line name="Waiting to sync">{waiting === 0 ? 'Nothing' : changes(waiting)}</Line>
       </dl>
+      {full && <FullNotice />}
       <Problems problems={problems} sync={sync} busy={phase === 'syncing'} />
       <p role="status" className="text-muted empty:hidden">
         {asked && failing && phase !== 'syncing' && !blocked

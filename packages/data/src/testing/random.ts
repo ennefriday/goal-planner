@@ -49,7 +49,7 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
   const edits: { id: string; field: string; value: unknown; at: number; device: number }[] = []
   const created = new Set<string>()
   /** Every journal text that no later text was written over. */
-  const texts = new Map<string, { entry: string; text: string }>()
+  const texts = new Set<string>()
 
   const edit = async (device: TestDevice, id: string, field: 'title' | 'notes' | 'priority') => {
     const value = field === 'priority' ? pick([1, 2, 3]) : label(field)
@@ -85,9 +85,8 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
       () => data.habits.create({ name: label('habit'), schedule: { type: 'daily' } }),
       async () => {
         const text = label('text')
-        const newEntry = await data.journal.create(words(text))
-        const base = (await data.journal.get(newEntry))?.entry.textChangeId ?? ''
-        texts.set(base, { entry: newEntry, text })
+        await data.journal.create(words(text))
+        texts.add(text)
       },
     ]
     if (id) {
@@ -129,10 +128,9 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     if (entry) {
       const save = async () => {
         const text = label('text')
-        const base = entry.textChangeId ?? ''
-        const next = await data.journal.saveText(entry.id, words(text), entry.textChangeId)
-        texts.delete(base)
-        texts.set(next ?? '', { entry: entry.id, text })
+        await data.journal.saveText(entry.id, words(text), entry.textChangeId)
+        texts.delete(entry.plainText ?? '')
+        texts.add(text)
       }
       work.push(save, save, () => data.journal.update(entry.id, { mood: pick([1, 2, 3, 4, 5]) }))
     }
@@ -156,12 +154,14 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     if (chance(0.15)) await device.restart()
   }
 
-  let restore = await server.backup?.(user)
+  const backups = [await server.backup?.(user)]
   for (let step = 0; step < steps; step++) {
     const device = pick(devices)
     // Now and then the server is lost and put back to an earlier state.
-    if (chance(0.03)) restore = await server.backup?.(user)
-    if (chance(0.03)) await restore?.()
+    if (chance(0.03)) backups.push(await server.backup?.(user))
+    if (chance(0.03)) await pick(backups)?.()
+    // Now and then the account is full, or has room again.
+    if (chance(0.05)) await server.leaveRoom(user, pick([0, 600, 1_000_000]))
     try {
       if (chance(0.3)) await syncBadly(device)
       else await act(device)
@@ -177,7 +177,9 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     device.pageSize = 1000
     device.pagesLeft = Number.POSITIVE_INFINITY
   }
-  for (const device of [...devices, ...devices]) {
+  await server.leaveRoom(user, 1_000_000)
+  // The first time a device only learns that there is room again.
+  for (const device of [...devices, ...devices, ...devices]) {
     await device.settle()
     expect(device.sync.status().problems).toEqual([])
   }
@@ -196,7 +198,7 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     )
   }
   const kept = (await server.rows(user, 'journal_entries')).map((row) => row.plain_text)
-  for (const { text } of texts.values()) expect(kept).toContain(text)
+  for (const text of texts) expect(kept).toContain(text)
 
   for (const device of devices) {
     device.sync.stop()

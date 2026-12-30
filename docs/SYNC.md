@@ -19,6 +19,12 @@ An outbox entry holds: change id, table, row id, only the fields that changed, a
 - Discarding puts the row back to the server's copy, with any other edits that still wait. A row the server
   never got is removed, with everything that waits for it.
 
+**A full account** (`packages/data/src/sync/room.ts`). The server refuses each change that adds something, with
+`account_full`. That is no problem to decide about, so it isn't listed as one: the changes wait on the device, and
+everything else still syncs. They go by themselves once there is more room than when they were refused. The device asks how
+much room there is once an hour, and at every sync from 80% on. An older app shows them as changes that couldn't sync, with
+Retry and Discard.
+
 ## Receiving
 
 - Every accepted change gets the user's next number, `rev`. Numbers are given out one at a time per user,
@@ -65,12 +71,14 @@ accepts an edit time in the future: it uses its own time instead.
 - A new device downloads everything once, showing real progress. Today loads first.
 - A device away for over 180 days downloads again from the start, after sending its own changes.
 
+**Emptying the trash** needs a connection: it syncs, purges on the server, and downloads the markers.
+
 ## After a restore
 
 A server that was put back from a backup is older than the devices. What they had sent since then is only on them.
 
-- The restore writes two things into `user_sync`: when it was (`restored_at`), and the last change number the backup has
-  (`restored_rev`). A device compares the first with what it knows, before it sends anything and with every answer.
+- The restore writes two things into `user_sync`: when it was (added to `restores`), and the last change number the backup has
+  (`restored_rev`). A device compares the last restore with what it knows, before it sends anything and with every answer.
 - When it is new, the device puts **every row that changed after `restored_rev`** at the front of its outbox, also rows that
   other devices had written. What still waited comes after them. Then it downloads everything again.
 - **Each field goes with the time it was really edited**, so the usual rules decide between devices that knew different
@@ -82,8 +90,8 @@ A server that was put back from a backup is older than the devices. What they ha
   version". Text that was written since then, or never sent, follows the usual rule, and both are kept. A text whose fate the
   device hadn't heard yet is sent exactly as the first time.
 - Nothing is doubled: the ids are the same, and a second device that sends the same changes nothing.
-- A server that is behind but doesn't say since when, because somebody restored it in another way: the device sends
-  everything it has.
+- The device sends everything it has when the number says nothing: the server is behind without saying since when, because
+  somebody restored it in another way, or it was put back to before a restore that this device has already been through.
 - An older version of the app still does what it did before: it sends its outbox and downloads again. What it alone knows
   comes back once it is updated.
 

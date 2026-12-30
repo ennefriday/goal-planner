@@ -13,9 +13,15 @@ export interface PullAnswer {
   more: boolean
   reset: boolean
   server_time: string
-  /** When the server was last put back from a backup, and the last change number in it. An older server doesn't say. */
-  restored_at?: string | null
+  /** When the server was put back from a backup, and the last change number it had then. An older server doesn't say. */
+  restores?: string[]
   restored_rev?: number | null
+}
+
+/** In bytes, as the server counts them. */
+export interface Room {
+  used: number
+  limit: number
 }
 
 /** How the sync engine reaches the server. The formats are in supabase/README.md. */
@@ -24,6 +30,10 @@ export interface Transport {
   pull(since: number, max: number): Promise<PullAnswer>
   /** The user's latest change number, or 0 for an account that has never synced. */
   latestRev(): Promise<number>
+  /** How much the account holds, and how much it may hold. */
+  room(): Promise<Room>
+  /** Removes everything in the trash for good. */
+  emptyTrash(): Promise<void>
   /** A table's current rows, or for tables with a `day` those from a day on. */
   read(table: TableName, fromDay?: string): Promise<WireRow[]>
   /** Calls back when another device may have sent something. Returns a function that stops. */

@@ -95,7 +95,7 @@ export function supabaseOver(user: string): SupabaseLike {
 async function backup(user: string): Promise<() => Promise<void>> {
   const names = await admin.query<{ name: string }>(
     `select format('public.%I', table_name) as name from private.synced_tables
-      union all select unnest('{public.user_sync, private.applied_changes, private.returned_texts}'::text[])`,
+      union all select unnest('{public.user_sync, private.applied_changes, private.returned_texts, private.account_use}'::text[])`,
   )
   const tables = names.rows.map(({ name }) => name)
   const saved = new Map<string, string>()
@@ -119,7 +119,7 @@ async function backup(user: string): Promise<() => Promise<void>> {
       }
       // As private.mark_restored() does for everybody.
       await client.query(
-        `update public.user_sync set restored_at = now(), restored_rev = least(restored_rev, rev)
+        `update public.user_sync set restores = restores || now(), restored_rev = least(restored_rev, rev)
           where user_id = $1`,
         [user],
       )
@@ -143,6 +143,10 @@ export const realServer = {
   transport: (user) => {
     const client = supabaseOver(user)
     return supabaseTransport(async () => client, user)
+  },
+  leaveRoom: async (user, bytes) => {
+    const sql = 'update private.account_use set max_bytes = bytes + $2 where user_id = $1'
+    await admin.query(sql, [user, bytes])
   },
   rows: async (user, table) => {
     const sql = `select to_jsonb(t) as row from public.${table} t where user_id = $1`

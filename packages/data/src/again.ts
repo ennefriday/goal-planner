@@ -36,6 +36,7 @@ const LINKS: Record<string, TableName> = {
   conflictOf: 'journal_entries',
 }
 const TEXT = ['title', 'body', 'plainText']
+const TEXT_FIELDS = new Set(TEXT.map(toSnake))
 
 /** Keeps when each field was last edited, for a row whose fields differ in that. For all others `updatedAt` says it. */
 export async function keepTimes(
@@ -61,9 +62,15 @@ export async function noteSent(
 ): Promise<void> {
   const kept = await db.field_times.get([table, id])
   const old = kept?.times ?? (isNew || !before ? {} : timesBefore(table, before))
-  const now = Object.keys(change.fields).map((field) => [field, change.edited_at])
+  // A text that came too late stands beside the later one, which keeps its own time.
+  const isText = 'body' in change.fields
+  const at = isText ? later(old.body ?? '', change.edited_at) : change.edited_at
+  const now = Object.keys(change.fields).map((field) => [
+    field,
+    TEXT_FIELDS.has(field) && isText ? at : change.edited_at,
+  ])
   const texts = (kept?.texts ?? []).filter((text) => text.id !== change.id)
-  if ('body' in change.fields && !change.again) texts.push(change)
+  if (isText && !change.again) texts.push(change)
   await db.field_times.put({
     ...{ table, id, times: { ...old, ...Object.fromEntries(now) }, sentBy: rev },
     ...(texts.length > 0 && { texts }),
@@ -135,7 +142,7 @@ export function sendAgain(
     }
 
     for (const { seq: _, failed: __, ...entry } of waiting) await db.outbox.add(entry)
-    await db.state.update('sync', { rev: 0, restoredAt })
+    await db.state.update('sync', { rev: 0, restoredAt, noRoomWith: undefined })
   })
 }
 
@@ -199,12 +206,13 @@ function changesOf(
     const names = [...edited].filter(([, time]) => time >= at).map(([column]) => column)
     return changeOf(table, id, at, pick(names))
   })
-  if (kept?.texts) {
-    // The server may have made an "other version" of it. Nobody has seen that, so it has to decide once more.
-    changes.push(...kept.texts)
-  } else if ('textChangeId' in row && row.textChangeId) {
-    changes.push({ ...changeOf(table, id, timeOf('body'), pick(TEXT)), text_id: row.textChangeId })
+  const own = kept?.texts ?? []
+  const textId = 'textChangeId' in row ? row.textChangeId : null
+  if (textId && !own.some((text) => text.id === textId)) {
+    changes.push({ ...changeOf(table, id, timeOf('body'), pick(TEXT)), text_id: textId })
   }
+  // The server may have made an "other version" of these. Nobody has seen that, so it has to decide once more.
+  changes.push(...own)
   const deletion = deletedAt ? timeOf('deletedAt') : times?.deleted_at
   // Last, because an edit that comes after it would bring the row back.
   if (deletion) changes.push(changeOf(table, id, deletion, { deleted_at: deletedAt }))

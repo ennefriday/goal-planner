@@ -25,18 +25,20 @@ end
 $$;
 
 
--- restored_at   when this database was last put back from a backup. A device that hears of a new one sends again
+-- restores      when this database was put back from a backup, each time. A device that hears of a new one sends again what
+--               was lost. A device whose last one is not in here comes from another line of history: after an older
+--               backup, one was put back that didn't know of that. Its change numbers mean nothing here
 -- restored_rev  the change number the backup ended with, the lowest one if it happened more than once. Up to here the
 --               server has everything
 alter table public.user_sync
-  add column restored_at timestamptz,
+  add column restores timestamptz[] not null default '{}',
   add column restored_rev bigint check (restored_rev >= 0);
 
 -- The last step of every restore.
 create function private.mark_restored() returns void
 language sql volatile set search_path = ''
 as $$
-  update public.user_sync set restored_at = now(), restored_rev = least(restored_rev, rev)
+  update public.user_sync set restores = restores || now(), restored_rev = least(restored_rev, rev)
 $$;
 
 
@@ -118,9 +120,12 @@ begin
       status := 'outdated'; -- it was here before, so what stands there now came after it
       return;
     end if;
-    select s.restored_at into restored from public.user_sync s where s.user_id = p_user;
+    select s.restores[cardinality(s.restores)] into restored from public.user_sync s where s.user_id = p_user;
     insert into private.applied_changes (user_id, change_id, content, applied_at)
       values (p_user, text_id, private.sent_again(), coalesce(restored, p_now)) on conflict do nothing;
+    if found then
+      perform private.add_use(p_user, private.size_of_change());
+    end if;
 
     if cur_text is not null and restored is not null and not exists (
       select from private.applied_changes a
@@ -157,7 +162,7 @@ as $$
   select '00000000-0000-0000-0000-000000000000'::uuid
 $$;
 
--- apply_changes goes on calling apply_change, which now only decides who handles it.
+-- apply_changes goes on calling apply_change, which now only decides who handles it. The limit stays around every edit.
 alter function private.apply_change(uuid, jsonb, timestamptz, bigint) rename to apply_edit;
 create function private.apply_change(
   p_user uuid, p_change jsonb, p_now timestamptz, inout rev bigint,
@@ -166,11 +171,11 @@ create function private.apply_change(
 language plpgsql set search_path = ''
 as $$
 begin
-  -- `restored` is the last restore the device knows of. After a newer one it has to send again what was lost, and before
+  -- `restored` is the last restore the device knows of, or null. After a newer one it has to send again what was lost, and before
   -- that its changes would meet rows that aren't there. Older apps don't say it, and are served as before.
   if p_change ? 'restored' and exists (
     select from public.user_sync s
-    where s.user_id = p_user and private.iso(s.restored_at) is distinct from p_change ->> 'restored')
+    where s.user_id = p_user and private.iso(s.restores[cardinality(s.restores)]) is distinct from p_change ->> 'restored')
   then
     perform private.fail('restored');
   end if;
@@ -194,7 +199,7 @@ end
 $$;
 
 
--- As before, and it says when the database was last restored. The user's rows changed after a number, oldest change first. Runs as the signed-in user, so Row Level
+-- As before, and it says when the database was restored. The user's rows changed after a number, oldest change first. Runs as the signed-in user, so Row Level
 -- Security limits it as well.
 create or replace function public.pull_changes(since bigint default 0, max_rows integer default 500) returns jsonb
 language plpgsql set search_path = '' set timezone = 'UTC'
@@ -214,7 +219,8 @@ begin
   perform private.ensure_account();
   -- Fix the end first. Everything up to this number is committed, so nothing below it can still turn
   -- up later. Changes that commit while we read have a higher number and come next time.
-  select s.rev, jsonb_build_object('restored_at', private.iso(s.restored_at), 'restored_rev', s.restored_rev)
+  select s.rev, jsonb_build_object('restored_rev', s.restored_rev, 'restores',
+      (select coalesce(jsonb_agg(private.iso(r.at) order by r.n), '[]') from unnest(s.restores) with ordinality r (at, n)))
     into latest, restored from public.user_sync s where s.user_id = me;
   if latest is null then
     raise exception 'account_gone' using errcode = '28000';

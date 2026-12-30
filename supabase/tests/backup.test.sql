@@ -23,13 +23,13 @@ select ok(not has_function_privilege('authenticated', 'private.new_backup_login(
 
 select tests.new_user('ada');
 select tests.login('ada');
-select is(pull_changes() -> 'restored_at', 'null', 'A server that was never restored says so');
+select is(pull_changes() -> 'restores', '[]', 'A server that was never restored says so');
 select tests.logout();
 select private.mark_restored();
 update user_sync set rev = rev + 5;
 select private.mark_restored();
 select tests.login('ada');
-select ok(pull_changes() ->> 'restored_at' is not null, 'After a restore a device hears when it was');
+select is(jsonb_array_length(pull_changes() -> 'restores'), 2, 'After each restore a device hears when it was');
 select is((pull_changes() ->> 'restored_rev')::int, 11, 'and how far the oldest backup went');
 select tests.logout();
 
@@ -52,7 +52,7 @@ select is(tests.push_code(tests.change('tasks', 'b', '{"title": "B"}') || '{"res
   'A device that has not heard of the restore is told so first');
 select is((select count(*)::int from tasks), 1, 'and nothing of it is saved');
 select is(tests.push_code(tests.change('tasks', 'b', '{"title": "B"}')
-    || jsonb_build_object('restored', pull_changes() ->> 'restored_at')), 'ok', 'One that has is not held up');
+    || jsonb_build_object('restored', pull_changes() -> 'restores' ->> -1)), 'ok', 'One that has is not held up');
 
 select tests.push(pg_temp.again(tests.change('tasks', 'gone', '{"deleted_at": "2026-12-01T00:00:00Z"}')));
 select is(tests.push_code(tests.change('activity', 'line',

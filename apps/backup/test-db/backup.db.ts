@@ -169,7 +169,7 @@ it('makes a copy that the private key opens and that brings back everything', as
     }
     expect(
       psql(
-        'select count(*) from public.user_sync where restored_at is null or restored_rev <> rev',
+        'select count(*) from public.user_sync where cardinality(restores) <> 1 or restored_rev <> rev',
         asOwner,
       ),
     ).toBe('0')

@@ -64,6 +64,7 @@ wrote, so it is safe in a crash report.
 | `incomplete_text` | Journal title, body and plain text must come together |
 | `change_id_reused` | This change id was used for something else |
 | `restored` | The database was put back from a backup, and the device doesn't know it yet. See below |
+| `account_full` | The account holds 25 MB, and this change adds more than 100 bytes. The same change is accepted once there is room |
 
 **Errors** (the call fails, nothing is saved): `not_signed_in`, `account_gone`, `batch_too_large`,
 `bad_batch`. Keep the outbox. Retry any other error later.
@@ -94,7 +95,8 @@ wrote, so it is safe in a crash report.
 Save the rows and `rev` together, then ask again from `rev` while `more` is true. A row with `purged_at`
 has nothing else in it: delete it on the device. A page has at most 1,000 rows (500 unless asked), and about 2 MB.
 
-The answer also has `restored_at` and `restored_rev`, both `null` in a database that was never restored. `reset` means that the
+The answer also has `restores`, a list of moments, and `restored_rev`. They are empty and `null` in a database that was never
+restored. `reset` means that the
 server is behind this device. In both cases, see below.
 
 ## After a restore
@@ -104,7 +106,7 @@ restore". Three optional keys of a change belong to it:
 
 | Key | Meaning |
 |---|---|
-| `restored` | The last `restored_at` the device knows of, or `null`. If there is a newer one, every change is refused with `restored`, and nothing is saved. Without the key nothing is checked, as for older apps |
+| `restored` | The last of `restores` the device knows of, or `null`. If there is a newer one, every change is refused with `restored`, and nothing is saved. Without the key nothing is checked, as for older apps |
 | `again` | `true` for what the server had before it was restored. `{"deleted_at"}` for an unknown row then leaves its marker and answers `gone` |
 | `text_id` | Only with `again` and journal text: the change that first wrote this text. The entry gets it back as `text_change_id` |
 
@@ -115,9 +117,25 @@ The first call by a new user makes the profile and the ten life areas. This is n
 
 ## Other functions
 
-- `delete_account()`: removes the signed-in user and everything they have.
+- `account_room()`: `{ "used": 1234567, "limit": 25000000 }`, in bytes.
+- `empty_trash()`: purges everything in the trash now, except life areas. The markers come with the next pull.
+- `delete_account()`: removes the signed-in user and everything they have. `sign_in_again` (HTTP 403) when this session
+  didn't sign in within the last ten minutes. Then nothing was removed. An app from before this rule says "Something went
+  wrong on our side". Signing out and in again helps there.
 - `purge_trash()`: called by the database's own clock (`pg_cron`, the job `purge-trash`) once an hour, for up to 100
   accounts each time. Returns `{ "users", "failed", "more" }`. What each run did stands in `cron.job_run_details`.
+- `private.recount_accounts()`: also once an hour (the job `recount-accounts`). Puts right how much is counted for up to 20
+  accounts.
+
+**For the owner**, in the SQL editor:
+
+```sql
+-- The fullest accounts, and the whole database, which may hold 500 MB on the free plan
+select user_id, pg_size_pretty(bytes) as used from private.account_use order by bytes desc limit 10;
+select pg_size_pretty(pg_database_size(current_database()));
+-- More room for one account
+update private.account_use set max_bytes = 50000000 where user_id = '...';
+```
 
 ## Push
 
@@ -189,6 +207,7 @@ Realtime: listen to `user_sync`. It carries only the change number.
 2. New table: `create table public.x (like private.synced_row including all, ...)`, then
    `select private.register_synced_table('x', ...)`. That adds the owner key, links, indexes and access
    rules, and lets `apply_changes` accept it. New column: add it, then run the same call again.
+   For a new table also `select private.count_table('x')`, so that it counts towards the account's limit.
 3. Add the table to `tests/helpers/test_tools.sql` (a sample row) and `tests/access.test.sql`. The tests
    fail until you do.
 

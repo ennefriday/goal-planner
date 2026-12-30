@@ -48,7 +48,10 @@ export function UnsentSheet({ open, onClose, count }: UnsentSheetProps) {
       }
     >
       <p role="status" className="pb-2 font-semibold empty:hidden">
-        {failed ? 'Not everything could sync. Check your connection, then try again.' : ''}
+        {failed &&
+          (sync.status().full
+            ? 'Your account is full. Make room under Settings, Your data, then try again.'
+            : 'Not everything could sync. Check your connection, then try again.')}
       </p>
     </Sheet>
   )

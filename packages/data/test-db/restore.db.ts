@@ -314,6 +314,36 @@ describe('deleting', () => {
   })
 })
 
+it('a name that was erased with its item does not come back with the history', async () => {
+  const restore = await realServer.backup(user)
+  const task = await phone.data.tasks.create({ title: 'A secret' })
+  await settleAll()
+  const old = await phone.data.tasks.create({ title: 'Before the backup' })
+  await settleAll()
+  const later = await realServer.backup(user)
+  await phone.data.tasks.trash(task)
+  await phone.data.tasks.trash(old)
+  await phone.settle()
+  expect(await phone.sync.emptyTrash()).toBe(true)
+  const lines = async () => JSON.stringify(await realServer.rows(user, 'activity'))
+  expect(await lines()).not.toContain('secret')
+
+  // The laptop slept through it and still has the name.
+  await restore()
+  await phone.settle()
+  await settleAll()
+  expect(await lines()).not.toContain('secret')
+  expect(await laptop.data.tasks.list()).toEqual([])
+
+  // This backup still has the task. It goes into the trash again, and its name goes with it when that is emptied.
+  await later()
+  await settleAll()
+  expect(await laptop.data.tasks.list()).toEqual([])
+  expect(await laptop.sync.emptyTrash()).toBe(true)
+  await settleAll()
+  expect(await lines()).not.toContain('secret')
+})
+
 describe('journal text', () => {
   const start = async () => {
     const id = await phone.data.journal.create(text('Start'))
