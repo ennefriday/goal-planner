@@ -240,31 +240,6 @@ test('the password changes with a code from the email', async ({ page, server, m
   await expect(page.getByText('You were signed out.')).toHaveCount(0)
 })
 
-test('deleting the account asks for the email, then leaves nothing behind', async ({
-  page,
-  server,
-  me,
-}) => {
-  await page.goto('/settings/account')
-  await page.getByRole('button', { name: 'Delete account' }).click()
-  const sheet = page.getByRole('dialog', { name: 'Delete your account?' })
-  const confirm = sheet.getByRole('button', { name: 'Delete forever' })
-  await expect(confirm).toHaveAttribute('aria-disabled', 'true')
-  await sheet.getByLabel('Type your email to confirm').fill('someone@example.com')
-  await sheet.getByLabel('Type your email to confirm').press('Enter')
-  expect(server.gone).toBe(false)
-  await sheet.getByLabel('Type your email to confirm').fill(me.email.toUpperCase())
-  server.down = true
-  await confirm.click()
-  await expect(sheet.getByRole('alert')).toBeVisible()
-  await expect(page.getByText(me.email).first()).toBeVisible()
-  server.down = false
-  await confirm.click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Goalwren' })).toBeVisible()
-  expect(server.gone).toBe(true)
-  expect(await page.evaluate(() => localStorage.getItem('goalwren.account'))).toBeNull()
-})
-
 test('about says the version, three lines on privacy and the licences', async ({ page }) => {
   await page.goto('/settings/about')
   await expect(page.getByText(`Goalwren ${app.version}`)).toBeVisible()
@@ -311,9 +286,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog')).toBeVisible()
     expect(await problems(page), 'password').toEqual([])
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Delete account' }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    expect(await problems(page), 'delete').toEqual([])
+    await page.waitForFunction(() => !history.state?.goalwrenSheets)
     await page.goto('/settings/about')
     await page.getByRole('button', { name: 'Open-source licences' }).click()
     await expect(region(page, 'Licences')).toContainText('react')

@@ -57,7 +57,7 @@ still planned on the phone.
 | Any other `INVALID_ARGUMENT` | It leaves the list, because it would never work |
 | `SENDER_ID_MISMATCH` | Tried again. The key is from another Firebase project, and the phones are fine |
 | `THIRD_PARTY_AUTH_ERROR` | Tried again. Only iPhones are affected: the web push certificate in Firebase is missing or was replaced |
-| 401 or 403 | The run stops: the key is refused. What was not sent is tried again |
+| 401 or 403 | Tried again, and the others still get theirs. If five accounts in a row are refused, or nothing at all gets through, it is the key: the run stops and says so in the log |
 | Too many, an error of theirs, no answer | Tried again after 2 minutes, then 4, 8 and 16, until four hours after its moment |
 
 If the Worker dies half way, the database hands the same out again after two minutes.
@@ -66,6 +66,7 @@ If the Worker dies half way, the database hands the same out again after two min
 
 - A run sends at most `SENDS_PER_RUN` (in `wrangler.jsonc`), now 40. With the rest that is 44 outside requests or fewer.
   The free plan allows 50. What is left over goes a minute later.
+- When more is due than fits, accounts take turns, so one with very many reminders holds up nobody else.
 - The free plan also allows 10 ms of processor time. Measured on this project's machine, the Worker's own code takes about
   3 ms for 40 pushes. Cloudflare counts a little of the sending too, so look at **CPU time** in its dashboard once there
   are many users, and lower the number if runs end with "Exceeded CPU".

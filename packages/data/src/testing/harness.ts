@@ -15,6 +15,8 @@ export interface TestServer {
   transport(user: string): Transport
   /** The user's current rows. */
   rows(user: string, table: TableName): Promise<WireRow[]>
+  /** From now on the account takes only this many bytes more. */
+  leaveRoom(user: string, bytes: number): Promise<void>
 }
 
 export function fakeServer(): TestServer {
@@ -27,10 +29,16 @@ export function fakeServer(): TestServer {
   return {
     newUser: async () => crypto.randomUUID(),
     rows: async (user, table) => rows(user, table),
+    leaveRoom: async (user, bytes) => {
+      const account = server.account(user)
+      account.limit = account.used + bytes
+    },
     transport: (user) => ({
       apply: async (changes) => copy(server.apply(user, copy(changes))),
       pull: async (since, max) => server.pull(user, since, max),
       latestRev: async () => server.account(user).rev,
+      room: async () => server.room(user),
+      emptyTrash: async () => server.emptyTrash(user),
       read: async (table, fromDay = '') =>
         rows(user, table).filter((row) => !row.purged_at && String(row.day ?? '~') >= fromDay),
       onRemoteChange: () => () => {},
@@ -69,6 +77,8 @@ export class TestDevice {
     this.transport = {
       ...real,
       latestRev: () => this.connect(real.latestRev),
+      room: () => this.connect(real.room),
+      emptyTrash: () => this.connect(real.emptyTrash),
       apply: (changes) => {
         this.sent.push(changes)
         return this.connect(() => real.apply(changes))

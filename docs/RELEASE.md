@@ -177,7 +177,8 @@ release and of a restore, `MIGRATION-EXPO.md`, and an up-to-date `README.md`.
 | Later: Google's free developer account | 15 minutes | Installing on other people's phones |
 | GitHub's settings, in `setup/github.md` | 20 minutes | Keys that no branch can read, and the approval before a release |
 
-The repo stays public, as the user decided on 2026-12-30: GitHub offers the approval only there, unless one pays.
+The repo stays public: decided by the user on 2026-12-30. No secret is in it, and GitHub offers the approval only there,
+unless one pays.
 
 ## Not in this phase
 

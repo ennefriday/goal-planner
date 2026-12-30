@@ -66,6 +66,23 @@ test('after the first visit every address opens without a connection, and keeps 
   await expect(page.getByRole('region', { name: 'Licences' })).toContainText('MIT')
 })
 
+test('opening it again asks for none of its files, also when the browser has let go of them', async ({
+  page,
+  context,
+  site,
+}) => {
+  await page.goto('/')
+  await screenIsHere(page)
+  await isKept(page)
+  await (await context.newCDPSession(page)).send('Network.clearBrowserCache')
+  site.asked = []
+  for (const path of ['/', '/progress', '/journal']) {
+    await page.goto(path)
+    await expect(heading(page)).toBeVisible()
+  }
+  expect(site.asked.filter((path) => path.startsWith('/assets/'))).toEqual([])
+})
+
 test('keeps the files of the app and nothing else', async ({ page }) => {
   await page.goto('/')
   await screenIsHere(page)

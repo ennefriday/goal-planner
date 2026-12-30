@@ -63,6 +63,7 @@ wrote, so it is safe in a crash report.
 | `duplicate` | Another id already holds this habit and day, badge, type and so on (see "Fixed ids") |
 | `incomplete_text` | Journal title, body and plain text must come together |
 | `change_id_reused` | This change id was used for something else |
+| `account_full` | The account holds 25 MB, and this change adds more than 100 bytes. The same change is accepted once there is room |
 
 **Errors** (the call fails, nothing is saved): `not_signed_in`, `account_gone`, `batch_too_large`,
 `bad_batch`. Keep the outbox. Retry any other error later.
@@ -100,9 +101,25 @@ The first call by a new user makes the profile and the ten life areas. This is n
 
 ## Other functions
 
-- `delete_account()`: removes the signed-in user and everything they have.
+- `account_room()`: `{ "used": 1234567, "limit": 25000000 }`, in bytes.
+- `empty_trash()`: purges everything in the trash now, except life areas. The markers come with the next pull.
+- `delete_account()`: removes the signed-in user and everything they have. `sign_in_again` (HTTP 403) when this session
+  didn't sign in within the last ten minutes. Then nothing was removed. An app from before this rule says "Something went
+  wrong on our side". Signing out and in again helps there.
 - `purge_trash()`: called by the database's own clock (`pg_cron`, the job `purge-trash`) once an hour, for up to 100
   accounts each time. Returns `{ "users", "failed", "more" }`. What each run did stands in `cron.job_run_details`.
+- `private.recount_accounts()`: also once an hour (the job `recount-accounts`). Puts right how much is counted for up to 20
+  accounts.
+
+**For the owner**, in the SQL editor:
+
+```sql
+-- The fullest accounts, and the whole database, which may hold 500 MB on the free plan
+select user_id, pg_size_pretty(bytes) as used from private.account_use order by bytes desc limit 10;
+select pg_size_pretty(pg_database_size(current_database()));
+-- More room for one account
+update private.account_use set max_bytes = 50000000 where user_id = '...';
+```
 
 ## Push
 
@@ -149,10 +166,13 @@ What the app sends is kept only until it is due. The plan is in `docs/NOTIFICATI
 | `take_pushes(secret, max_pushes, platforms)` | What is due now, 40 unless asked and at most 200. `platforms` is `{android}` unless asked |
 | `report_pushes(secret, results)` | What came of it |
 
+- Accounts take turns: each gets one push, then each a second one, until the turn is full. The oldest goes first, and
+  whoever is alone gets the whole turn. One device gets at most 20 in a turn.
 - What was taken is not handed out again until it is reported, or two minutes have passed. After failures it takes 4, 8
   and then 16 minutes.
 - What was due more than four hours ago is dropped. So is what was done elsewhere, four hours after it was told.
-- The exact format is written above each function in `migrations/20261224190000_push.sql`.
+- The exact format is written above each function in `migrations/20261224190000_push.sql`. `take_pushes` itself is now in
+  `migrations/20261230140000_push_turns.sql`.
 
 **For the owner**, only in the SQL editor: `select private.new_push_secret();` shows a new secret once, and ends the old
 one.
@@ -165,6 +185,7 @@ Realtime: listen to `user_sync`. It carries only the change number.
 2. New table: `create table public.x (like private.synced_row including all, ...)`, then
    `select private.register_synced_table('x', ...)`. That adds the owner key, links, indexes and access
    rules, and lets `apply_changes` accept it. New column: add it, then run the same call again.
+   For a new table also `select private.count_table('x')`, so that it counts towards the account's limit.
 3. Add the table to `tests/helpers/test_tools.sql` (a sample row) and `tests/access.test.sql`. The tests
    fail until you do.
 

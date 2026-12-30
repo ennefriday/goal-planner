@@ -248,7 +248,7 @@ test.describe('signing out', () => {
     await openPage(page, 'Account')
     await page.getByRole('button', { name: 'Delete account' }).click()
     const sheet = page.getByRole('dialog')
-    await sheet.getByRole('textbox').fill('me@example.com')
+    await sheet.getByRole('textbox', { name: 'Your password' }).fill('secret words')
     await sheet.getByRole('button', { name: /^Delete/ }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Goalwren' })).toBeVisible()
     expect(await hears(page)).toBeNull()

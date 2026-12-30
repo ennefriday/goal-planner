@@ -198,6 +198,15 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 190 | Only the owner uses Goalwren until there is a domain. | Resend without one sends to its own account only | The user |
 | 191 | The database keeps no statistics about anything people write or choose. | Found by the security review: Postgres's guesses show through the API and cover everybody's rows | Claude |
 | 192 | The owner approves a release before it is signed, not after. | The approval is what unlocks the signing keys | Claude, from the security review |
+| 193 | The repo stays public. | GitHub offers the owner's approval before a release only there without paying, and no secret is in it | The user |
+| 194 | When something is erased after 30 days, its name goes from the history too. | The privacy page promises it | The user |
+| 195 | The privacy page names Emmanuel Enne as responsible. | People should know who holds their data | The user |
+| 196 | When more pushes are due than fit into a minute, accounts take turns, one push each. | One account can't hold up the others | Claude, from the security review |
+| 197 | Firebase's key counts as refused after five accounts in a row, or when nothing gets through. | One odd device must not stop everybody's reminders | Claude, from the security review |
+| 198 | Browsers keep `/assets/` for an hour, not a year. | A file that is missing for a moment gets the same rule | Claude, from the security review |
+| 199 | Deleting an account needs a sign-in from the last ten minutes, by password or emailed code, and the database checks it. | An open phone in someone's hand is not enough | Approved with the plan |
+| 200 | An account may hold 25 MB, trash and markers included. From 80% the app says so and offers "Empty trash". | The free plan has 500 MB for everybody. Heavy daily use needs about 5 years for it | Approved with the plan |
+| 201 | In a full account deleting always works. Everything that doesn't fit waits on the device, with one notice. | Nobody may get stuck or lose anything | Claude |
 
 ## To recheck before release
 

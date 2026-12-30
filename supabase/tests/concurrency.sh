@@ -105,11 +105,13 @@ if wait $puller; then done=yes; else done=no; fi
 check "$done" yes "The device that kept pulling reached the end"
 check "$(sql -c "select count(*) || ' ' || count(distinct id) from tests.pulled")" "1014 1014" \
   "It received every row, each exactly once"
+check "$(sql -c "select bytes = private.count_account(user_id) from private.account_use where user_id = tests.id('busy')")" t \
+  "What the account holds is still counted right"
 
 # 5. Deleting the account while a batch is being sent
 (echo "$login"; sender more 1000) | sql -o /dev/null 2>"$tmp/errors" & sender=$!
 until [ "$(sql -c "select rev from public.user_sync where user_id = tests.id('busy')")" -gt 1014 ]; do sleep 0.01; done
-sql -o /dev/null -c "$login select public.delete_account()"
+sql -o /dev/null -c "select tests.login('busy'); select public.delete_account()" -1
 wait $sender || true
 check "$(sql -c "select count(*) from public.tasks where user_id = tests.id('busy')")" 0 "Deleting the account while a device is sending leaves nothing behind"
 check "$(grep ERROR "$tmp/errors" | sed 's/.*ERROR: *//')" account_gone "and the device is told the account is gone"
@@ -130,6 +132,19 @@ wait "${pids[@]}"
 sql -c "select j ->> 'token' from jsonb_array_elements(public.take_pushes('$secret', 200)) j" >"$tmp/worker9"
 check "$(sort -u "$tmp"/worker? | wc -l) $(cat "$tmp"/worker? | wc -l)" "200 200" \
   "Eight Workers at once hand out every push, and none twice"
+# Now a loud account with more than fits, and a quiet one: each Worker shares out what is left
+sql -o /dev/null -c "delete from private.push_devices" -c "insert into private.push_devices (user_id, device_id, platform, token, items, next_at)
+  select tests.id('push ' || who), gen_random_uuid(), 'android', who || ' ' || n, (select jsonb_agg(jsonb_build_object('id', i,
+    'at', private.iso(now() - (3 - who) * interval '1 second'))) from generate_series(1, 20) i), now() - interval '10 seconds'
+  from (values (1, 10), (2, 1)) v (who, phones), generate_series(1, phones) n"
+pids=()
+for n in 1 2 3 4; do
+  sql -c "set role anon" -c "select j ->> 'token' || ' ' || (i ->> 'id')
+    from jsonb_array_elements(public.take_pushes('$secret', 40)) j, jsonb_array_elements(j -> 'show') i" >"$tmp/fair$n" & pids+=($!)
+done
+wait "${pids[@]}"
+check "$(sort -u "$tmp"/fair? | wc -l) $(cat "$tmp"/fair? | wc -l)" "160 160" "Four Workers at once share out four full turns, none twice"
+check "$(grep -h '^2 ' "$tmp"/fair? | wc -l)" 20 "and the quiet account has all of its own"
 pids=()
 for n in $(seq 10) $(seq 10); do
   for who in 1 2; do

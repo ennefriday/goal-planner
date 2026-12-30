@@ -101,6 +101,10 @@ export const realServer: TestServer = {
     const client = supabaseOver(user)
     return supabaseTransport(async () => client, user)
   },
+  leaveRoom: async (user, bytes) => {
+    const sql = 'update private.account_use set max_bytes = bytes + $2 where user_id = $1'
+    await admin.query(sql, [user, bytes])
+  },
   rows: async (user, table) => {
     const sql = `select to_jsonb(t) as row from public.${table} t where user_id = $1`
     return (await admin.query<{ row: WireRow }>(sql, [user])).rows.map(({ row }) => row)

@@ -567,6 +567,90 @@ export function syncScenarios(getServer: () => TestServer) {
     })
   })
 
+  describe('a full account', () => {
+    const long = 'word '.repeat(3000)
+    /** Everything both devices have, with a long task that can make room, and none left. */
+    const fill = async () => {
+      const small = await phone.data.tasks.create({ title: 'Small' })
+      const big = await phone.data.tasks.create({ title: 'Big', notes: long })
+      await settleAll()
+      await server.leaveRoom(user, 0)
+      return { small, big }
+    }
+
+    it('keeps what is new here, and everything else still syncs', async () => {
+      const { small } = await fill()
+      const late = await phone.data.tasks.create({ title: 'Late' })
+      await phone.data.tasks.addChecklistItem(late, { title: 'Under it' })
+      await phone.data.tasks.update(small, { title: 'Renamed' })
+      await phone.settle()
+      expect(phone.sync.status()).toMatchObject({ full: true, problems: [], failing: false })
+      expect(phone.sync.status().waiting).toBeGreaterThan(1)
+      expect(phone.sync.status().room?.used).toBeGreaterThan(phone.sync.status().room?.limit ?? 0)
+      await laptop.settle()
+      expect((await taskOn(laptop, small))?.title).toBe('Renamed')
+      expect(await taskOn(laptop, late)).toBeUndefined()
+
+      await phone.restart()
+      await phone.settle()
+      expect((await taskOn(phone, late))?.title).toBe('Late')
+      expect(phone.sync.status()).toMatchObject({ full: true, problems: [] })
+      expect(await phone.sync.signOut()).toMatchObject({ signedOut: false })
+    })
+
+    it('sends it by itself once there is room, also when another device made it', async () => {
+      const { big } = await fill()
+      const late = await phone.data.tasks.create({ title: 'Late' })
+      await phone.settle()
+      const tries = phone.sent.length
+      await phone.settle()
+      expect(phone.sent).toHaveLength(tries)
+
+      await laptop.data.tasks.update(big, { notes: null })
+      await laptop.settle()
+      await phone.settle()
+      await phone.settle()
+      expect(phone.sync.status()).toMatchObject({ full: false, waiting: 0, problems: [] })
+      await settleAll()
+      expect((await taskOn(laptop, late))?.title).toBe('Late')
+    })
+
+    it('has room again after the trash is emptied, and sends what waited', async () => {
+      const { big, small } = await fill()
+      const late = await phone.data.tasks.create({ title: 'Late' })
+      const never = await phone.data.tasks.create({ title: 'Never sent' })
+      await phone.data.tasks.trash(never)
+      await phone.data.tasks.trash(big)
+      expect(await phone.sync.emptyTrash()).toBe(true)
+      expect(await phone.data.trash.list()).toEqual([])
+      expect(await taskOn(phone, never)).toBeUndefined()
+      await settleAll()
+      expect(phone.sync.status()).toMatchObject({ full: false, waiting: 0, problems: [] })
+      expect((await taskOn(laptop, late))?.title).toBe('Late')
+      expect((await taskOn(laptop, small))?.title).toBe('Small')
+      expect(await laptop.data.trash.list()).toEqual([])
+    })
+  })
+
+  it('emptying the trash leaves what belonged to a goal, and needs a connection', async () => {
+    const goal = await phone.data.goals.create({ title: 'Goal' })
+    const task = await phone.data.tasks.create({
+      title: 'Task',
+      parent: { type: 'goals', id: goal },
+    })
+    await phone.data.goals.trash(goal)
+    phone.online = false
+    expect(await phone.sync.emptyTrash()).toBe(false)
+    expect(await phone.data.trash.list()).toHaveLength(1)
+    phone.online = true
+    expect(await phone.sync.emptyTrash()).toBe(true)
+    await settleAll()
+    for (const device of [phone, laptop]) {
+      expect(await device.data.trash.list()).toEqual([])
+      expect(await taskOn(device, task)).toMatchObject({ title: 'Task', goalId: null })
+    }
+  })
+
   it('a new device gets everything, Today first, and says how far it is', async () => {
     const id = await phone.data.habits.create({ name: 'Read', schedule: { type: 'daily' } })
     await phone.data.habits.tick(id)
