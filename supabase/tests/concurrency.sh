@@ -105,6 +105,8 @@ if wait $puller; then done=yes; else done=no; fi
 check "$done" yes "The device that kept pulling reached the end"
 check "$(sql -c "select count(*) || ' ' || count(distinct id) from tests.pulled")" "1014 1014" \
   "It received every row, each exactly once"
+check "$(sql -c "select bytes = private.count_account(user_id) from private.account_use where user_id = tests.id('busy')")" t \
+  "What the account holds is still counted right"
 
 # 5. Deleting the account while a batch is being sent
 (echo "$login"; sender more 1000) | sql -o /dev/null 2>"$tmp/errors" & sender=$!
