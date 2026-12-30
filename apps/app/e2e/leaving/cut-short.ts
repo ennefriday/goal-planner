@@ -124,7 +124,8 @@ export async function endAfterEachStep({ browser, prepare, upTo = signOutButton 
     await again.goto('/journal')
     const pin = again.getByRole('heading', { name: 'Enter your PIN' })
     const out = again.getByRole('button', { name: 'Use email' })
-    await expect(pin.or(out), `after ${steps} steps`).toBeVisible()
+    // Before it shows anything it may wait three seconds each for the server and for push.
+    await expect(pin.or(out), `after ${steps} steps`).toBeVisible({ timeout: 15_000 })
     expect(await again.evaluate(() => window.seen), `after ${steps} steps`).toBeUndefined()
     const wasLeft = !end || /signing out/.test(end)
     if (wasLeft) {

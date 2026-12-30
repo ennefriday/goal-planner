@@ -72,8 +72,9 @@ Steps for each will be given when its phase starts. Never paste keys or password
 
 ## Known bugs
 
-None known. Opening the app straight on Progress with three years of history takes about 1.6 seconds on a slowed-down
-processor. From Today it takes 0.4.
+None known. With three years of history and a processor slowed down seven times (2026-12-30, `e2e/speed.spec.ts`): Today
+opens in 1.5 seconds, a tick shows in 0.1, and Goals, Habits and Journal come in 0.2 to 0.3. Opening the app straight on
+Progress takes about 2 seconds, over its limit of 1.5. From Today it takes 0.4.
 
 Reminder limits, explained in `NOTIFICATIONS.md`:
 

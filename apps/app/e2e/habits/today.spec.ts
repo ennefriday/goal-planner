@@ -200,6 +200,8 @@ test('says so when habits can’t be read, and tries again', async ({ page, open
   await openApp(page, [read])
   await expect(onToday(page, 'Read')).toContainText('3 day streak')
   await page.evaluate(() => {
+    // Every other error still fails the test.
+    window.reportError = () => {}
     const { getAll } = IDBObjectStore.prototype
     // Only Today reads the routines, so everything around it still works.
     IDBObjectStore.prototype.getAll = function (...query) {

@@ -220,6 +220,7 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 212 | Signing out is noted first and finished at the next start. The lock comes off last. | Closing the app halfway used to open the journal | Claude, from the security review |
 | 213 | One security policy for all apps, made from the Windows one, with named differences. | They can't drift apart | Claude, from the security review |
 | 214 | No secret key in the taps of Android's reminders. | Reminders already on their way have none, so taps without one would have to be accepted anyway | Claude |
+| 215 | With every change GitHub opens the test app on an emulated Android 14, and `main` waits for it. | Only there the real WebView, Keystore, alarms and Back button are tried | Claude |
 
 ## To recheck before release
 

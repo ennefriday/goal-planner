@@ -433,10 +433,15 @@ export function habits(store: Store) {
     setAmount: (id: string, amount: number, day?: Day): Promise<void> =>
       logged(id, day, (writer, on) => setHabitAmount(writer, id, amount, on)),
 
-    list: async ({ archived = false } = {}): Promise<HabitSummary[]> => {
+    /** Without `archived`, the ones that are in use. `both` costs as much as one of the two. */
+    list: async ({
+      archived = false,
+    }: {
+      archived?: boolean | 'both'
+    } = {}): Promise<HabitSummary[]> => {
       const today = await store.today()
       const rows = live(await db.habits.toArray())
-        .filter((habit) => Boolean(habit.archivedAt) === archived)
+        .filter((habit) => archived === 'both' || Boolean(habit.archivedAt) === archived)
         .sort(bySort)
       const place = await placer(db)
       const all = await allHabitRows(db, rows, await store.logs.all(today))

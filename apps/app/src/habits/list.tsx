@@ -47,8 +47,7 @@ export function HabitList({ beside }: { beside: boolean }) {
   const today = useToday()
   const [tries, setTries] = useState(0)
   const { value: habits, error } = useLive(
-    async (data) =>
-      (await Promise.all([data.habits.list(), data.habits.list({ archived: true })])).flat(),
+    (data) => data.habits.list({ archived: 'both' }),
     [tries],
   )
   const { value: profile } = useLive((data) => data.profile.get(), [])

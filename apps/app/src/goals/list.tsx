@@ -35,11 +35,7 @@ import { NO_FILTER, useGoalView } from './view'
 export function GoalList({ beside }: { beside: boolean }) {
   const today = useToday()
   const [tries, setTries] = useState(0)
-  const { value: goals, error } = useLive(
-    async (data) =>
-      (await Promise.all([data.goals.list(), data.goals.list({ archived: true })])).flat(),
-    [tries],
-  )
+  const { value: goals, error } = useLive((data) => data.goals.list({ archived: 'both' }), [tries])
   const [ordering, setOrdering] = useState(false)
   const { add, sheet } = useAddGoal()
   const any = goals !== undefined && goals.length > 0

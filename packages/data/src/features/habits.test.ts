@@ -483,3 +483,15 @@ describe('what a habit belongs to', () => {
     expect(await data.habits.linked({ type: 'tasks', id: alone })).toBeNull()
   })
 })
+
+it('lists the habits in use, the archived ones, or both in one go', async () => {
+  const { habits } = world.data
+  const kept = await habits.create({ name: 'Read', schedule: daily })
+  const old = await habits.create({ name: 'Walk', schedule: daily })
+  await habits.archive(old)
+  const ids = async (...how: Parameters<typeof habits.list>) =>
+    (await habits.list(...how)).map(({ habit }) => habit.id)
+  expect(await ids()).toEqual([kept])
+  expect(await ids({ archived: true })).toEqual([old])
+  expect(new Set(await ids({ archived: 'both' }))).toEqual(new Set([kept, old]))
+})

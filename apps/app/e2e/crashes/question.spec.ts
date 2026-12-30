@@ -141,6 +141,27 @@ test('a screen that broke: Today asks after the reload', async ({ page, server, 
   for (const word of PRIVATE) expect(got[0]?.postData()).not.toContain(word)
 })
 
+test('a screen that can’t read the device’s database says so itself, and it counts', async ({
+  page,
+  server,
+  me,
+}) => {
+  await open(page, server, me)
+  await page.evaluate((words) => {
+    IDBObjectStore.prototype.getAll = () => {
+      throw new DOMException(words, 'UnknownError')
+    }
+  }, WORDS)
+  await goTo(page, 'Calendar')
+  await expect(page.getByRole('alert')).toContainText('Your calendar couldn’t open')
+  await page.goto('/')
+  await isOpen(page)
+  await question(page).getByRole('button', { name: 'See what’s in it' }).click()
+  const sheet = page.getByRole('dialog', { name: 'What’s in the report' })
+  await expect(sheet).toContainText('UnknownError')
+  for (const word of PRIVATE) await expect(sheet).not.toContainText(word)
+})
+
 test('when Today itself can’t open, the question is under the words that say so', async ({
   page,
   server,

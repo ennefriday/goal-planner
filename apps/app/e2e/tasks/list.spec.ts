@@ -180,6 +180,8 @@ test('works offline, and sends everything later', async ({ page, openTasks, serv
 test('says so when tasks can’t be read, and tries again', async ({ page, openTasks }) => {
   await openTasks(page, [{ title: 'One' }], '/habits')
   await page.evaluate(() => {
+    // Every other error still fails the test.
+    window.reportError = () => {}
     const { getAll } = IDBObjectStore.prototype
     IDBObjectStore.prototype.getAll = function (...query) {
       if (this.name === 'tasks') throw new DOMException('Broken', 'UnknownError')

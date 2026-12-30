@@ -225,6 +225,8 @@ test('a new, empty app asks for one thing only', async ({ page, openApp }) => {
 test('says so when the tasks can’t be read, and tries again', async ({ page, openTasks }) => {
   await openTasks(page, TASKS, '/')
   await page.evaluate(() => {
+    // Every other error still fails the test.
+    window.reportError = () => {}
     const { getAll } = IDBObjectStore.prototype
     IDBObjectStore.prototype.getAll = function (...query) {
       if (this.name === 'tasks') throw new DOMException('Broken', 'UnknownError')

@@ -33,9 +33,10 @@ export class FakeSupabase {
   hold: Promise<unknown> | undefined
 
   async serve(page: Page): Promise<void> {
-    // The app itself comes over http here. So this is everything else, and no test can reach a real server.
+    // The app itself comes over http here, and from https://localhost inside Android. So this is everything else, and no
+    // test can reach a real server.
     await page.route(
-      ({ protocol }) => protocol === 'https:',
+      ({ protocol, hostname }) => protocol === 'https:' && hostname !== 'localhost',
       (route) => this.answer(route),
     )
     // Accepts the connection and says nothing, as when no other device is active.

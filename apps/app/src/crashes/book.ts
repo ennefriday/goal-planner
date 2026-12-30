@@ -18,6 +18,7 @@ import {
   sendable,
 } from '@goalwren/domain'
 import { reportsCrashes } from '@goalwren/platform/config'
+import { platform } from '@goalwren/platform/device'
 import { create } from 'zustand'
 import { remember, remembered } from '../remember'
 import { readNote, saveNote } from '../reminders/phone-store'
@@ -69,6 +70,8 @@ export function noteError(error: unknown, screen?: string) {
 }
 
 async function lookAtNative(version: string) {
+  // A browser has no such part.
+  if (platform() === 'web') return
   const { forgetNativeCrashes, takeNativeCrashes } = await service()
   if (useBook.getState().book.choice === 'never') return forgetNativeCrashes()
   const crashes = await takeNativeCrashes()
@@ -115,7 +118,7 @@ export function choose(choice: ReportChoice) {
   change((book) => chooseReports(book, choice))
   if (choice !== 'ask') useBook.setState({ question: [] })
   if (choice === 'always') void sendReports()
-  if (choice === 'never') {
+  if (choice === 'never' && platform() !== 'web') {
     service()
       .then(({ forgetNativeCrashes }) => forgetNativeCrashes())
       .catch((error) => console.warn('Crashes', error))
