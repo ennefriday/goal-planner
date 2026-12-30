@@ -24,6 +24,11 @@ export class FakeSupabase {
   gone = false
   /** Changes to these tables are refused. */
   readonly refusing = new Set<string>()
+  /** This much of the user's account is used, from 0 to 1. More than 1 leaves no room for anything new. */
+  fill(user: { id: string }, share: number): void {
+    const account = this.data.account(user.id)
+    account.limit = Math.floor(account.used / share)
+  }
   /** Holds back the answers for the user's data until this is resolved. */
   hold: Promise<unknown> | undefined
 
@@ -98,6 +103,11 @@ export class FakeSupabase {
       }
       this.gone = true
       this.push.forget(user.id)
+      return { status: 200, body: null }
+    }
+    if (what === 'rpc/account_room') return { status: 200, body: this.data.room(user.id) }
+    if (what === 'rpc/empty_trash') {
+      this.data.emptyTrash(user.id)
       return { status: 200, body: null }
     }
     if (what === 'rpc/pull_changes') {

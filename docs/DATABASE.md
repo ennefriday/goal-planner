@@ -153,6 +153,36 @@ on the two have nothing to do with each other.
 - pgTAP tests run in CI for every table: user B can't read, add, change, delete or link to user A's rows.
   CI fails if a new table has no such test.
 
+## How much an account may hold
+
+25 MB (25,000,000 bytes). The free plan holds 500 MB in all, so no single account may fill it. Someone who ticks eight
+habits, finishes three tasks and writes a check-in and a journal entry every day needs about 5 MB a year.
+
+- **What counts:** everything in a row as text, the names of its fields included, and 100 bytes for the row itself. Each
+  handled change counts 140 bytes for the 200 days it is remembered. So nothing is free: not an empty value, not a row in
+  the trash, not the marker of a purged one. What only the sync needs (`field_times`, `rev`) is left out. On the disk an
+  account takes at most about twice what is counted.
+- **How:** triggers on every synced table add what a write changes. The sum goes into `private.account_use` once per
+  transaction, so `apply_changes` never adds up what is there. Once an hour, up to 20 accounts that were not counted for a
+  day are added up anew.
+- **At the limit** a change that adds more than 100 bytes is refused with `account_full`, that change alone. A new row
+  always adds more. Finishing, moving, renaming, shortening, deleting and restoring still work.
+- **2 MB further** only what makes things shorter works, so that not even endless small changes fill the database. Nobody
+  gets there by using the app.
+- **Room comes back** when texts get shorter, when the trash is purged after 30 days, or at once with `empty_trash()`.
+
+Measured on 2026-12-30 with a made-up account of 58,000 rows, twice the limit (medians):
+
+| `apply_changes` with | Before | With the count |
+|---|---|---|
+| One tick | 0.97 ms | 1.16 ms |
+| 500 edits | 278 ms | 358 ms |
+| 500 new tasks | 259 ms | 324 ms |
+
+Adding up that account takes about 400 ms, which is why it isn't done each time.
+
+Not counted: the push plans, at most 200 KB for each of ten devices.
+
 ## The private schema
 
 `private` holds the inner parts: helper functions, the list of tables and fields `apply_changes` accepts, and
@@ -160,6 +190,8 @@ on the two have nothing to do with each other.
 
 `applied_changes` keeps the id of every handled change for 200 days, a little longer than a device may stay
 away. That is how a repeat is recognised when the first answer was lost.
+
+`account_use` holds how much each account uses, its own limit, and when it was last added up.
 
 Three tables there are for push (`NOTIFICATIONS.md`). They are not synced, and the API can't read them, not even for their
 owner. Deleting the account empties them.
@@ -180,6 +212,9 @@ Its `push_token` stays empty: the address is nobody else's business.
 | `apply_changes(changes)` | Applies a batch in one step: all of it or none |
 | `pull_changes(since, limit)` | Returns the user's rows changed after a number |
 | `purge_trash()` | Every hour, by the database's own clock: applies the 30-day rules in `DOMAIN-RULES.md` |
+| `empty_trash()` | Purges the signed-in user's trash now |
+| `account_room()` | How much the signed-in user's account holds, and how much it may |
+| `private.recount_accounts()` | Every hour, by the database's own clock: puts the counts right |
 | `delete_account()` | Removes everything for the signed-in user, if they signed in within the last ten minutes |
 | `save_push_plan(device, platform, token, items)` | Keeps what this device wants sent, and when |
 | `drop_push_plan(device)` | Forgets this device, when signing out |

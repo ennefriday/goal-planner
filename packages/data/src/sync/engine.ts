@@ -452,8 +452,9 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
         if (round > 0) await syncAll()
         try {
           await reach(transport.emptyTrash())
+          await room.look()
         } catch (error) {
-          if (!(error instanceof TransportError)) throw error
+          if (!(error instanceof TransportError || error instanceof Stopped)) throw error
           return false
         }
         await syncAll()

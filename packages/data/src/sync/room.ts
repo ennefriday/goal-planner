@@ -2,13 +2,14 @@
  * What happens when the account is full. The server refuses each change that adds something, one by one. Those stay in
  * the outbox, and go out again as soon as there is more room than when they were refused.
  */
+import { fullness } from '@goalwren/domain'
 import type { Database } from '../db'
 import { retryFailed } from '../outbox'
 import type { Room } from './transport'
 
 /** The server's code for a change that would go over the limit. */
 export const FULL = 'account_full'
-/** Enough for a number that only matters from 80% on. */
+/** Often enough while there is plenty of room. When it is nearly full, every sync asks. */
 const LOOK_EVERY = 60 * 60_000
 
 const free = ({ used, limit }: Room) => limit - used
@@ -24,6 +25,7 @@ export function roomFor(db: Database, now: () => number, ask: () => Promise<Room
     (await db.outbox.filter(({ failed }) => failed?.code === FULL).count()) > 0
 
   return {
+    look,
     /** Right after something was refused, before anything else makes room. */
     refused: async (): Promise<void> => {
       const room = await look()
@@ -39,8 +41,8 @@ export function roomFor(db: Database, now: () => number, ask: () => Promise<Room
     check: async (): Promise<boolean> => {
       const { room: known, noRoomWith } = (await db.state.get('sync')) ?? {}
       const waits = await isWaiting()
-      const age = known ? now() - known.at : Number.POSITIVE_INFINITY
-      if (!waits && age >= 0 && age < LOOK_EVERY) return false
+      const isKnown = known && Math.abs(now() - known.at) < LOOK_EVERY && fullness(known) === null
+      if (!waits && isKnown) return false
       const room = await look()
       return waits && room !== null && free(room) > (noRoomWith ?? Number.NEGATIVE_INFINITY)
     },

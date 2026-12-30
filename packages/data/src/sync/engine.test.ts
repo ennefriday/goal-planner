@@ -457,7 +457,15 @@ it('looks again when the app came to the front during a sync', async () => {
 })
 
 describe('how full the account is', () => {
-  const room = { used: 20_000_000, limit: 25_000_000 }
+  const room = { used: 10_000_000, limit: 25_000_000 }
+
+  it('is asked at every sync while it is nearly full', async () => {
+    transport.room = vi.fn(async () => ({ ...room, used: 20_000_000 }))
+    const sync = start()
+    await sync.now()
+    await sync.now()
+    expect(transport.room).toHaveBeenCalledTimes(2)
+  })
 
   it('is asked at the first sync and then once an hour, and is still known after a restart', async () => {
     transport.room = vi.fn(async () => room)

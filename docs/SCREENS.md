@@ -22,7 +22,8 @@ Every screen with its states. Status: Phases 1 to 3 are built. Phase 4 is being 
 | Sign in again | A notice under the title, then the password for the same account | The app keeps working meanwhile |
 | Settings: account | Email, last sync, changes waiting, "Sync now", "Sign out" | Unsent changes: warns before signing out. A change that can't sync: Retry or Discard |
 | Settings: delete account | A sheet: what goes, then the password or "Email me a code instead". Only then "Delete forever" | Wrong password or code, too many tries, no code: said by the field, with another way on. No connection after the check: it is tried again without asking twice. Closing the sheet means no |
-| Settings: trash | Deleted items with days left, Restore | Empty: "Nothing in the trash." |
+| Settings: trash | Deleted items with days left, Restore. "Empty trash" only while the account is 80% full or more | Empty: "Nothing in the trash." No connection: it stays as it is |
+| Settings: space | In Your data, only from 80% on: a bar, how full, and what helps | Full: also that new things stay on this device. Account shows one notice with "Make room" in place of a list |
 
 A small mark under the title shows Offline, Syncing or Not syncing. It moves nothing. Nothing shows when all is well.
 
