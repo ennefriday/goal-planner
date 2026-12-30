@@ -24,6 +24,14 @@ CLAUDE.md points here. The user's current message always wins over this file.
 - Store habit logs and check-ins by the user's local date.
 - Database changes must keep working with older installed versions of the app.
 
+## Commits
+
+- Author and committer are both the owner's GitHub identity, `ennefriday`, never Claude. Check `git var GIT_AUTHOR_IDENT`
+  and `git var GIT_COMMITTER_IDENT` before the first commit.
+- No `Co-Authored-By: Claude` and no session link in the message.
+- Claude's signing key isn't the owner's, so these commits aren't signed with it: `commit.gpgsign` is `false`.
+- This is for new commits. Never rewrite existing ones for it.
+
 ## Working in parallel
 
 - The user wants independent work split across several subagents, to go faster without losing quality.
