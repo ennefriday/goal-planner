@@ -34,3 +34,9 @@ test('search engines hear of the pages once there is an address', () => {
     '<loc>https://a.example/privacy</loc>',
   )
 })
+
+test('the Android app may read which version is out, and nothing else is opened to other pages', () => {
+  const all = headers([page], { formKey: null })
+  expect(all.match(/Access-Control-Allow-Origin/g)).toHaveLength(1)
+  expect(all).toContain('/download/latest.json\n  Access-Control-Allow-Origin: *\n')
+})
