@@ -1,5 +1,5 @@
 import type { Crash, CrashNote, Fault, Place } from '@goalwren/domain'
-import { letterFor, type Report } from '@goalwren/platform/crash-reports'
+import type { Report } from '@goalwren/platform/crash-reports'
 import { Disclosure, Sheet } from '@goalwren/ui/components'
 import { type ReactNode, useEffect, useState } from 'react'
 import { reportOf } from './book'
@@ -49,7 +49,9 @@ const Line = ({ name, children }: { name: string; children: ReactNode }) => (
 
 const named = ({ name, version }: { name: string; version: string }) => `${name} ${version}`.trim()
 
-function Contents({ report }: { report: Report }) {
+type Written = { report: Report; letter: string }
+
+function Contents({ report, letter }: Written) {
   const [open, setOpen] = useState(false)
   const { crash, device } = report
   return (
@@ -82,9 +84,7 @@ function Contents({ report }: { report: Report }) {
           aria-label="The whole report"
           className="max-h-80 overflow-auto rounded-md bg-surface p-pad-md"
         >
-          <pre className="whitespace-pre-wrap break-all font-sans text-label">
-            {letterFor(report)}
-          </pre>
+          <pre className="whitespace-pre-wrap break-all font-sans text-label">{letter}</pre>
         </section>
       </Disclosure>
     </div>
@@ -95,7 +95,7 @@ type ReportSheetProps = { crashes: CrashNote[]; open: boolean; onClose: () => vo
 
 /** Everything that would be sent, first to read and then exactly as it goes out. */
 export function ReportSheet({ crashes, open, onClose }: ReportSheetProps) {
-  const [reports, setReports] = useState<Report[]>([])
+  const [reports, setReports] = useState<Written[]>([])
   useEffect(() => {
     if (!open) return
     Promise.all(crashes.map(reportOf)).then(setReports, (error) => console.error('Crashes', error))
@@ -108,8 +108,8 @@ export function ReportSheet({ crashes, open, onClose }: ReportSheetProps) {
       description="This and nothing else."
     >
       <div className="flex flex-col gap-6">
-        {reports.map((report) => (
-          <Contents key={report.id} report={report} />
+        {reports.map((written) => (
+          <Contents key={written.report.id} {...written} />
         ))}
       </div>
     </Sheet>

@@ -49,6 +49,8 @@ test('the three answers fit beside each other on a small phone, large enough for
   await open(page, server, me)
   await crash(page)
   await openAgain(page)
+  await expect(question(page)).toBeVisible()
+  await settled(page)
   const boxes = await Promise.all(
     ['Send', 'Always', 'Don’t send'].map((name) =>
       question(page).getByRole('button', { name, exact: true }).boundingBox(),

@@ -1,7 +1,7 @@
 /**
  * The one file for crash reports: what the native parts know about a crash, what kind of device this is, and the way to
- * Sentry. Sentry's own library isn't used. It is about 30 times as large, and collects a lot by itself that would have to
- * be switched off again. What is sent is written here, in the shape that Sentry documents for its "envelopes":
+ * Sentry. It is loaded only when there is something to send. Sentry's own library isn't used (docs/DECISIONS.md): what is sent
+ * is written here, in the shape that Sentry documents for its "envelopes":
  * https://develop.sentry.dev/sdk/foundations/envelopes/
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
@@ -10,9 +10,6 @@ import { invoke } from '@tauri-apps/api/core'
 import { CRASH_REPORTS } from './config'
 import { crashService, debugId } from './crash-service'
 import { platform } from './device'
-
-/** While there is no address, there is no question, no setting and nothing is noted. Nor while developing. */
-export const reportsCrashes = CRASH_REPORTS !== '' && !import.meta.env.DEV
 
 /* ---- The device ---- */
 

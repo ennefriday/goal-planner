@@ -7,6 +7,7 @@
     "./back-button": "./src/back-button.ts",
     "./biometrics": "./src/biometrics.ts",
     "./browser": "./src/browser.ts",
+    "./config": "./src/config.ts",
     "./crash-reports": "./src/crash-reports.ts",
     "./crash-service": "./src/crash-service.ts",
     "./device": "./src/device.ts",

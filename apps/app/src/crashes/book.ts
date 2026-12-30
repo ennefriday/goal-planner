@@ -17,14 +17,7 @@ import {
   readError,
   sendable,
 } from '@goalwren/domain'
-import {
-  forgetNativeCrashes,
-  letterFor,
-  reportsCrashes,
-  sendLetter,
-  takeNativeCrashes,
-  thisDevice,
-} from '@goalwren/platform/crash-reports'
+import { reportsCrashes } from '@goalwren/platform/config'
 import { create } from 'zustand'
 import { remember, remembered } from '../remember'
 import { readNote, saveNote } from '../reminders/phone-store'
@@ -37,6 +30,9 @@ const VERSION_KEY = 'goalwren.crashes.version'
 
 /** The app opens first. */
 const AFTER_START = 3000
+
+/** What talks to the phone and to the service. Only fetched for that, so that every start stays as short as it was. */
+const service = () => import('@goalwren/platform/crash-reports')
 
 const randomId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
@@ -73,6 +69,7 @@ export function noteError(error: unknown, screen?: string) {
 }
 
 async function lookAtNative(version: string) {
+  const { forgetNativeCrashes, takeNativeCrashes } = await service()
   if (useBook.getState().book.choice === 'never') return forgetNativeCrashes()
   const crashes = await takeNativeCrashes()
   if (crashes.length === 0) return
@@ -119,15 +116,18 @@ export function choose(choice: ReportChoice) {
   if (choice !== 'ask') useBook.setState({ question: [] })
   if (choice === 'always') void sendReports()
   if (choice === 'never') {
-    forgetNativeCrashes().catch((error) => console.warn('Crashes', error))
+    service()
+      .then(({ forgetNativeCrashes }) => forgetNativeCrashes())
+      .catch((error) => console.warn('Crashes', error))
   }
 }
 
-export const reportOf = async ({ id, crash }: CrashNote) => ({
-  id,
-  crash,
-  device: await thisDevice(),
-})
+/** What would be sent about a crash, and the same word for word. */
+export async function reportOf({ id, crash }: CrashNote) {
+  const { letterFor, thisDevice } = await service()
+  const report = { id, crash, device: await thisDevice() }
+  return { report, letter: letterFor(report) }
+}
 
 let sending: Promise<boolean> | undefined
 
@@ -143,9 +143,9 @@ async function sendAll(): Promise<boolean> {
   for (;;) {
     const [note] = sendable(change((book) => book))
     if (!note) return true
-    if (!navigator.onLine || (await sendLetter(letterFor(await reportOf(note)))) === 'later') {
-      return false
-    }
+    if (!navigator.onLine) return false
+    const [{ sendLetter }, { letter }] = await Promise.all([service(), reportOf(note)])
+    if ((await sendLetter(letter)) === 'later') return false
     change((book) => dropCrash(book, note.id))
   }
 }

@@ -41,3 +41,6 @@ export const ANDROID_APP_URL: string = import.meta.env.VITE_ANDROID_APP_URL || '
 
 /** Where crash reports go. Tests set another address, or an empty one to switch them off. */
 export const CRASH_REPORTS: string = import.meta.env.VITE_CRASH_REPORTS ?? OUR_CRASH_REPORTS
+
+/** While there is no address, there is no question, no setting and nothing is noted. Nor while developing. */
+export const reportsCrashes = CRASH_REPORTS !== '' && !import.meta.env.DEV

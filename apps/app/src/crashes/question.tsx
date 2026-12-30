@@ -1,12 +1,16 @@
-import type { DayPlan } from '@goalwren/data'
-import { type CrashNote, checkInCard } from '@goalwren/domain'
-import { Button, Glide, toast } from '@goalwren/ui/components'
-import { useEffect, useState } from 'react'
-import { usePartOfDay } from '../check-in/use-part-of-day'
-import { usePutAway } from '../check-in/use-put-away'
+import type { CrashNote } from '@goalwren/domain'
+import { Button, toast } from '@goalwren/ui/components'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { TextButton } from '../sign-in/frame'
 import { answer, sendReports, useQuestion, wasAsked } from './book'
-import { ReportSheet } from './report-sheet'
+
+/** Only few people ever open it. If it can't be had, the question must not break the screen. */
+const ReportSheet = lazy(() =>
+  import('./report-sheet').then(
+    ({ ReportSheet }) => ({ default: ReportSheet }),
+    () => ({ default: () => null }),
+  ),
+)
 
 async function say(what: 'send' | 'always') {
   answer(what)
@@ -25,8 +29,8 @@ const OtherAnswer = (props: { onClick: () => void; children: string }) => (
   />
 )
 
-function Card({ crashes }: { crashes: CrashNote[] }) {
-  const [open, setOpen] = useState(false)
+export function CrashCard({ crashes }: { crashes: CrashNote[] }) {
+  const [sheet, setSheet] = useState<'open' | 'closed'>()
   const many = crashes.length > 1
   const ids = crashes.map(({ id }) => id).join()
   useEffect(() => void wasAsked(ids.split(',')), [ids])
@@ -49,30 +53,18 @@ function Card({ crashes }: { crashes: CrashNote[] }) {
         <OtherAnswer onClick={() => answer('no')}>Don’t send</OtherAnswer>
       </div>
       <div className="-my-2">
-        <TextButton onClick={() => setOpen(true)}>See what’s in it</TextButton>
+        <TextButton onClick={() => setSheet('open')}>See what’s in it</TextButton>
       </div>
-      <ReportSheet crashes={crashes} open={open} onClose={() => setOpen(false)} />
+      <Suspense>
+        {sheet && (
+          <ReportSheet
+            crashes={crashes}
+            open={sheet === 'open'}
+            onClose={() => setSheet('closed')}
+          />
+        )}
+      </Suspense>
     </section>
-  )
-}
-
-/** Is there something to ask on Today now? It waits while the check-in asks its question. */
-export function useQuestionOnToday({ day, checkIn }: DayPlan): boolean {
-  const asked = checkInCard(usePartOfDay(day), checkIn, usePutAway(day).away)
-  return useQuestion().length > 0 && (!asked || asked.done)
-}
-
-/** The next time the app opens after a crash: above the day, which stays free to use. */
-export function CrashQuestionOnToday({ shown }: { shown: boolean }) {
-  const crashes = useQuestion()
-  return (
-    <Glide by={String(shown)}>
-      {shown && (
-        <div data-glide="crash" className="pb-6">
-          <Card crashes={crashes} />
-        </div>
-      )}
-    </Glide>
   )
 }
 
@@ -82,7 +74,7 @@ export function CrashQuestion() {
   if (crashes.length === 0) return null
   return (
     <div className="animate-rise-in pt-4">
-      <Card crashes={crashes} />
+      <CrashCard crashes={crashes} />
     </div>
   )
 }
