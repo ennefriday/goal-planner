@@ -24,6 +24,7 @@ DALVIK THREADS (32):
   at app.goalwren.mobile.push.PushStore.remember(PushStore.kt:33)
   - waiting to lock <0x0b7d8e> ($PRIVATE) held by thread 21
   at $PRIVATE(Mama.java:1)
+  at app.goalwren.mobile.MainActivity.onCreate(r8-map-id-0f0f:7)
   at android.os.Handler.dispatchMessage(Handler.java:106)
   at java.lang.reflect.Method.invoke(Native method)
 
@@ -60,7 +61,11 @@ class EndingTest {
         val kept = hangIn(REPORT.lineSequence())
         assertEquals("ANR", kept.getString("type"))
         assertEquals(
-            listOf("app.goalwren.mobile.push.PushStore.remember PushStore.kt 33", "android.os.Handler.dispatchMessage Handler.java 106"),
+            listOf(
+                "app.goalwren.mobile.push.PushStore.remember PushStore.kt 33",
+                "app.goalwren.mobile.MainActivity.onCreate r8-map-id-0f0f 7",
+                "android.os.Handler.dispatchMessage Handler.java 106"
+            ),
             places(kept)
         )
         PRIVATE.split(" ").forEach { assertFalse(it, kept.toString().contains(it)) }

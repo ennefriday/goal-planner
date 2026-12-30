@@ -154,6 +154,13 @@ describe('what the native part tells', () => {
     }
   })
 
+  it('a release of the Android app names its build in place of the file', () => {
+    const file = `r8-map-id-${'0f'.repeat(32)}`
+    expect(
+      readNative('android', { type: 'ANR', places: [{ name: 'a.B.c', file, line: 3 }] }),
+    ).toEqual([{ type: 'ANR', text: '', places: [{ name: 'a.B.c', file, line: 3 }] }])
+  })
+
   it('a panic on Windows is a place in the code', () => {
     expect(
       readNative('windows', {

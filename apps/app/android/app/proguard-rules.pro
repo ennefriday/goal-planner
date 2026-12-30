@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# The names stay as they are in the code, so a crash report says by itself which part of the app it was in. That costs 1% of
+# the download, and the code is public anyway. The line numbers are still R8's own: docs/setup/crash-reports.md says how to
+# read them.
+-dontobfuscate

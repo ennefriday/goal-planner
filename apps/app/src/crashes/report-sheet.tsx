@@ -17,7 +17,7 @@ function faultWords({ type, text }: Fault): string {
 }
 
 const placeWords = ({ file, line, column, name }: Place) => ({
-  file: name ? `${name}, ${file}` : file,
+  file: name ?? file,
   at: column === undefined ? `${line}` : `${line}:${column}`,
 })
 

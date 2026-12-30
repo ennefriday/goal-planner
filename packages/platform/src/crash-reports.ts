@@ -11,8 +11,8 @@ import { CRASH_REPORTS } from './config'
 import { crashService, debugId } from './crash-service'
 import { platform } from './device'
 
-/** While there is no address, there is no question, no setting and nothing is noted. */
-export const reportsCrashes = CRASH_REPORTS !== ''
+/** While there is no address, there is no question, no setting and nothing is noted. Nor while developing. */
+export const reportsCrashes = CRASH_REPORTS !== '' && !import.meta.env.DEV
 
 /* ---- The device ---- */
 
@@ -122,7 +122,8 @@ const Crashes = registerPlugin<CrashesPlugin>('Crashes')
 const onAndroid = () =>
   Capacitor.getPlatform() === 'android' && Capacitor.isPluginAvailable('Crashes')
 
-const FILE = /^[\w./-]{1,120}\.(java|kt|rs)$/
+/** In a release, Android's part names the build in place of the file. */
+const FILE = /^([\w./-]{1,120}\.(java|kt|rs)|r8-map-id-[\da-f]{64})$/
 const METHOD = /^[\w$]+(\.[\w$<>-]+){1,20}$/
 const TYPE = /^[\w$]+(\.[\w$]+){0,20}$/
 

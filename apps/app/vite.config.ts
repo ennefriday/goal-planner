@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from 'vite'
 import { OUR_CRASH_REPORTS, OUR_SITE } from '../../packages/platform/src/known.ts'
 import app from './package.json' with { type: 'json' }
 import { androidPolicy } from './policy.ts'
+import { sourceMaps } from './scripts/crash/maps.ts'
 import { webVersion } from './web/plugin.ts'
 
 /**
@@ -40,6 +41,7 @@ export default defineConfig(({ mode }) => ({
     tanstackRouter({ target: 'react', autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    sourceMaps(),
     // `pnpm web`, for browsers. Android and Windows bring their files along and get none of it.
     mode === 'web' && webVersion(),
     // Tauri says so when it is the one that builds.
