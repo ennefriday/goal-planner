@@ -1,4 +1,4 @@
-import type { Browser, Page } from '@playwright/test'
+import type { Browser, Locator, Page } from '@playwright/test'
 import { FakeSupabase } from '../fake-supabase'
 import { plant } from '../journal/open'
 import { expect, signIn, welcomed } from '../signed-in'
@@ -18,11 +18,12 @@ type Begin = {
   browser: Browser
   /** Before each start of the app. */
   prepare?: (page: Page) => Promise<unknown>
-  /** Once the app is open, up to the last tap that signs out. */
-  tap?: (page: Page, server: FakeSupabase) => Promise<void>
+  /** Once Settings, Account is open, up to the last tap. Gives the button for that one. */
+  upTo?: (page: Page, server: FakeSupabase) => Promise<Locator>
 }
 
-const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true })
+const signOutButton = async (page: Page) =>
+  page.getByRole('button', { name: 'Sign out', exact: true })
 
 /** Everything that stays behind when the app ends: small notes, the database, and what is told to a server. */
 function endsAfterSteps() {
@@ -69,7 +70,7 @@ const left = (page: Page) =>
  * Signs out again and again, and ends the app one step later each time. Then it is opened on the journal. If signing out
  * had begun, it must be signed out with nothing left, and otherwise still locked. Gives how often each of the two happened.
  */
-export async function endAfterEachStep({ browser, prepare, tap }: Begin) {
+export async function endAfterEachStep({ browser, prepare, upTo = signOutButton }: Begin) {
   const times = { signedOut: 0, locked: 0 }
   for (let steps = 0; ; steps++) {
     const context = await browser.newContext()
@@ -96,12 +97,9 @@ export async function endAfterEachStep({ browser, prepare, tap }: Begin) {
     }, me.id)
     await page.goto('/settings/account')
     await expect(page.getByText('Nothing', { exact: true })).toBeVisible()
-    await tap?.(page, server)
+    const button = await upTo(page, server)
     const system = await context.newCDPSession(page)
     const ended = page.waitForEvent('console', (message) => /ends here/.test(message.text()))
-    const button = tap
-      ? page.getByRole('button', { name: /^Sign out and delete/ })
-      : signOutButton(page)
     await expect(button).toBeVisible()
     await page.evaluate((steps) => {
       window.endAfter = steps
