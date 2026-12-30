@@ -85,7 +85,7 @@ Replace it first, look for the reason after that. Never send the key itself to a
 | Android signing key or its password | `setup/android.md`, "If something happens" |
 | Anything of the backups | `RELEASE.md`, "If a key gets out" |
 | Gmail app password, Resend key, Google client secret | `setup/sign-in.md`: make a new one in the same step, then delete the old one |
-| Supabase secret key or database password | Replace it in Supabase under the project's settings. The app, the Worker and the backups don't use them |
+| Supabase secret key or database password | Replace it in Supabase under the project's settings. The app and the Worker don't use them. If the backups were set up with the password, also do their step 5 again |
 | A user's password, or a lost phone | Change the password on another device. That ends the sign-in on the lost one, but what is already on it stays there |
 
 The Supabase address and publishable key, the Firebase web values, the Google client ID and the Web3Forms key are public. They
