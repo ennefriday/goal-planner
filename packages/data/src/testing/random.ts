@@ -154,8 +154,12 @@ export async function randomRun(server: TestServer, seed: number, steps: number)
     if (chance(0.15)) await device.restart()
   }
 
+  const backups = [await server.backup?.(user)]
   for (let step = 0; step < steps; step++) {
     const device = pick(devices)
+    // Now and then the server is lost and put back to an earlier state.
+    if (chance(0.03)) backups.push(await server.backup?.(user))
+    if (chance(0.03)) await pick(backups)?.()
     // Now and then the account is full, or has room again.
     if (chance(0.05)) await server.leaveRoom(user, pick([0, 600, 1_000_000]))
     try {

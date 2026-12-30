@@ -2,6 +2,7 @@
  * The outbox: changes on their way to the server. A row with entries here always equals the server's copy
  * (kept in `server_rows`) with these entries laid over it, oldest first.
  */
+import { noteSent } from './again'
 import type { Database, Entry } from './db'
 import { ID_COLUMNS, type Row, type TableName } from './tables'
 import { type Change, fromWire, later, toSnake } from './wire'
@@ -31,7 +32,7 @@ const entriesFor = (db: Database, table: TableName, rowId: string) =>
 export function overlay<T extends Row<TableName>>(row: T, change: Change): T {
   const next = { ...row, ...fromWire(change.fields) }
   next.updatedAt = later(row.updatedAt, change.edited_at)
-  if (hasText(change)) Object.assign(next, { textChangeId: change.id })
+  if (hasText(change)) Object.assign(next, { textChangeId: change.text_id ?? change.id })
   return next
 }
 
@@ -63,6 +64,8 @@ export async function enqueue(
  */
 async function join(db: Database, older: Entry, newer: Change): Promise<Change | null> {
   if (older.sent && !older.failed) return null
+  // It may create the row on a restored server, and what comes after it has to know that.
+  if (older.change.again) return null
   const { fields, base, edited_at } = older.change
   if (hasText(older.change) && hasText(newer) && newer.base !== older.change.id) return null
 
@@ -106,7 +109,8 @@ function waitingLine() {
         .some((value) => held.has(value)),
     hold: ({ rowId, change, isNew }: Entry) => {
       held.add(change.id)
-      if (isNew) held.add(rowId)
+      // What is sent again may be creating the row, too.
+      if (isNew || change.again) held.add(rowId)
     },
   }
 }
@@ -159,9 +163,9 @@ export function takeBatch(
 
 /**
  * The server has these changes. Takes them out, and settles the rows they were laid over.
- * Returns how many there were.
+ * `rev` is the server's change number after them. Returns how many there were.
  */
-export function confirm(db: Database, results: ChangeResult[]): Promise<number> {
+export function confirm(db: Database, results: ChangeResult[], rev: number): Promise<number> {
   return db.transaction('rw', db.tables, async () => {
     const answers = new Map(results.map((result) => [result.change_id, result]))
     const rows = new Map<string, { table: TableName; id: string }>()
@@ -176,6 +180,7 @@ export function confirm(db: Database, results: ChangeResult[]): Promise<number> 
       rows.set(`${table}:${id}`, { table, id })
       if (status === 'gone') await forget(db, table, id)
       const known = await db.server_rows.get([table, id])
+      if (status === 'applied' || status === 'repeat') await noteSent(db, entry, known?.row, rev)
       if (!known) continue
       const { updatedAt } = known.row
       // This text may have lost against the one that is known here. If it won, the next pull brings it.

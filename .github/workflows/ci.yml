@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-pgtap postgresql-16-cron
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-16 postgresql-16-pgtap postgresql-16-cron age
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
@@ -55,6 +55,8 @@ jobs:
       - run: pnpm --filter @goalwren/data test:db
       # The Worker against the same, with a made-up Firebase
       - run: pnpm --filter @goalwren/worker test:db
+      # The nightly backup and a restore, with a throwaway key and a made-up backup repo
+      - run: pnpm --filter @goalwren/backup test:db
 
   screens:
     runs-on: ubuntu-latest

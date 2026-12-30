@@ -47,7 +47,8 @@ fails the build if a screen imports Dexie or Supabase.
 | Supabase Postgres | Main copy of the data, access rules, applying changes | Decide streaks or show logic |
 | Supabase Realtime | Tells other devices to fetch | Carry the data itself |
 | Cloudflare Worker | Push sending, scheduled jobs, emails, version check | Serve everyday reads or writes |
-| Cloudflare R2 | APK, database backups | Hold user files |
+| Cloudflare R2 | APK | Hold user files |
+| A second, private GitHub repo | Locked copies of the database, one a night (`apps/backup`) | Hold anything that isn't locked, or anything else at all |
 | Cloudflare static hosting | Landing page and web version | – |
 | Firebase Cloud Messaging | Delivers push to Android and the iPhone web version | – |
 | Gmail, later Resend | Sends login emails through Supabase | – |
