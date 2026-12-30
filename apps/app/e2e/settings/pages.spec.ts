@@ -285,6 +285,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog')).toBeVisible()
     expect(await problems(page), 'password').toEqual([])
     await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !history.state?.goalwrenSheets)
     await page.goto('/settings/about')
     await page.getByRole('button', { name: 'Open-source licences' }).click()
     await expect(region(page, 'Licences')).toContainText('react')
