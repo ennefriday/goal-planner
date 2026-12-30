@@ -162,6 +162,7 @@ it('makes a copy that the private key opens and that brings back everything', as
       "select oid::regprocedure, proacl, prosecdef, proowner::regrole from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace)",
       `select relname, coalesce(relacl, acldefault(case relkind when 'S' then 's' else 'r' end::"char", relowner)), relrowsecurity, relowner::regrole from pg_class where relnamespace in ('public'::regnamespace, 'private'::regnamespace)`,
       "select conname, contype, conrelid::regclass, condeferrable, convalidated from pg_constraint where connamespace::regnamespace::text in ('public', 'private') order by 1, 2",
+      "select attrelid::regclass, attname, attstattarget from pg_attribute where attnum > 0 and attstattarget >= 0 and attrelid::regclass::text !~ '^(pg_|cron|auth)'",
       "select schemaname, tablename, policyname, roles, qual from pg_policies where schemaname = 'public' order by 1, 2, 3",
     ]) {
       expect(lines(psql(sql, asOwner)), sql).toEqual(lines(psql(sql)))
