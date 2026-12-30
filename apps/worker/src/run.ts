@@ -12,6 +12,8 @@ const MOST_IN_A_ROUND = 50
 const AT_ONCE = 6
 /** After this no new round starts. The next minute goes on. */
 const LONGEST = 40_000
+/** So many accounts in a row that Firebase refuses, and it is our key, not something odd about one of them. */
+const ENOUGH_REFUSED = 5
 
 export async function run(env: Env): Promise<void> {
   const counts = new Map<string, number>()
@@ -65,26 +67,36 @@ function pushesOf(job: Job): Push[] {
   return pushes
 }
 
-/** Marks each with its outcome. Those without one were not sent. Returns the code if Firebase refuses us. */
+/** Marks each with its outcome. Those without one were not sent. Returns the code if Firebase refuses our key. */
 async function sendAll(account: ServiceAccount, pushes: Push[], counts: Map<string, number>) {
   const token = await accessToken(account)
-  const gone = new Set<Job>()
+  /** Nothing more for these devices in this turn. */
+  const done = new Set<Job>()
+  /** The accounts that were refused since something last got through. */
+  const inARow = new Set<string>()
+  let lastRefusal: string | undefined
   let refused: string | undefined
   let next = 0
   const sender = async () => {
     while (!refused) {
       const push = pushes[next++]
       if (!push) return
-      if (gone.has(push.job)) continue
+      if (done.has(push.job)) continue
       const { outcome, code } = await send(account.project_id, token, push.message)
       push.outcome = outcome
       count(counts, outcome)
       if (code) count(counts, code)
-      if (outcome === 'gone') gone.add(push.job)
-      if (outcome === 'refused') refused = code
+      if (outcome === 'gone' || outcome === 'refused') done.add(push.job)
+      if (outcome === 'sent') inARow.clear()
+      if (outcome === 'refused') {
+        lastRefusal = code
+        if (inARow.add(push.job.user).size >= ENOUGH_REFUSED) refused = code
+      }
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, sender))
+  // With only a few to send, there may never be enough in a row.
+  if (!pushes.some(({ outcome }) => outcome === 'sent')) refused ??= lastRefusal
   if (refused) forgetAccessToken()
   return refused
 }

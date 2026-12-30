@@ -4,7 +4,7 @@ import type { Message } from './message'
 
 /**
  * `gone`: nobody can be reached with this token any more. `hopeless`: this message will never work. `later`: try it
- * again. `refused`: it's not about this message, and no other would get through either.
+ * again. `refused`: our key was not accepted. About a single device it says nothing certain, so `run` looks at several.
  */
 export type Outcome = 'sent' | 'gone' | 'hopeless' | 'later' | 'refused'
 

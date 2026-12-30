@@ -14,11 +14,19 @@ it('the key is the public one', () => {
   expect(SUPABASE_KEY).toMatch(/^sb_publishable_/)
 })
 
-it('the web version is as strict as the Windows app, and may also reach Firebase for push', () => {
-  const headers = readFileSync(
-    new URL('../../../apps/app/web/static/_headers', import.meta.url),
-    'utf8',
+const headers = readFileSync(
+  new URL('../../../apps/app/web/static/_headers', import.meta.url),
+  'utf8',
+)
+
+it('the web version asks again within the hour for a file that was missing for a moment', () => {
+  // The rule for /assets/ also holds for what isn't there, and that can't be told apart.
+  expect(headers).toMatch(
+    /\n\/assets\/\*\n {2}! Cache-Control\n {2}Cache-Control: public, max-age=3600\n/,
   )
+})
+
+it('the web version is as strict as the Windows app, and may also reach Firebase for push', () => {
   const [, policy = ''] = /Content-Security-Policy: (.*)/.exec(headers) ?? []
   const rules = (text: string) =>
     Object.fromEntries(text.split('; ').map((rule) => rule.split(/ (.*)/).slice(0, 2)))

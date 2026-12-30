@@ -207,6 +207,40 @@ it.each([401, 403])(
   },
 )
 
+it.each([401, 403])(
+  'an odd %i about the devices of one account: everyone else gets theirs',
+  async (status) => {
+    const odd = Array.from({ length: 10 }, (_, n) => ({
+      ...job(`token-odd-${n}`, [item(1)]),
+      user: 'user of all',
+    }))
+    outside.jobs = [[...odd, ...Array.from({ length: 20 }, (_, n) => job(`token-${n}`, [item(1)]))]]
+    outside.firebase = (token) =>
+      token.startsWith('token-odd') ? firebaseError(status, 'PERMISSION_DENIED') : json(200, {})
+    await run(envWith())
+    expect(outside.reported.filter(({ retry }) => !retry)).toHaveLength(20)
+    expect(outside.reported.slice(0, 10)).toEqual(
+      odd.map(({ lease }) => ({ lease, shown: [], cleared: [], gone: false, retry: true })),
+    )
+    expect(lastLog()).toMatchObject({ message: 'Done.', sent: 20, PERMISSION_DENIED: 10 })
+  },
+)
+
+it.each([401, 403])(
+  'Firebase refuses the key with %i, and only one phone was due',
+  async (status) => {
+    outside.jobs = [[job('token-a', [item(1)])]]
+    outside.firebase = () => firebaseError(status, 'PERMISSION_DENIED')
+    await run(envWith())
+    expect(outside.sent).toHaveLength(1)
+    expect(outside.reported).toMatchObject([{ shown: [], gone: false, retry: true }])
+    expect(lastLog()).toMatchObject({
+      message: 'Firebase does not accept FCM_SERVICE_ACCOUNT.',
+      code: 'PERMISSION_DENIED',
+    })
+  },
+)
+
 it('Google refuses the key: nothing is sent, and the database gives it out again later', async () => {
   outside.jobs = [[job('token-a', [item(1)])]]
   outside.google = () => json(400, { error: 'invalid_grant', error_description: 'token-a' })
