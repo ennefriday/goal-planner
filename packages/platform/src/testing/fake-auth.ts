@@ -19,6 +19,12 @@ interface User {
   confirmed: boolean
 }
 
+/** Who signed in, and when. A renewed session keeps the time, as `amr` in the real token does. */
+interface Login {
+  user: User
+  at: number
+}
+
 const HOUR = 3600
 const encode = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
@@ -38,10 +44,10 @@ export class FakeAuth {
   /** Seconds until an access token expires. */
   tokenLife = HOUR
   private readonly codes = new Map<string, { kind: 'new' | 'reset'; user: User }>()
-  private readonly refresh = new Map<string, User>()
+  private readonly refresh = new Map<string, Login>()
   /** The newest token that came in place of an older one. */
   private readonly newer = new Map<string, string>()
-  private readonly access = new Map<string, { user: User; until: number }>()
+  private readonly access = new Map<string, Login & { until: number }>()
   private count = 0
   private failures: FakeAnswer[] = []
 
@@ -58,9 +64,8 @@ export class FakeAuth {
 
   /** Ends every session of a user, as changing the password elsewhere or deleting the account does. */
   revoke(user: User): void {
-    for (const [token, owner] of this.refresh) if (owner === user) this.refresh.delete(token)
-    for (const [token, { user: owner }] of this.access) {
-      if (owner === user) this.access.delete(token)
+    for (const tokens of [this.refresh, this.access]) {
+      for (const [token, { user: owner }] of tokens) if (owner === user) tokens.delete(token)
     }
   }
 
@@ -70,8 +75,14 @@ export class FakeAuth {
     return known && known.until > Date.now() / 1000 ? known.user : undefined
   }
 
-  /** A new session, as the app stores it. */
-  session(user: User) {
+  /** Did this session begin with a password or a code in the last ten minutes? As the database asks. */
+  signedInJustNow({ headers }: FakeRequest): boolean {
+    const known = this.access.get((headers.authorization ?? '').replace('Bearer ', ''))
+    return !!known && known.at > Date.now() - 600_000
+  }
+
+  /** A new session, as the app stores it. `at` is when the user signed in. */
+  session(user: User, at = Date.now()) {
     const n = ++this.count
     const until = Math.floor(Date.now() / 1000) + this.tokenLife
     const access_token = [
@@ -80,8 +91,8 @@ export class FakeAuth {
       'x',
     ].join('.')
     const refresh_token = `refresh-${n}`
-    this.access.set(access_token, { user, until })
-    this.refresh.set(refresh_token, user)
+    this.access.set(access_token, { user, until, at })
+    this.refresh.set(refresh_token, { user, at })
     return {
       access_token,
       refresh_token,
@@ -170,10 +181,10 @@ export class FakeAuth {
       // As on Supabase, a token still works after its answer got lost, until the token that replaced it is used.
       const given = body.refresh_token ?? ''
       const current = this.newer.get(given) ?? given
-      const owner = this.refresh.get(current)
-      if (!owner) return fail(400, 'refresh_token_not_found')
+      const login = this.refresh.get(current)
+      if (!login) return fail(400, 'refresh_token_not_found')
       this.refresh.delete(current)
-      const session = this.session(owner)
+      const session = this.session(login.user, login.at)
       this.newer.set(given, session.refresh_token)
       return ok(session)
     }

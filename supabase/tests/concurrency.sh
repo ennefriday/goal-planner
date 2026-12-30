@@ -109,7 +109,7 @@ check "$(sql -c "select count(*) || ' ' || count(distinct id) from tests.pulled"
 # 5. Deleting the account while a batch is being sent
 (echo "$login"; sender more 1000) | sql -o /dev/null 2>"$tmp/errors" & sender=$!
 until [ "$(sql -c "select rev from public.user_sync where user_id = tests.id('busy')")" -gt 1014 ]; do sleep 0.01; done
-sql -o /dev/null -c "$login select public.delete_account()"
+sql -o /dev/null -c "select tests.login('busy'); select public.delete_account()" -1
 wait $sender || true
 check "$(sql -c "select count(*) from public.tasks where user_id = tests.id('busy')")" 0 "Deleting the account while a device is sending leaves nothing behind"
 check "$(grep ERROR "$tmp/errors" | sed 's/.*ERROR: *//')" account_gone "and the device is told the account is gone"

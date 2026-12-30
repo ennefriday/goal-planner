@@ -148,6 +148,8 @@ on the two have nothing to do with each other.
   a `rev`, and no device can miss it.
 - `field_times`, `rev`, `purged_at` and `user_id` are set inside database functions. The app sends an edit time,
   and the function checks it first (see `SYNC.md`).
+- Deleting the account needs a password, a code or Google from the last ten minutes. The database reads that from `amr`
+  in the access token, which Supabase signs. A renewed session keeps its old time there, so a changed app can't fake it.
 - pgTAP tests run in CI for every table: user B can't read, add, change, delete or link to user A's rows.
   CI fails if a new table has no such test.
 
@@ -178,7 +180,7 @@ Its `push_token` stays empty: the address is nobody else's business.
 | `apply_changes(changes)` | Applies a batch in one step: all of it or none |
 | `pull_changes(since, limit)` | Returns the user's rows changed after a number |
 | `purge_trash()` | Every hour, by the database's own clock: applies the 30-day rules in `DOMAIN-RULES.md` |
-| `delete_account()` | Removes everything for the signed-in user |
+| `delete_account()` | Removes everything for the signed-in user, if they signed in within the last ten minutes |
 | `save_push_plan(device, platform, token, items)` | Keeps what this device wants sent, and when |
 | `drop_push_plan(device)` | Forgets this device, when signing out |
 | `tell_devices(device, done)` | Tells the user's other phones what was done here |

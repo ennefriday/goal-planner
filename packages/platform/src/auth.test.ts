@@ -309,6 +309,63 @@ describe('a session', () => {
   })
 })
 
+describe('deleting the account', () => {
+  const me = { email: 'me@example.com', password: 'secret words' }
+  const HOUR = 60 * 60_000
+  beforeEach(async () => {
+    const user = server.addUser(me.email, me.password)
+    database = (authorization) => {
+      const request = {
+        method: '',
+        url: '',
+        body: null,
+        headers: { authorization: authorization ?? '' },
+      }
+      if (!server.userOf(request)) return Response.json({ message: 'JWT expired' }, { status: 401 })
+      return server.signedInJustNow(request)
+        ? new Response(null, { status: 204 })
+        : Response.json({ message: 'sign_in_again', code: '28000' }, { status: 403 })
+    }
+    // Signed in yesterday.
+    const session = server.session(user, Date.now() - 24 * HOUR)
+    localStorage.setItem('goalwren.account', JSON.stringify({ id: user.id, email: me.email }))
+    localStorage.setItem('goalwren.session', JSON.stringify(session))
+    await open()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  it('needs a new sign-in. Renewing the session is not one', async () => {
+    expect(await auth.deleteAccount()).toBe('prove_again')
+    await (await auth.connect()).auth.refreshSession()
+    expect(await auth.deleteAccount()).toBe('prove_again')
+  })
+
+  it('works right after the password, also when it takes two tries', async () => {
+    const before = stored()
+    expect(await auth.proveIdentity(me.email, { password: 'wrong words' })).toBe('wrong_password')
+    expect(stored()).toBe(before)
+    expect(auth.authState()).toMatchObject({ account: { email: me.email }, ended: false })
+    expect(await auth.proveIdentity(me.email, { password: me.password })).toBeNull()
+    online = false
+    expect(await auth.deleteAccount()).toBe('offline')
+    online = true
+    expect(await auth.deleteAccount()).toBeNull()
+  })
+
+  it('works with a code, for someone who has no password or forgot it', async () => {
+    await auth.sendCode('reset', me.email)
+    expect(await auth.proveIdentity(me.email, { code: '00000000' })).toBe('wrong_code')
+    expect(await auth.proveIdentity(me.email, { code: lastCode() })).toBeNull()
+    expect(await auth.deleteAccount()).toBeNull()
+    expect(server.users[0]?.password).toBe(me.password)
+  })
+
+  it('counts as done when the account is already gone', async () => {
+    database = () => Response.json({ message: 'account_gone', code: '28000' }, { status: 403 })
+    expect(await auth.deleteAccount()).toBeNull()
+  })
+})
+
 describe('Google', () => {
   it('is not offered without a client id, nor on Windows', () => {
     expect(auth.googleAvailable()).toBe(false)

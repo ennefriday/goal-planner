@@ -100,7 +100,9 @@ The first call by a new user makes the profile and the ten life areas. This is n
 
 ## Other functions
 
-- `delete_account()`: removes the signed-in user and everything they have.
+- `delete_account()`: removes the signed-in user and everything they have. `sign_in_again` (HTTP 403) when this session
+  didn't sign in within the last ten minutes. Then nothing was removed. An app from before this rule says "Something went
+  wrong on our side". Signing out and in again helps there.
 - `purge_trash()`: called by the database's own clock (`pg_cron`, the job `purge-trash`) once an hour, for up to 100
   accounts each time. Returns `{ "users", "failed", "more" }`. What each run did stands in `cron.job_run_details`.
 

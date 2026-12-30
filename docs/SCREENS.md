@@ -21,6 +21,7 @@ Every screen with its states. Status: Phases 1 to 3 are built. Phase 4 is being 
 | Getting your things | Shown once on a new device: a real progress bar. Opens Today as soon as Today is ready | Connection lost: waits and goes on by itself |
 | Sign in again | A notice under the title, then the password for the same account | The app keeps working meanwhile |
 | Settings: account | Email, last sync, changes waiting, "Sync now", "Sign out" | Unsent changes: warns before signing out. A change that can't sync: Retry or Discard |
+| Settings: delete account | A sheet: what goes, then the password or "Email me a code instead". Only then "Delete forever" | Wrong password or code, too many tries, no code: said by the field, with another way on. No connection after the check: it is tried again without asking twice. Closing the sheet means no |
 | Settings: trash | Deleted items with days left, Restore | Empty: "Nothing in the trash." |
 
 A small mark under the title shows Offline, Syncing or Not syncing. It moves nothing. Nothing shows when all is well.

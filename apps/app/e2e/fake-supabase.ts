@@ -93,6 +93,9 @@ export class FakeSupabase {
     const pushed = this.push.answer(user.id, what.replace('rpc/', ''), args)
     if (pushed) return pushed
     if (what === 'rpc/delete_account') {
+      if (!this.auth.signedInJustNow(request)) {
+        return { status: 403, body: { code: '28000', message: 'sign_in_again' } }
+      }
       this.gone = true
       this.push.forget(user.id)
       return { status: 200, body: null }
