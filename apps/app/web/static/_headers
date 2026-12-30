@@ -11,7 +11,9 @@
   X-Robots-Tag: noindex
   Cache-Control: no-cache
 
-# Their names change with what is in them.
+# Their names change with what is in them, so they could be kept for good. But this also holds for a file that isn't there
+# yet, while a new version is on its way, and Cloudflare allows too few rules to name each file. After an hour the browser
+# only asks if it is still the same. The installed app doesn't: its service worker keeps them all.
 /assets/*
   ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=3600

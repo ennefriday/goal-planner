@@ -78,6 +78,8 @@ tools                make the pictures
 - `pnpm --filter @goalwren/landing dev`, `build` and `e2e`. The tests build it twice: as it is, and as if everything was out.
 - `_headers` is made by the build. It names each script and style that stands in the page, so nothing else can run, and
   nothing may be fetched from another server.
+- Browsers keep the files in `/assets/` for an hour, not for good. Cloudflare puts the same rule on a file that is missing
+  while a new page is on its way.
 
 ### New pictures
 
