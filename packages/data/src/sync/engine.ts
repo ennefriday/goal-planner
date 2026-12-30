@@ -6,7 +6,8 @@ import { confirm, discardRefused, type Failure, reject, retryFailed, takeBatch }
 import type { Store } from '../store'
 import { nameOf, type TableName } from '../tables'
 import type { Change } from '../wire'
-import { type Transport, TransportError } from './transport'
+import { FULL, roomFor } from './room'
+import { type Room, type Transport, TransportError } from './transport'
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -59,6 +60,10 @@ export interface SyncStatus {
   failing: boolean
   /** Changes on this device that the server doesn't have yet, without the ones in `problems`. */
   waiting: number
+  /** Some of those wait because the account is full. They go by themselves once there is room. */
+  full: boolean
+  /** How full the account was when the server was last asked. Null before that. */
+  room: Room | null
   /** Changes the server refused. They stay on this device until `retry` works. */
   problems: SyncProblem[]
   lastSyncAt: string | null
@@ -97,6 +102,11 @@ export interface Sync {
   /** Gives up the refused changes of one row. See `discardRefused`. */
   discard(table: TableName, rowId: string): Promise<void>
   /**
+   * Removes everything in the trash for good, on every device. False when the server couldn't be reached. Then the
+   * trash is as it was, or empties with a later sync.
+   */
+  emptyTrash(): Promise<boolean>
+  /**
    * Clears this account from the device. With unsent changes it does nothing and says how many there are,
    * unless `discard` is set.
    */
@@ -134,6 +144,8 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     phase: signals.isOnline() ? 'idle' : 'offline',
     failing: false,
     waiting: 0,
+    full: false,
+    room: null,
     problems: [],
     lastSyncAt: null,
     download: null,
@@ -169,6 +181,13 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
 
   const state = async () => (await db.state.get('sync')) ?? NEW_STATE
 
+  const room = roomFor(db, device.now, () =>
+    reach(transport.room()).catch((error) => {
+      if (error instanceof Stopped) throw error
+      return null
+    }),
+  )
+
   /** Learns how far the device's clock is off, from an answer and when it was asked for. */
   const compareClocks = (askedAt: number, serverTime: string) => {
     const now = device.now()
@@ -200,6 +219,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
         const settled = answer.ok
           ? await confirm(db, answer.results)
           : await reject(db, answer.failed, batch.fresh)
+        if (!answer.ok && answer.failed.some(({ code }) => code === FULL)) await room.refused()
         // Without this, an answer that names none of our changes would be asked for again and again.
         if (settled === 0) throw new Error('The answer does not match what was sent')
         if (answer.ok) sent.push(...batch.changes)
@@ -281,7 +301,7 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     const entries = await db.outbox.orderBy('seq').toArray()
     const problems: SyncProblem[] = []
     for (const { table, rowId, isNew, failed } of entries.filter(isUsers)) {
-      if (failed)
+      if (failed && failed.code !== FULL)
         problems.push({ table, rowId, isNew, name: await findName(db, table, rowId), ...failed })
     }
     return { entries, problems, state: await state() }
@@ -290,8 +310,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     const waiting = entries.filter(isUsers).length - problems.length
     const unplanned = sendable(entries.filter(isUsers)).filter((id) => !planned.has(id))
     for (const id of unplanned) planned.add(id)
-    const { lastSyncAt, complete, todayReady, rev } = state
-    show({ waiting, problems, lastSyncAt, download: downloadOf({ complete, todayReady, rev }) })
+    const full = entries.some((entry) => isUsers(entry) && entry.failed?.code === FULL)
+    const { lastSyncAt, complete, todayReady, rev, room = null } = state
+    const download = downloadOf({ complete, todayReady, rev })
+    show({ waiting, full, room, problems, lastSyncAt, download })
     if (unplanned.length > 0 && !running) soon()
   }
 
@@ -300,8 +322,10 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
     const wasOnline = signals.isOnline()
     show({ phase: 'syncing' })
     try {
+      await room.tryAgain()
       await push()
       await pull()
+      again ||= await room.check()
       failures = 0
       const progress = await readProgress()
       showProgress(progress)
@@ -413,6 +437,28 @@ export function startSync(store: Store, transport: Transport, options: SyncOptio
       await discardRefused(db, table, rowId)
       // The next pull brings the newest copy, if this device had none.
       soon()
+    },
+    emptyTrash: async () => {
+      /** Everything here is there, and the other way round. */
+      const syncAll = async () => {
+        await running
+        await syncOnce()
+        return !status.failing && !stopped
+      }
+      if (!(await syncAll())) return false
+      // Something that never fitted may be in the trash as well. It goes to the server now, and then for good.
+      const rounds = status.full ? 2 : 1
+      for (let round = 0; round < rounds; round++) {
+        if (round > 0) await syncAll()
+        try {
+          await reach(transport.emptyTrash())
+        } catch (error) {
+          if (!(error instanceof TransportError)) throw error
+          return false
+        }
+        await syncAll()
+      }
+      return true
     },
     signOut: async ({ discard = false } = {}) => {
       const unsent = await clearUnlessUnsent(db, discard)

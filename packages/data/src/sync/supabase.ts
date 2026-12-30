@@ -50,6 +50,9 @@ export function supabaseTransport(connect: () => Promise<SupabaseLike>, userId: 
       return rows[0]?.rev ?? 0
     },
 
+    room: async () => ask((await client()).rpc('account_room', {})),
+    emptyTrash: async () => ask((await client()).rpc('empty_trash', {})),
+
     async read(table, fromDay) {
       const rows: WireRow[] = []
       for (;;) {

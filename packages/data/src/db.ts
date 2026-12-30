@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import type { Room } from './sync/transport'
 import type { Row, TableName } from './tables'
 import type { Change } from './wire'
 
@@ -39,6 +40,10 @@ export interface SyncState {
   /** While a new device downloads: is Today's data here, and is all of it? */
   todayReady: boolean
   complete: boolean
+  /** How full the account was when the server was last asked, and when that was by the device's clock. */
+  room?: Room & { at: number }
+  /** How much was free when the server last had no room for a change. */
+  noRoomWith?: number
   /** Keys of badges earned on this device that it has not celebrated yet. */
   unseen?: string[]
 }
