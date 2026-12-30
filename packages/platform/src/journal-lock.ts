@@ -207,11 +207,14 @@ export function openJournalLock(accountId: string, device: Device = thisDevice(a
     },
     load,
 
-    /** Sets a first PIN or a new one. The journal stays open for whoever set it. */
+    /** Sets a first PIN or a new one. The journal stays open for whoever set it. Refused while it is locked. */
     setPin: async (pin: string): Promise<void> => {
       if (!isPin(pin)) throw new Error('A PIN has 4 to 6 digits')
       const salt = hex(crypto.getRandomValues(new Uint8Array(16)))
       const hash = await hashOf(pin, salt, ROUNDS)
+      // Not before the slow part, because it can lock meanwhile. Another tab may have put a lock on.
+      const isTheirs = state.phase === 'open' || (state.phase === 'off' && !marker.get())
+      if (!isTheirs) throw new Error('The journal is locked')
       const { after = 1, fingerprint = false } = kept ?? {}
       await save({
         ...{ salt, hash, rounds: ROUNDS, digits: pin.length },

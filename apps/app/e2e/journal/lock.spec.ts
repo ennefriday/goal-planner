@@ -226,6 +226,26 @@ test('Settings change the PIN and take the lock off, both only with the PIN', as
   await expect(card(page, SECRET)).toBeVisible()
 })
 
+test('a sheet for a new PIN that was left open closes when the journal locks', async ({
+  page,
+  openJournal,
+}) => {
+  await openJournal(page, [{ text: SECRET }])
+  await setPin(page)
+  await page.getByRole('button', { name: 'Change PIN' }).click()
+  await typePin(page, PIN)
+  await expect(page.getByText('Choose a PIN of 4 to 6 digits.')).toBeVisible()
+  await setHidden(page, true)
+  await page.clock.setFixedTime('2026-12-23T10:00:00')
+  await setHidden(page, false)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Unlock to change this' })).toBeVisible()
+  // The old PIN is still the right one.
+  await go(page, '/journal')
+  await typePin(page, PIN)
+  await expect(card(page, SECRET)).toBeVisible()
+})
+
 // Without the check for logged errors: a refused password and a lost connection are both logged by the browser.
 plain(
   'a forgotten PIN: signing in as the same account takes the lock off',

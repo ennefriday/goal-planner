@@ -103,6 +103,21 @@ describe('the PIN', () => {
     expect(await lock.check('22222')).toBe('right')
   })
 
+  it('no new PIN can be set while it is locked, also when it locked in the middle of that', async () => {
+    const lock = await device.start()
+    const other = await device.start()
+    await lock.setPin('1111')
+    const setting = lock.setPin('2222')
+    lock.lockNow()
+    await expect(setting).rejects.toThrow('locked')
+    await expect(lock.setPin('2222')).rejects.toThrow('locked')
+    expect(lock.state().phase).toBe('locked')
+    // A tab that hasn't noticed the lock yet can't put another one in its place.
+    expect(other.state().phase).toBe('off')
+    await expect(other.setPin('2222')).rejects.toThrow('locked')
+    expect(await lock.unlock('1111')).toBe('right')
+  })
+
   it('a lock that can no longer be read stays shut, and signing in takes it off', async () => {
     const lock = await device.start()
     await lock.setPin('1111')
@@ -183,7 +198,8 @@ describe('wrong tries', () => {
 describe('being away', () => {
   const opened = async (after: 0 | 1 | 5) => {
     const lock = await device.start()
-    await lock.setPin('4826')
+    if (lock.state().phase === 'off') await lock.setPin('4826')
+    else await lock.unlock('4826')
     await lock.change({ after })
     return lock
   }
@@ -241,7 +257,8 @@ describe('being away', () => {
 describe('nobody there, with the window still on the screen', () => {
   const opened = async (after: 0 | 1 | 5) => {
     const lock = await device.start()
-    await lock.setPin('4826')
+    if (lock.state().phase === 'off') await lock.setPin('4826')
+    else await lock.unlock('4826')
     await lock.change({ after })
     return lock
   }
