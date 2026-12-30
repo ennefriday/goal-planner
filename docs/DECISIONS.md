@@ -193,6 +193,9 @@ Newest at the bottom. "Asked" means the user chose it. "Our call" can be changed
 | 185 | A goal without a colour of its own follows its area, also when the area changes. Choosing one of the ten pins it. | The default stays what it was | Claude, from the user's wish |
 | 186 | While a goal is in the trash, its tasks and habits show their area's colour. Restoring it brings its colour back. | Nothing changes by itself when the 30 days are over | Claude |
 | 187 | A goal's colour never touches the numbers or the wall about life areas. | They are about the areas | Claude |
+| 188 | Backups go to a second, private GitHub repo, locked with a key only the owner has. | Supabase's free plan makes none, and this repo is public | The user |
+| 189 | After a crash the app asks before it sends a report. | Nothing leaves the device by itself | The user |
+| 190 | Only the owner uses Goalwren until there is a domain. | Resend without one sends to its own account only | The user |
 
 ## To recheck before release
 

@@ -26,7 +26,7 @@ const OURS: Config = {
   android: null,
   windows: null,
   webApp: null,
-  formKey: null,
+  formKey: '5d0fb261-34ef-4f1b-959a-24cbf511d0ba',
 }
 
 /** The tests build the page a second time, as if everything was out. */

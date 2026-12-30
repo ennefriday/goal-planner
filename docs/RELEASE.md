@@ -1,6 +1,6 @@
 # Release
 
-The plan for Phase 10. The user is reading it, and nothing is built before they approve it. Already chosen by them on
+The plan for Phase 10. **Approved by the user on 2026-12-30.** Also chosen by them, on
 2026-12-25: where backups are kept, asking after a crash, and that only they use Goalwren until they buy a domain.
 
 **Done when** a backup has been restored for real, and the owner uses version 1.0.0. Inviting others follows once there is
@@ -93,7 +93,8 @@ Indonesia, Singapore and Thailand on 30 September 2026, and Google says it comes
 
 ## 7. Speed on a low-cost phone
 
-Measured with three years of made-up history, on a slowed-down processor and then on the owner's phone.
+Measured with three years of made-up history, on a slowed-down processor and then on the owner's phone: a Samsung Galaxy
+A04e with Android 14.
 
 | What | At most |
 |---|---|

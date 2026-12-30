@@ -58,7 +58,6 @@ Phases 0 to 6 are built. They are done once the user has used them on their phon
 | Cloudflare: two-factor on, then part 2 of `setup/push.md` | Push (Phase 7, part 2) and the iPhone version's address |
 | Firebase web app and web push certificate: part 3 of `setup/push.md` | Reminders on an iPhone |
 | Signing key for Windows updates: `setup/windows.md` | Updates on Windows, before others get the app |
-| Model and Android version of the test phone | Phase 0 |
 
 Steps for each will be given when its phase starts. Never paste keys or passwords into chat or the repo.
 

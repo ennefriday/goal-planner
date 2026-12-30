@@ -18,3 +18,12 @@ export const LAUNCHED: Config = {
   webApp: 'https://app.goalwren.invalid/',
   formKey: '00000000-0000-0000-0000-000000000000',
 }
+
+/** Before anything is out. Said here, so that the tests don't change with what is really set in src/config.ts. */
+export const NOTHING_YET: Config = {
+  site: null,
+  android: null,
+  windows: null,
+  webApp: null,
+  formKey: null,
+}
