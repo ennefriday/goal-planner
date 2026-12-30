@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import type { Item } from '../src/database'
 import { forgetAccessToken } from '../src/google'
 import { run } from '../src/run'
-import { envWith, firebaseError, json, Outside, slot } from '../src/testing/outside'
+import { type Answer, envWith, firebaseError, json, Outside, slot } from '../src/testing/outside'
 
 /** Connects with the settings from packages/data/test-db/run.sh. */
 const admin = new Pool({ max: 2 })
@@ -166,6 +166,26 @@ it('two Workers at once send everything once', async () => {
   await wake()
   expect(sent()).toHaveLength(70)
   expect(new Set(sent().map(String)).size).toBe(70)
+})
+
+it.each<[string, () => Answer]>([
+  ['phones that take everything', () => json(200, {})],
+  ['devices that Firebase does not know', () => firebaseError(404, 'NOT_FOUND', 'UNREGISTERED')],
+])('one account with 2,000 reminders for one minute holds up nobody: %s', async (_, answer) => {
+  const quiet = user
+  user = crypto.randomUUID()
+  await admin.query('insert into auth.users (id) values ($1)', [user])
+  const list = Array.from({ length: 200 }, (_, n) => planned(n + 1, 60))
+  for (let n = 0; n < 10; n++) await save(list, crypto.randomUUID())
+  await pass('61 seconds')
+  user = quiet
+  await save([planned(1, 60), planned(2, 60)])
+  await pass('1 minute')
+  const own = `token of ${phone}`
+  outside.firebase = (token) => (token === own ? json(200, {}) : answer())
+  await wake()
+  expect(outside.sent.filter(({ token }) => token === own)).toHaveLength(2)
+  expect(outside.sent.length).toBeGreaterThan(10)
 })
 
 it('200 ordinary reminders fit in one plan', async () => {

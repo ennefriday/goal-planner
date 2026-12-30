@@ -66,6 +66,7 @@ If the Worker dies half way, the database hands the same out again after two min
 
 - A run sends at most `SENDS_PER_RUN` (in `wrangler.jsonc`), now 40. With the rest that is 44 outside requests or fewer.
   The free plan allows 50. What is left over goes a minute later.
+- When more is due than fits, accounts take turns, so one with very many reminders holds up nobody else.
 - The free plan also allows 10 ms of processor time. Measured on this project's machine, the Worker's own code takes about
   3 ms for 40 pushes. Cloudflare counts a little of the sending too, so look at **CPU time** in its dashboard once there
   are many users, and lower the number if runs end with "Exceeded CPU".
