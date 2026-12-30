@@ -1,6 +1,7 @@
 // Stops a console window from opening beside the app in Windows release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod crash;
 mod reminders;
 mod updates;
 
@@ -36,6 +37,9 @@ fn main() {
         .manage(Taps::default())
         .manage(Ready::default())
         .setup(|app| {
+            if let Err(error) = crash::watch(app.handle()) {
+                eprintln!("Crashes: {error}");
+            }
             if let Err(error) = reminders::start(app.handle()) {
                 eprintln!("Reminders: {error}");
             }
@@ -52,6 +56,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            crash::crash_take,
             reminders::reminders_allowed,
             reminders::reminders_kept,
             reminders::reminders_change,

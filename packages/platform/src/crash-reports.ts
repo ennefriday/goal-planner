@@ -132,7 +132,7 @@ const lastParts = (path: string) => path.split(/[\\/]/).slice(-4).join('/')
 function readPlace(place: { [key in keyof Place]?: unknown } | null): Place[] {
   const file = lastParts(String(place?.file))
   const [line, column, name] = [place?.line, place?.column, place?.name]
-  if (!FILE.test(file) || !Number.isInteger(line)) return []
+  if (!FILE.test(file) || !Number.isInteger(line) || Number(line) < 1) return []
   if (name !== undefined && !(typeof name === 'string' && METHOD.test(name))) return []
   return [
     {

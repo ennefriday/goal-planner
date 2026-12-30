@@ -7,12 +7,14 @@ import { reportOf } from './book'
 const KINDS: Partial<Record<string, string>> = {
   Error: 'An error',
   ANR: 'Goalwren didn’t answer',
-  NativeCrash: 'Android ended Goalwren',
   panic: 'The Windows part broke',
 }
 
 /** "TypeError: Something is undefined" */
-const faultWords = ({ type, text }: Fault) => (text ? `${type}: ${text}` : (KINDS[type] ?? type))
+function faultWords({ type, text }: Fault): string {
+  if (text) return `${type}: ${text}`
+  return type.startsWith('NativeCrash') ? 'Android ended Goalwren' : (KINDS[type] ?? type)
+}
 
 const placeWords = ({ file, line, column, name }: Place) => ({
   file: name ? `${name}, ${file}` : file,
