@@ -25,6 +25,8 @@ export default defineConfig({
     {
       command: `pnpm build && pnpm preview --port ${appPort} --strictPort`,
       url: APP,
+      // In place of our page, and nobody can ever have it (e2e/updates).
+      env: { VITE_SITE: 'https://goalwren.invalid' },
       reuseExistingServer: !process.env.CI,
     },
     {
