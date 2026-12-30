@@ -135,6 +135,7 @@ A Worker on Cloudflare, `goalwren-landing`, with files only (`apps/landing/wrang
 
 | It says | Because of |
 |---|---|
+| Who is responsible | `docs/DECISIONS.md`, 195 |
 | What is kept, also the kind of device, app version and last use | `docs/DATABASE.md`, Tables. `packages/data/src/features/devices.ts` |
 | The internet address and browser of each sign-in | Supabase's sign-in keeps both in `auth.sessions` |
 | On the device first, then Supabase | `docs/ARCHITECTURE.md`, `docs/SYNC.md` |
