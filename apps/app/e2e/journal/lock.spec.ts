@@ -168,6 +168,30 @@ test('locked at once while writing: no word is lost, and the same page opens aga
   await expect.poll(() => saved(server, me)).toEqual(['In the middle of a'])
 })
 
+test('a window that stays on the screen locks too once nobody is there, but not under someone who writes', async ({
+  page,
+  openJournal,
+}) => {
+  await openJournal(page, [{ text: SECRET }])
+  await setPin(page)
+  await goTo(page, 'Journal')
+  await newEntry(page)
+  // Two minutes, never one of them without a word.
+  for (const time of ['09:00:40', '09:01:20', '09:02:00']) {
+    await page.clock.setFixedTime(`2026-12-23T${time}`)
+    await page.keyboard.type('word ')
+  }
+  // Longer than it takes to look again whether anyone is there.
+  await page.waitForTimeout(5500)
+  await expect(paper(page)).toHaveText('word word word')
+
+  await page.clock.setFixedTime('2026-12-23T09:03:00')
+  await expect(asksForPin(page)).toBeVisible({ timeout: 8000 })
+  await expect(page.getByText('word word')).toHaveCount(0)
+  await typePin(page, PIN)
+  await expect(paper(page)).toHaveText('word word word')
+})
+
 test('Settings change the PIN and take the lock off, both only with the PIN', async ({
   page,
   openJournal,

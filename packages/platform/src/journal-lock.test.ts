@@ -238,6 +238,80 @@ describe('being away', () => {
   })
 })
 
+describe('nobody there, with the window still on the screen', () => {
+  const opened = async (after: 0 | 1 | 5) => {
+    const lock = await device.start()
+    await lock.setPin('4826')
+    await lock.change({ after })
+    return lock
+  }
+
+  it.each([
+    [0, 1],
+    [1, 1],
+    [5, 5],
+  ] as const)('set to %i, it locks after %i minutes', async (after, minutes) => {
+    const lock = await opened(after)
+    device.pass(minutes * MINUTE - 1)
+    expect(lock.state().phase).toBe('open')
+    device.pass(1)
+    expect(lock.state().phase).toBe('locked')
+  })
+
+  it('stays open for as long as someone writes', async () => {
+    const lock = await opened(1)
+    for (let n = 0; n < 30; n++) {
+      device.pass(MINUTE / 2)
+      lock.used()
+    }
+    expect(lock.state().phase).toBe('open')
+    device.pass(MINUTE)
+    expect(lock.state().phase).toBe('locked')
+    // Touching it afterwards opens nothing.
+    lock.used()
+    expect(lock.state().phase).toBe('locked')
+  })
+
+  it('a computer that slept is locked by the first touch, before that counts as someone being there', async () => {
+    const lock = await opened(5)
+    // Nothing runs while it sleeps, and the steady clock may stand still.
+    device.time.wall += 60 * MINUTE
+    lock.used()
+    expect(lock.state().phase).toBe('locked')
+  })
+
+  it('a clock that is corrected by a little closes nothing', async () => {
+    const lock = await opened(1)
+    device.time.wall -= 5000
+    lock.used()
+    device.pass(1000)
+    expect(lock.state().phase).toBe('open')
+  })
+
+  it('reading and then being away for a moment are not added up', async () => {
+    const lock = await opened(1)
+    device.pass(50_000)
+    lock.away(true)
+    device.pass(50_000)
+    lock.away(false)
+    device.pass(50_000)
+    expect(lock.state().phase).toBe('open')
+  })
+
+  it('counts from the moment it was opened, and not while there is no lock', async () => {
+    const lock = await device.start()
+    device.pass(60 * MINUTE)
+    lock.used()
+    expect(lock.state().phase).toBe('off')
+    await lock.setPin('4826')
+    lock.lockNow()
+    device.pass(60 * MINUTE)
+    await lock.unlock('4826')
+    device.pass(MINUTE / 2)
+    expect(lock.state().phase).toBe('open')
+  })
+})
+
 describe('the fingerprint', () => {
   it('only opens it when chosen, and starts the count of wrong tries again', async () => {
     const lock = await device.start()

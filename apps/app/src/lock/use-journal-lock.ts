@@ -2,6 +2,9 @@ import { type JournalLock, type LockState, openJournalLock } from '@goalwren/pla
 import { keepScreenPrivate } from '@goalwren/platform/private-screen'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react'
 
+/** What someone does who is there. Typing with a phone's keyboard, or speaking, is only an `input`. */
+const SIGNS = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'input'] as const
+
 export const LockContext = createContext<JournalLock | null>(null)
 
 /** The lock of this account, watched for as long as the account is open. Only for `SignedIn`. */
@@ -20,8 +23,11 @@ export function useOpenLock(accountId: string): JournalLock {
       if (!hidden) requestAnimationFrame(() => delete root.dataset.away)
     }
     document.addEventListener('visibilitychange', look)
+    const how = { capture: true, passive: true }
+    for (const sign of SIGNS) addEventListener(sign, lock.used, how)
     return () => {
       document.removeEventListener('visibilitychange', look)
+      for (const sign of SIGNS) removeEventListener(sign, lock.used, how)
       delete root.dataset.away
       lock.stop()
     }
