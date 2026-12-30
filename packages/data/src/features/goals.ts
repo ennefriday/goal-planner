@@ -239,10 +239,15 @@ export function goals(store: Store) {
     /** Copies a goal with everything in it, as if nothing had been done yet. Returns the new goal's id. */
     duplicate: (id: string): Promise<string> => store.write((writer) => duplicate(writer, id)),
 
-    list: async ({ archived = false } = {}): Promise<GoalSummary[]> => {
+    /** Without `archived`, the ones that are not. */
+    list: async ({
+      archived = false,
+    }: {
+      archived?: boolean | 'both'
+    } = {}): Promise<GoalSummary[]> => {
       const place = await placer(db)
       const rows = live(await db.goals.toArray())
-        .filter((goal) => Boolean(goal.archivedAt) === archived)
+        .filter((goal) => archived === 'both' || Boolean(goal.archivedAt) === archived)
         .sort(bySort)
       return Promise.all(
         rows.map(async (goal) =>
