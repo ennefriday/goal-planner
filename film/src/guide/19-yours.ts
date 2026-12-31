@@ -1,10 +1,12 @@
 import type { IconName } from '../icons'
-import { type Area, door, el, type Film, icon, NOTE, rise, tile, words } from '../kit'
+import { type Area, door, el, type Film, icon, NOTE, rise, tap, tile, words } from '../kit'
+import { cut } from '../photo'
 
-import { chapter, clear, count, heading, INTRO, phoneOn, say, windowOn } from './kit'
+import { chapter, clear, count, ground, heading, INTRO, phoneOn, say, windowOn } from './kit'
 
-export const duration = 39.3
+export const duration = 39.6
 const DARK = '#121118'
+const TINT = '#e0dcec'
 
 /** What is up to you: light or dark, your week, your areas, your things. */
 export function build(film: Film) {
@@ -34,8 +36,8 @@ function lights(film: Film, day: HTMLElement): number {
   const look = { y: 330, size: 300, x: 104, until: null }
   say(film, day, 'Light', at + 0.4, look)
   say(film, night, 'Dark', at, look)
-  say(film, day, 'by day,', at + 0.9, { ...look, y: 640, size: 120 })
-  say(film, night, 'by night,', at, { ...look, y: 640, size: 120 })
+  say(film, day, 'by day,', at + 0.9, { ...look, y: 680, size: 120 })
+  say(film, night, 'by night,', at, { ...look, y: 680, size: 120 })
   day.append(night)
 
   const [GO, LONG] = [at + 2.3, 1.8]
@@ -57,8 +59,8 @@ function lights(film: Film, day: HTMLElement): number {
   const phone = phoneOn(film, night, { x: 1330, y: 210, w: 440, at: LAST })
   phone.show('today-3-dark', 0)
   phone.box.style.background = '#302e3c'
-  const end = say(film, night, 'or as your device does.', LAST, {
-    ...{ x: 112, y: 830, size: 84, until: LAST + 2.9 },
+  const end = say(film, night, 'or as your|device does.', LAST, {
+    ...{ x: 112, y: 840, size: 84, until: LAST + 2.9 },
   })
   return end
 }
@@ -67,6 +69,7 @@ function lights(film: Film, day: HTMLElement): number {
 function week(film: Film, s: number): number {
   const { tl, cue } = film
   const box = door(film, null, s - 0.2, 90, [560, 870])
+  box.style.background = TINT
   heading(film, 1, s + 0.2)
   const [size, step] = [210, 240]
   const [x, y] = [130, 520]
@@ -75,9 +78,7 @@ function week(film: Film, s: number): number {
     const last = i === 6
     Object.assign(
       day.style,
-      last
-        ? { background: '#17161f', color: '#fff', zIndex: '2' }
-        : { background: 'var(--surface)' },
+      last ? { background: '#17161f', color: '#fff', zIndex: '2' } : { background: '#fff' },
     )
     words(day, letter, 110, { y: 50, w: size, align: 'center', fontWeight: '800' })
     tl.fromTo(day, { y: 900 }, { y: 0, duration: 0.55 }, s + 0.1 + i * 0.05)
@@ -102,7 +103,7 @@ function week(film: Film, s: number): number {
   const before = el(box, '', { x: 0, y: top, w: 1920, h: high, background: 'var(--area)' })
   before.dataset.area = 'spiritual'
   before.style.color = '#fff'
-  const after = el(box, '', { x: zero, y: top, w: 1920, h: high, background: '#e0dcec' })
+  const after = el(box, '', { x: zero, y: top, w: 1920, h: high, background: '#fff' })
   const names = [
     words(before, 'Tuesday', 100, { x: 120, y: 95, fontWeight: '800', letterSpacing: '-0.05em' }),
     words(after, 'Wednesday', 100, { x: 560, y: 95, fontWeight: '800', letterSpacing: '-0.05em' }),
@@ -135,7 +136,7 @@ function week(film: Film, s: number): number {
     w: 130,
     h: 130,
     r: 34,
-    background: '#fff',
+    background: TINT,
   })
   tick.style.color = '#3d2587'
   icon(tick, 'check', 84, { x: 23, y: 23, strokeWidth: '3' })
@@ -151,8 +152,8 @@ function week(film: Film, s: number): number {
 function areas(film: Film, s: number): number {
   const { tl, cue } = film
   const box = door(film, 'spiritual', s - 0.25, 90, [900, 700])
-  box.style.background = 'var(--bg)'
-  box.style.color = 'var(--ink)'
+  box.style.background = DARK
+  heading(film, 1, s - 0.1, '#f4f3f8')
   const all: [area: Area, glyph: IconName][] = [
     ['health', 'heart-pulse'],
     ['education', 'graduation-cap'],
@@ -199,6 +200,8 @@ function areas(film: Film, s: number): number {
 function things(film: Film, s: number): number {
   const { tl, cue } = film
   const box = door(film, null, s - 0.25, 90, [1000, 560])
+  box.style.background = TINT
+  heading(film, 1, s - 0.1, '#17161f')
   const phone = phoneOn(film, box, { x: 1180, y: 120, w: 580, at: s - 0.1 })
   phone.show('trash', 0)
   const left = { x: 120, y: 260, size: 140 }
@@ -225,44 +228,50 @@ function things(film: Film, s: number): number {
   phone.tap([300, 452, 60, 30], s + 2.6)
   tl.to([days, unit.box], { opacity: 0, y: -60, duration: 0.3, ease: 'power2.in' }, t - 0.4)
 
-  // Everything in two files.
-  phone.near([16, 150, 358, 120], t - 0.3, { zoom: 1.35, to: [1420, 330], long: 0.7 })
-  const PRESS = t + 0.9
-  phone.tap('button:Export', PRESS)
+  // Everything in two files: the app's own button, and what comes out of it.
+  tl.to(phone.box, { y: 1700, duration: 0.45, ease: 'power2.in' }, t - 0.4)
+  ground(film, box, '#3d2587', t - 0.25, { from: [1470, 500] })
+  heading(film, 1, t - 0.1, '#fff')
+  const PRESS = t + 1.15
+  const plate = el(box, '', { x: 390, y: 325, w: 1140, h: 440, r: 60, background: '#fff' })
+  cut(plate, 'settings-data', [16, 143, 358, 122], { x: 34, y: 42, scale: 3, r: 0 })
+  tl.fromTo(plate, { y: 900, rotate: 3 }, { y: 0, rotate: 0, duration: 0.6 }, t - 0.1)
+  tap(film, plate, 570, 322, PRESS, 160)
   const files: [title: string, glyph: IconName][] = [
     ['Everything', 'archive'],
     ['The journal, as text', 'file-text'],
   ]
   const sheets = files.map(([title, glyph], i) => {
-    const file = el(box, '', { x: 120, y: 600 + i * 190, w: 800, h: 160, r: 40 })
-    Object.assign(file.style, { background: '#17161f', color: '#fff', zIndex: '2' })
-    icon(file, glyph, 76, { x: 44, y: 42 })
-    words(file, title, 62, { x: 160, y: 50, letterSpacing: '-0.03em' })
+    const file = el(box, '', { x: 100 + i * 880, y: 820, w: 840, h: 170, r: 44 })
+    Object.assign(file.style, { background: '#fff', color: '#3d2587' })
+    icon(file, glyph, 84, { x: 46, y: 43 })
+    words(file, title, 68, { x: 172, y: 52, letterSpacing: '-0.03em' })
     const at = PRESS + 0.2 + i * 0.22
-    tl.fromTo(
-      file,
-      { x: 1000, y: -230 - i * 190, scale: 0.2, opacity: 0 },
-      { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.6, ease: 'glide' },
-      at,
-    )
+    const start = { x: i ? -440 : 440, y: -290, scale: 0.2, opacity: 0 }
+    tl.fromTo(file, start, { x: 0, y: 0, scale: 1, opacity: 1, duration: 0.6, ease: 'glide' }, at)
     cue(at + 0.5, 'pop', { note: 60 + i * 7 })
     return file
   })
-  const from = t
-  t = say(film, box, 'Take it all|with you.', t, { ...left, until: from + 3.7 })
-  tl.to(sheets, { x: -1100, duration: 0.4, ease: 'power2.in', stagger: 0.05 }, t - 0.45)
+  box.append(plate)
+  t = say(film, box, 'Take it all with you.', t, {
+    ...{ x: 0, y: 150, w: 1920, align: 'center', size: 130, color: '#fff', until: t + 4 },
+  })
+  tl.to([plate, ...sheets], { y: 1000, duration: 0.4, ease: 'power2.in', stagger: 0.04 }, t - 0.45)
 
   // And if it ends, all of it goes.
-  phone.show('settings-account', t - 0.35, 'push')
-  phone.near([0, 474, 390, 370], t - 0.3, { zoom: 1.25, to: [1410, 610], long: 0.8 })
-  phone.show('delete-account', t + 0.6, 'sheet')
-  phone.lift([24, 606, 342, 90], t + 1.6, t + 2.7, { by: 1.12, dx: -20 })
-  phone.lift('button:Email me a code instead', t + 2.5, t + 3.6, { by: 1.12, dx: -20 })
+  ground(film, box, TINT, t - 0.2, { from: [960, 1070] })
+  heading(film, 0, t - 0.1, '#17161f')
+  const last = phoneOn(film, box, { x: 1180, y: 120, w: 580, at: t - 0.15 })
+  last.show('settings-account', 0)
+  last.near([0, 474, 390, 370], t + 0.55, { zoom: 1.25, to: [1410, 610], long: 0.8 })
+  last.show('delete-account', t + 0.95, 'sheet')
+  last.lift([24, 606, 342, 90], t + 1.6, t + 2.7, { by: 1.12, dx: -20 })
+  last.lift('button:Email me a code instead', t + 2.5, t + 3.6, { by: 1.12, dx: -20 })
   t = say(film, box, 'Or delete|it all.', t, { ...left, until: t + 4.7 })
   say(film, box, 'With your password or a code. Everything goes, here and on our server.', t - 4, {
     ...{ x: 124, y: 610, w: 820, size: 59, until: t },
   })
-  clear(film, [phone.box], t - 0.4)
+  clear(film, [last.box], t - 0.4)
   return t
 }
 
