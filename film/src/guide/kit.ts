@@ -535,7 +535,12 @@ export function fly(
   name: string,
   spot: Spot,
   { from, to, at, long = 0.75 }: { from: number[]; to: number[]; at: number; long?: number },
-  { r = 18, ease = 'glide', turn = 0 }: { r?: number; ease?: string; turn?: number } = {},
+  {
+    r = 18,
+    ease = 'glide',
+    turn = 0,
+    quiet = false,
+  }: { r?: number; ease?: string; turn?: number; quiet?: boolean } = {},
 ): HTMLElement {
   const [, , w] = typeof spot === 'string' ? place(name, spot) : spot
   const [x = 0, y = 0, wide = w] = to
@@ -549,7 +554,7 @@ export function fly(
     { x: 0, y: 0, scale: 1, rotate: 0, duration: long, ease },
     at,
   )
-  cue(at, 'sweep', { long: long * 0.8, gain: 0.35 })
+  if (!quiet) cue(at, 'sweep', { long: long * 0.8, gain: 0.35 })
   return piece
 }
 

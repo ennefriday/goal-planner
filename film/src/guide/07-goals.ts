@@ -98,7 +98,11 @@ export function build(film: Film) {
     const y = 120 + r * 455
     const at = t + 0.15 + i * 0.09
     const move = { from: [x, y + 1000, w], to: [x, y, w], at, long: 0.6 }
-    const piece = fly(film, box, 'goals-cards-long', key, move, { ease: 'out', turn: 8 })
+    const piece = fly(film, box, 'goals-cards-long', key, move, {
+      ease: 'out',
+      turn: 8,
+      quiet: true,
+    })
     piece.style.zIndex = '2'
     cue(at + 0.15, 'pop', { note: [69, 74, 67, 72, 79][i] ?? 69, gain: 0.8 })
     const [px, py, pw] = phone.seen(key, HOME)

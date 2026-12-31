@@ -99,7 +99,7 @@ export function build(film: Film) {
   // The day goes by.
   t = s
   ground(1, t - 0.2, `inset(${H + 40}px 1px 40px 2px round 0px)`)
-  phone.near([16, 640, 358, 230], t - 0.35, { zoom: 1.45, to: [1400, 2100], long: 0.6 })
+  phone.near([16, 640, 358, 230], t - 0.35, { zoom: 1.45, to: [1400, 3000], long: 0.6 })
   const night = { ...left, color: '#fff' }
   const ask = say(film, box, 'How was today?', t + 0.35, {
     ...{ x: 0, y: 190, w: W, align: 'center', size: 170, color: '#fff', until: t + 2.6 },
@@ -114,7 +114,12 @@ export function build(film: Film) {
     const at = t + 0.55 + i * 0.09
     cue(at + 0.2, 'tick', { note: 62 + i * 2, gain: 0.7, pan: i / 2 - 1 })
     const move = { from: [x, H + 100, wide], to: [x, 470, wide], at, long: 0.6 }
-    return fly(film, box, 'evening-card', face(i), move, { r: 13, ease: 'out', turn: i * 4 - 8 })
+    return fly(film, box, 'evening-card', face(i), move, {
+      r: 13,
+      ease: 'out',
+      turn: i * 4 - 8,
+      quiet: true,
+    })
   })
   s = say(film, box, 'One tap is enough.', ask, {
     ...{ x: 0, y: 190, w: W, align: 'center', size: 170, color: '#fff', until: ask + 2.6 },

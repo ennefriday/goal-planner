@@ -161,6 +161,7 @@ export function build(film: Film) {
       { from, to: [x, y, w], at, long: 0.8 },
       {
         r: 0,
+        quiet: true,
       },
     )
   })
