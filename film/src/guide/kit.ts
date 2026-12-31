@@ -767,7 +767,14 @@ export function route(
     const from = points[i] ?? ([0, 0] as const)
     const to = points[i + 1] ?? from
     const share = (long * one) / all
-    const line = link(film, parent, from, to, start, { long: share, thick, colour, ease: 'none' })
+    // At a corner both lines go on for half their width, so that it is round.
+    const [ux, uy] = [(to[0] - from[0]) / (one || 1), (to[1] - from[1]) / (one || 1)]
+    const [a, b] = [i ? thick / 2 : 0, i < lengths.length - 1 ? thick / 2 : 0]
+    const ends = [
+      [from[0] - ux * a, from[1] - uy * a],
+      [to[0] + ux * b, to[1] + uy * b],
+    ] as const
+    const line = link(film, parent, ...ends, start, { long: share, thick, colour, ease: 'none' })
     tl.to(runner, { x: to[0], y: to[1], duration: share, ease: 'none' }, start)
     start += share
     return line

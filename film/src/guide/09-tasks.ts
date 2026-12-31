@@ -1,8 +1,22 @@
-import { el, type Film, fill, leave, rise, words } from '../kit'
+import { el, type Film, fill, icon, leave, rise, words } from '../kit'
 import { cut } from '../photo'
-import { caption, card, chapter, clear, float, fly, head, INTRO, phoneOn, pop, say } from './kit'
+import {
+  badge,
+  caption,
+  card,
+  chapter,
+  clear,
+  float,
+  fly,
+  ground,
+  head,
+  INTRO,
+  phoneOn,
+  pop,
+  say,
+} from './kit'
 
-export const duration = 42
+export const duration = 43.7
 
 /** One line to write it down, five groups, a tick, and everything one task can hold. */
 export function build(film: Film) {
@@ -10,18 +24,25 @@ export function build(film: Film) {
   const box = chapter(film, 9, duration, [1360, 700])
   float(film, box)
 
-  // The line at the top of the tasks, as large as the picture.
+  // The line at the top of the tasks, as large as the picture, on the green of the chapter.
   let t = INTRO + 0.1
-  const big = 4.3
-  const [fx, fy, top] = [156, 470, 164]
-  const line = cut(box, 'tasks-quick-added', [8, top, 374, 114], { x: fx, y: fy, scale: big, r: 0 })
-  tl.fromTo(line, { y: 700 }, { y: 0, duration: 0.7 }, t)
+  head(film, 0, INTRO)
+  badge(film, 0, INTRO + 0.8)
+  ground(film, box, 'financial', INTRO - 0.4, 'up', 0.1)
+  const big = 4.7
+  const [fx, fy, top] = [118, 470, 172]
+  const line = el(box, '', { x: fx, y: fy, w: 358 * big, h: 104 * big })
   const part = (name: string, [x, y, w, h]: [number, number, number, number], r = 0) =>
-    cut(line, name, [x, y, w, h], { x: (x - 8) * big, y: (y - top) * big, scale: big, r })
-  const title = { x: 160, y: 200, size: 170 }
+    cut(line, name, [x, y, w, h], { x: (x - 16) * big, y: (y - top) * big, scale: big, r })
+  part('tasks-quick-added', [16.3, 172.4, 357.4, 51.2], 15)
+  part('tasks-quick-added', [16, 232, 89, 44], 8)
+  part('tasks-quick-added', [113, 232, 77, 44], 8)
+  part('tasks-quick-added', [198, 232, 106, 44], 8)
+  tl.fromTo(line, { y: 700 }, { y: 0, duration: 0.7 }, t)
+  const title = { x: 112, y: 160, size: 200, color: '#0e2118' }
   let s = say(film, box, 'Type it. Press Enter.', t + 0.15, { ...title, until: t + 4 })
   const blank = el(line, '', {
-    ...{ x: 58 * big, y: 20 * big, w: 100 * big, h: 26 * big, background: 'var(--surface)' },
+    ...{ x: 50 * big, y: 12 * big, w: 100 * big, h: 28 * big, background: 'var(--surface)' },
   })
   const typed = part('tasks-quick-add', [67, 184, 196, 28])
   const enter = part('tasks-quick-add', [325, 175, 46, 46], 8)
@@ -43,6 +64,7 @@ export function build(film: Film) {
   tl.to(line, { y: -1300, duration: 0.55, ease: 'power2.in' }, t - 0.45)
 
   // The groups: the words on the left go with the list on the right.
+  ground(film, box, '#e4f7ee', t - 0.45, 'right')
   const phone = phoneOn(film, box, { x: 1130, y: 120, w: 640, at: t - 0.35 })
   phone.show('tasks-long', 0)
   phone.near([0, 240, 390, 330], t + 0.45, { zoom: 1.45, to: [1420, 540], long: 0.7 })
@@ -131,7 +153,7 @@ export function build(film: Film) {
   // One task opens, and its sheet unfolds over the whole picture.
   t = s
   phone.show('task-before-tick', t - 0.3)
-  phone.move(t - 0.35, { x: 1060, y: 110, zoom: 1, long: 0.7 })
+  phone.near([0, 0, 390, 844], t - 0.35, { zoom: 1, to: [1380, 781], long: 0.7 })
   const gone = say(film, box, 'Open one|for more.', t + 0.1, {
     ...{ x: 116, y: 380, size: 170, until: t + 2.6 },
   })
@@ -140,6 +162,8 @@ export function build(film: Film) {
   phone.scroll(490, t + 1.3, 0.7)
   t = gone - 0.2
   head(film, 0, t + 0.4)
+  const sheet = ground(film, box, '#fff', t + 0.1, 'up')
+  box.insertBefore(sheet, phone.box)
   const pieces = [
     [[14, 600, 356, 50], 80, 160, 846],
     [[24, 662, 342, 240], 104, 320, 798],
@@ -165,7 +189,7 @@ export function build(film: Film) {
       },
     )
   })
-  phone.move(t + 0.15, { x: 1060, y: 1400, zoom: 0.95, long: 0.8 })
+  phone.near([0, 0, 390, 844], t + 0.15, { zoom: 0.95, to: [1380, 2700], long: 0.8 })
 
   // The reminder stays and opens.
   t += 4.1
@@ -189,31 +213,33 @@ export function build(film: Film) {
 
   // The last item of a checklist offers to finish the task.
   t = s
-  head(film, 1, t)
+  ground(film, box, '#fde6e3', t - 0.35, 'left')
   const items = ['Check the date', 'Choose the 10 km', 'Pay the entry fee', 'Print my number']
   const list = items.map((name, i) => {
-    const at = { x: 110, y: 212 + i * 172, w: 800, h: 146 }
+    const at = { x: 110, y: 160 + i * 190, w: 860, h: 150 }
     const item = card(box, 'health', at, { name, ring: true, size: 56 })
     tl.fromTo(item.box, { x: -1100 }, { x: 0, duration: 0.6 }, t + i * 0.08)
+    item.box.style.setProperty('--area-tint', '#fff')
     if (i < 2) fill(film, item, 0.1, true)
     return item
   })
   cue(t + 0.1, 'whoosh', { long: 0.5, gain: 0.5 })
-  const right = { x: 1020, y: 360, size: 122 }
+  const right = { x: 1080, y: 340, size: 118 }
   s = say(film, box, 'All ticked?|It offers to|finish the task.', t + 0.3, {
     ...right,
-    until: t + 4.7,
+    until: t + 4.5,
   })
   for (const [i, item] of list.slice(2).entries()) fill(film, item, t + 1.2 + i * 0.55)
   const JOIN = t + 2.5
   for (const [i, item] of list.entries())
-    tl.to(item.box, { y: (1.5 - i) * 172, duration: 0.45, ease: 'glide' }, JOIN + i * 0.02)
+    tl.to(item.box, { y: (1.5 - i) * 190, duration: 0.45, ease: 'glide' }, JOIN + i * 0.02)
   const whole = card(
     box,
     'health',
-    { x: 90, y: 380, w: 840, h: 300 },
-    { kind: 'Task', name: 'Sign up for the race', glyph: 'circle-check', ring: true, size: 76 },
+    { x: 90, y: 360, w: 900, h: 340 },
+    { kind: 'Task', name: 'Sign up for the race', glyph: 'circle-check', ring: true, size: 84 },
   )
+  whole.box.style.setProperty('--area-tint', '#fff')
   pop(film, whole.box, JOIN + 0.35, 67)
   tl.to(
     list.map((item) => item.box),
@@ -222,15 +248,31 @@ export function build(film: Film) {
   )
   fill(film, whole, JOIN + 1.15)
 
+  // It takes the whole picture.
+  t = s - 0.15
+  const over = ground(film, box, 'health', t, [90, 360, 900, 340])
+  over.style.color = 'var(--on-area)'
+  const finished = words(over, 'Done.', 560, {
+    ...{ x: 150, y: 260, fontWeight: '800', letterSpacing: '-0.06em' },
+  })
+  rise(film, finished.all, t + 0.3)
+  const tick = icon(over, 'check', 430, { x: 1440, y: 350 })
+  tick.style.strokeWidth = '3'
+  tl.fromTo(tick, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'pop' }, t + 0.5)
+  cue(t + 0.55, 'shine')
+
   // What is due stands on Today too.
-  t = s
-  tl.to(whole.box, { x: -1100, duration: 0.5, ease: 'power2.in' }, t - 0.4)
-  phone.show('today-long', t - 0.5)
-  phone.scroll(306, t - 0.45, 0.1)
-  phone.near([16, 780, 358, 240], t - 0.35, { zoom: 1.55, to: [1360, 540], long: 0.9 })
-  const left = { x: 116, y: 390, size: 168 }
-  s = say(film, box, 'Due today?|It’s on Today.', t + 0.3, { ...left, size: 128, until: t + 2.8 })
-  phone.lift('row:Buy running shoes', t + 0.9, s - 0.2, { by: 1.08 })
-  say(film, box, 'Late?|It says so.', s, { ...left, size: 150, until: null })
-  phone.lift('row:Renew my library card', s + 0.5, duration + 1, { by: 1.08 })
+  t += 1.75
+  ground(film, box, 'financial', t, 'right')
+  const today = phoneOn(film, box, { x: 1060, y: 60, w: 660, at: t + 0.05 })
+  today.show('today-long', 0)
+  today.scroll(306, 0.1, 0.1)
+  today.near([16, 780, 358, 240], t + 0.7, { zoom: 1.45, to: [1360, 560], long: 0.8 })
+  const left = { x: 112, y: 380, color: '#0e2118' }
+  s = say(film, box, 'Due today?|It’s on Today.', t + 0.35, {
+    ...{ ...left, size: 134, until: t + 3 },
+  })
+  today.lift('row:Buy running shoes', t + 1.4, s - 0.2, { by: 1.08 })
+  say(film, box, 'Late?|It says so.', s, { ...left, size: 160, until: null })
+  today.lift('row:Renew my library card', s + 0.4, duration + 1, { by: 1.08 })
 }

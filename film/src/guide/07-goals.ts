@@ -20,7 +20,7 @@ export const duration = 57.8
 /** What it is for, how it is measured, and the page of one goal from top to bottom. */
 export function build(film: Film) {
   const { tl, cue, W, H } = film
-  const box = chapter(film, 7, duration, [780, 812])
+  const box = chapter(film, 7, duration, [780, 772])
   float(film, box)
 
   // The question, and the only thing that has to be answered.
@@ -106,9 +106,9 @@ export function build(film: Film) {
   for (const [i, goal] of all.entries()) {
     const key = `card:${goal}`
     const [c, r] = [i % 3, Math.floor(i / 3)]
-    const w = 540
-    const x = (W - 3 * w - 60) / 2 + c * (w + 30) + (r ? 285 : 0)
-    const y = 34 + r * 530
+    const w = 516
+    const x = (W - 3 * w - 60) / 2 + c * (w + 30) + (r ? 273 : 0)
+    const y = 22 + r * 530
     const at = t + 0.2 + i * 0.08
     const move = { from: [x, y + 1100, w], to: [x, y, w], at, long: 0.6 }
     // A hair smaller than the card, or the white of the page would show at its edge.
@@ -278,6 +278,6 @@ export function build(film: Film) {
   s = say(film, box, 'It asks. You decide.', t + 2.7, {
     ...{ y: 392, w: W, x: 0, align: 'center', size: 124, color: '#292009', until: null },
   })
-  tap(film, box, 780, 812, duration - 0.8, 130)
+  tap(film, box, 780, 772, duration - 0.8, 130)
 }
 const BOLD = { fontWeight: '800', letterSpacing: '-0.055em' }
