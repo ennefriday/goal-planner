@@ -8,6 +8,7 @@ import {
   float,
   fly,
   ground,
+  head,
   INTRO,
   note,
   phoneOn,
@@ -24,9 +25,19 @@ export function build(film: Film) {
   float(film, box)
 
   // The question, and the only thing that has to be answered.
-  let t = INTRO + 0.15
-  say(film, box, 'What do you|want to|achieve?', t, { x: 116, y: 176, size: 262, until: t + 2.6 })
+  let t = INTRO + 0.1
+  head(film, 0, INTRO)
+  badge(film, 0, INTRO + 0.8)
+  ground(film, box, 'career', INTRO - 0.4, 'up', 0.1)
+  say(film, box, 'What do you|want to|achieve?', t, {
+    x: 116,
+    y: 176,
+    size: 262,
+    color: '#fff',
+    until: t + 2.6,
+  })
   t += 2.15
+  ground(film, box, '#dbe3f7', t + 0.1, 'up')
   const phone = phoneOn(film, box, { x: 640, y: 150, w: 640, at: t })
   phone.show('goal-new-empty', 0)
   phone.near([24, 372, 342, 80], t + 0.75, { zoom: 2.3, to: [960, 430], long: 0.8 })
@@ -68,7 +79,6 @@ export function build(film: Film) {
     ['education', 'By hand', 100, 'Set by hand', 74],
   ] as const
   const thirds: HTMLElement[] = []
-  badge(film, 0, t)
   for (const [i, [area, name, part, text, tone]] of ways.entries()) {
     const at = t - 0.1 + i * 0.75
     const third = el(box, 'tile', { x: i * 640 - 20, y: -40, w: 680, h: H + 80 })

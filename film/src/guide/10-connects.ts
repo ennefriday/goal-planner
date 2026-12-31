@@ -157,7 +157,7 @@ export function build(film: Film) {
   function sum(from: number): number {
     ground(film, box, '#fff6df', from, 'right')
     const strip = el(box, '', { inset: '0' })
-    const s = say(film, box, 'Pass my exam.|How far is it?', from + 0.25, {
+    const s = say(film, box, 'Pass my exam.|How far is it?', from + 0.45, {
       ...{ x: 110, y: 270, size: 250, until: from + 2.3 },
     })
     const start = s - 0.35
