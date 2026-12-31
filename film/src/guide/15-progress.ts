@@ -1,12 +1,21 @@
-import { el, type Film, rise, words } from '../kit'
+import { el, type Film } from '../kit'
 import { cut } from '../photo'
-import { chapter, count, INTRO, phoneOn, say } from './kit'
+import { chapter, count, heading, INTRO, phoneOn, say } from './kit'
 
-export const duration = 46.9
+export const duration = 47.5
 type Box = [x: number, y: number, w: number, h: number]
 const OUT = 'inset(100% 0% 0% 0%)'
 const AWAY = 'inset(0% 100% 0% 0%)'
 const ALL = 'inset(0% 0% 0% 0%)'
+
+/** Photographs are black on white. On a colour the white goes, and on near-black they are turned round, as the dark theme is. */
+const onColour = (node: HTMLElement) => {
+  node.style.mixBlendMode = 'multiply'
+}
+const onDark = (node: HTMLElement) => {
+  Object.assign(node.style, { mixBlendMode: 'screen', filter: 'invert(1) hue-rotate(180deg)' })
+}
+const [INK, PAPER] = ['#17161f', '#f4f3f8']
 
 /** One long wall of the app's own charts. The camera goes from one question to the next, and each one draws its answer. */
 export function build(film: Film) {
@@ -15,20 +24,27 @@ export function build(film: Film) {
   const world = el(box, '', { inset: '0' })
   let [col, row] = [0, 0]
   /** The next picture lies beside, under or over this one, and the camera goes there. */
-  const go = (right: number, down: number, at: number) => {
+  const go = (right: number, down: number, at: number, colour: string, head = INK) => {
     col += right
     row += down
     tl.to(world, { x: -col * W, y: -row * H, duration: 0.85, ease: 'glide' }, at - 0.45)
     cue(at - 0.45, 'whoosh', { long: 0.8, gain: 0.45, pan: right * 0.5 })
-    return el(world, '', { x: col * W, y: row * H, w: W, h: H })
+    heading(film, 1, at - 0.05, head)
+    return el(world, '', {
+      x: col * W,
+      y: row * H,
+      w: W,
+      h: H,
+      background: colour,
+      overflow: 'hidden',
+    })
   }
-  const big = { fontWeight: '800', letterSpacing: '-0.05em' }
 
   // How much got done: a week, a month, a year.
   let at = INTRO + 0.15
-  let page = el(world, '', { inset: '0' })
-  say(film, page, 'How much|got done?', at, { x: 120, y: 330, size: 140, until: null })
-  const by = 2.45
+  let page = el(world, '', { inset: '0', background: '#dbe3f7' })
+  say(film, page, 'How much|got done?', at, { x: 90, y: 200, size: 116, until: null })
+  const by = 3.35
   for (const [i, [unit, top]] of (
     [
       ['week', 372],
@@ -38,139 +54,153 @@ export function build(film: Film) {
   ).entries()) {
     const name = `progress-${unit}-long`
     const from = at + 0.2 + i * 2.05
-    const until = from + 2.05
-    const group = el(page, '', { x: 910, y: 0 })
-    cut(group, name, [16, 96, 358, 52], { x: 0, y: 150, scale: by, r: 14 })
-    cut(group, name, [16, 292, 358, 62], { x: 0, y: 310, scale: by, r: 0 })
+    const group = el(page, '', { inset: '0' })
+    onColour(group)
+    cut(group, name, [16, 96, 358, 52], { x: 655, y: 130, scale: by, r: 14 })
+    cut(group, name, [16, 293, 120, 40], { x: 84, y: 520, scale: 4.6, r: 0 })
+    if (unit !== 'year') cut(group, name, [16, 333, 262, 24], { x: 90, y: 730, scale: 2.05, r: 0 })
     tl.fromTo(group, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'none' }, from)
-    if (i < 2) tl.to(group, { opacity: 0, duration: 0.12, ease: 'none' }, until)
-    bars(
-      film,
-      group,
-      name,
-      [16, top, 358, 556 - top],
-      unit === 'year' ? 12 : unit === 'week' ? 7 : 5,
-      from,
-      {
-        ...{ x: 0, y: 470 + (top - 372) * by, scale: by },
-      },
-    )
+    if (i < 2) tl.to(group, { opacity: 0, duration: 0.12, ease: 'none' }, from + 2.05)
+    const n = { week: 7, month: 5, year: 12 }[unit]
+    const to = { x: 655, y: 385 + (top - 372) * by, scale: by }
+    bars(film, group, name, [16, top, 358, 556 - top], n, from, to)
   }
 
-  // The year, as one long row, and then for one habit alone.
-  at += 6.9
-  page = go(1, 0, at)
-  say(film, page, 'Which days were full?', at, { x: 120, y: 190, size: 130, until: at + 2.9 })
+  // The year, as one long row. An edge goes through it, and behind it is one habit alone.
+  at += 6.8
+  page = go(1, 0, at, '#121118', PAPER)
+  const one = el(page, '', { inset: '0', background: '#ffc93a' })
+  const EDGE = at + 2.75
+  tl.fromTo(one, { clipPath: AWAY }, { clipPath: ALL, duration: 1.4, ease: 'none' }, EDGE)
+  heading(film, 1, EDGE + 0.2, INK)
+  cue(EDGE, 'rise', { long: 1.4, gain: 0.5 })
+  const words1 = { x: 120, y: 190, size: 130, until: null }
+  say(film, page, 'Which days were full?', at, { ...words1, color: PAPER })
+  say(film, one, 'And for one habit?', at, words1)
+  page.append(one)
+  el(one, '', { x: 36, y: 410, w: 1848, h: 354, r: 56, background: '#fff' })
   const halves: Box[] = [
     [14, 134, 362, 120],
     [14, 261, 362, 120],
   ]
-  for (const [n, name] of ['block-year', 'block-year-habit'].entries())
-    for (const [i, half] of halves.entries()) {
-      const part = cut(page, name, half, { x: 60 + i * 905, y: 440, scale: 2.5, r: 0 })
-      const from = at + (n ? 2.75 : -0.1) + i * 0.62
-      // The two halves are one row here, so July is named once.
-      if (!i) el(part, '', { x: 340 * 2.5, y: 0, w: 60, h: 44, background: '#fff' })
-      tl.fromTo(part, { clipPath: AWAY }, { clipPath: ALL, duration: 0.62, ease: 'none' }, from)
-      if (!i) cue(from, 'rise', { long: 1.3, gain: 0.5 })
-    }
-  const pick = cut(page, 'block-year-habit', [16, 75, 208, 46], {
-    x: 120,
-    y: 820,
-    scale: 2.6,
-    r: 14,
-  })
-  tl.fromTo(pick, { scale: 0 }, { scale: 1, duration: 0.45, ease: 'pop' }, at + 2.6)
-  say(film, page, 'And for one habit?', at + 2.95, { x: 120, y: 190, size: 130, until: null })
+  for (const [i, half] of halves.entries()) {
+    const place = { x: 60 + i * 905, y: 440, scale: 2.5, r: 0 }
+    const [all, habit] = [
+      cut(page, 'block-year', half, place),
+      cut(one, 'block-year-habit', half, place),
+    ]
+    page.insertBefore(all, one)
+    onDark(all)
+    // The two halves are one row here, so July is named once.
+    if (!i)
+      for (const part of [all, habit])
+        el(part, '', { x: 340 * 2.5, w: 60, h: 44, background: '#fff' })
+    const from = at - 0.1 + i * 0.62
+    tl.fromTo(all, { clipPath: AWAY }, { clipPath: ALL, duration: 0.62, ease: 'none' }, from)
+  }
+  cue(at - 0.1, 'rise', { long: 1.3, gain: 0.5 })
+  cut(one, 'block-year-habit', [16, 76, 207, 44], { x: 120, y: 826, scale: 2.9, r: 14 })
 
   // How steady each habit is.
   at += 6
-  page = go(0, 1, at)
-  say(film, page, 'How steady is each habit?', at, { x: 120, y: 180, size: 120, until: null })
+  page = go(0, 1, at, '#1f4fd0', PAPER)
+  say(film, page, 'How steady is each habit?', at, {
+    x: 90,
+    y: 170,
+    size: 120,
+    until: null,
+    color: '#fff',
+  })
   for (let i = 0; i < 6; i++) {
-    const place = { x: 90 + (i % 2) * 890, y: 390 + Math.floor(i / 2) * 215, scale: 2.36 }
-    const spot: Box = [14, 100 + i * 88.7, 362, 74]
-    const line = cut(page, 'block-habits', spot, { ...place, r: 0 })
-    const from = at - 0.25 + i * 0.1
-    tl.fromTo(line, { y: 700 }, { y: 0, duration: 0.55 }, from)
-    const lid = el(line, '', {
-      x: 53 * 2.36,
-      y: 31 * 2.36,
-      w: 268 * 2.36,
-      h: 16 * 2.36,
+    const place = { x: 60 + (i % 2) * 910, y: 350 + Math.floor(i / 2) * 226 }
+    const card = el(page, '', {
+      ...place,
+      w: 890,
+      h: 206,
+      r: 40,
       background: '#fff',
+      overflow: 'hidden',
     })
-    tl.fromTo(
-      lid,
-      { scaleX: 1, transformOrigin: '100% 50%' },
-      { scaleX: 0, duration: 0.9, ease: 'power2.out' },
-      from + 0.45,
-    )
+    const line = cut(card, 'block-habits', [14, 100 + i * 88.7, 362, 74], {
+      x: 18,
+      y: 16,
+      scale: 2.36,
+      r: 0,
+    })
+    const from = at - 0.25 + i * 0.1
+    tl.fromTo(card, { y: 800 }, { y: 0, duration: 0.55 }, from)
+    const lid = el(line, '', { x: 125, y: 73, w: 632, h: 38, background: '#fff' })
+    const full = { scaleX: 1, transformOrigin: '100% 50%' }
+    tl.fromTo(lid, full, { scaleX: 0, duration: 0.9, ease: 'power2.out' }, from + 0.45)
     cue(from + 0.5, 'tick', { note: 60 + i * 2, gain: 0.5 })
   }
 
-  // How far the goals moved.
+  // How far the goals moved: each on its own colour.
   at += 3.7
-  page = go(-1, 0, at)
-  say(film, page, 'How far did the goals move?', at, { x: 120, y: 180, size: 120, until: null })
-  for (let i = 0; i < 4; i++) {
-    const place = { x: 90 + (i % 2) * 890, y: 360 + Math.floor(i / 2) * 345, scale: 2.36 }
-    const from = at - 0.2 + i * 0.12
-
-    const name = cut(page, 'block-goals', [14, 82 + i * 184, 366, 72], { ...place, r: 0 })
-    tl.fromTo(name, { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.4 }, from)
-    const line = cut(page, 'block-goals', [14, 180 + i * 184, 366, 58], {
-      ...{ ...place, y: place.y + 72 * 2.36, r: 0 },
-    })
-    tl.fromTo(
-      line,
-      { clipPath: AWAY },
-      { clipPath: ALL, duration: 1.3, ease: 'power1.inOut' },
-      from + 0.25,
-    )
+  page = go(-1, 0, at, '#fff')
+  say(film, page, 'How far did the goals move?', at, { x: 90, y: 150, size: 116, until: null })
+  for (const [i, tint] of ['#e4f7ee', '#e2f3fa', '#fde6e3', '#e4f7ee'].entries()) {
+    const place = { x: (i % 2) * 960, y: 300 + Math.floor(i / 2) * 390 }
+    const part = el(page, '', { ...place, w: 960, h: 390, background: tint })
+    const from = at - 0.3 + i * 0.12
+    tl.fromTo(part, { x: i % 2 ? 960 : -960 }, { x: 0, duration: 0.6 }, from)
+    const at2 = { x: 50, scale: 2.36, r: 0 }
+    const name = cut(part, 'block-goals', [14, 82 + i * 184, 366, 72], { ...at2, y: 34 })
+    const line = cut(part, 'block-goals', [14, 180 + i * 184, 366, 58], { ...at2, y: 224 })
+    for (const piece of [name, line]) onColour(piece)
+    const draw = { clipPath: ALL, duration: 1.3, ease: 'power1.inOut' }
+    tl.fromTo(line, { clipPath: AWAY }, draw, from + 0.4)
   }
   cue(at + 0.35, 'rise', { long: 1.4, gain: 0.5 })
 
   // The tasks, and the faces of the evenings.
   at += 3.7
-  page = go(0, 1, at)
-  say(film, page, 'How many tasks,', at, { x: 120, y: 180, size: 120, until: null })
-  bars(film, page, 'block-tasks', [16, 82, 358, 182], 5, at - 0.15, { x: 120, y: 350, scale: 2.3 })
+  page = go(0, 1, at, '#edecef')
+  say(film, page, 'How many tasks,', at, { x: 90, y: 170, size: 112, until: null })
+  const tasks = el(page, '', { inset: '0' })
+  onColour(tasks)
+  bars(film, tasks, 'block-tasks', [16, 82, 358, 182], 5, at - 0.15, { x: 80, y: 340, scale: 2.3 })
   for (const [i, x] of [15.7, 138.6, 261.4].entries()) {
-    const part = cut(page, 'block-tasks', [x, 281, 112, 75], {
-      x: 120 + i * 283,
-      y: 800,
-      scale: 2.3,
-      r: 16,
-    })
+    const place = { x: 80 + i * 283, y: 815, scale: 2.3, r: 16 }
+    const part = cut(page, 'block-tasks', [x, 281, 112, 75], place)
     tl.fromTo(part, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'pop' }, at + 0.8 + i * 0.14)
     cue(at + 0.82 + i * 0.14, 'pop', { note: 57 + i * 5, gain: 0.6 })
   }
-  say(film, page, 'and how it felt?', at + 1.7, { x: 1060, y: 180, size: 120, until: null })
+  const evening = el(page, '', { x: 980, y: 0, w: 940, h: H, background: '#49b6e0' })
+  tl.fromTo(evening, { x: 940 }, { x: 0, duration: 0.6, ease: 'glide' }, at + 1.45)
+  cue(at + 1.45, 'whoosh', { long: 0.5, gain: 0.4 })
+  say(film, evening, 'and how it felt?', at + 1.7, { x: 70, y: 170, size: 112, until: null })
   for (let j = 0; j < 5; j++)
     for (let i = 0; i < 7; i++) {
-      const spot: Box = [15 + 52.05 * i, 138 + 52 * j, 50, 50]
-      const face = cut(page, 'block-mood', spot, {
-        x: 1060 + i * 112,
-        y: 370 + j * 112,
+      const holder = el(evening, '', { x: 70 + i * 116, y: 350 + j * 116, w: 106, h: 106, r: 32 })
+      Object.assign(holder.style, { background: '#fff', overflow: 'hidden' })
+      cut(holder, 'block-mood', [15 + 52.05 * i, 138 + 52 * j, 50, 50], {
+        x: 0,
+        y: 0,
         scale: 2.12,
         r: 16,
       })
+      // Only the days there are.
+      if ((!j && !i) || (j === 4 && i > 3)) holder.style.display = 'none'
+      const n = j * 7 + i
+      if (n === 5 || n === 18 || n > 22) onColour(holder)
       const from = at + 1.8 + (i + j * 7) * 0.035
-      tl.fromTo(
-        face,
-        { scale: 0, rotate: -30 },
-        { scale: 1, rotate: 0, duration: 0.35, ease: 'pop' },
-        from,
-      )
+      const pop = { scale: 1, rotate: 0, duration: 0.35, ease: 'pop' }
+      tl.fromTo(holder, { scale: 0, rotate: -30 }, pop, from)
       if ((i + j) % 3 === 0 && j < 4)
         cue(from, 'tick', { note: 62 + ((i + j * 3) % 6) * 2, gain: 0.4 })
     }
 
   // Where it went, by part of life.
   at += 4.4
-  page = go(1, 0, at)
-  say(film, page, 'Where|did it all|go?', at, { x: 120, y: 330, size: 150, until: null })
+  page = go(1, 0, at, '#121118', PAPER)
+  say(film, page, 'Where|did it all|go?', at, {
+    x: 110,
+    y: 330,
+    size: 150,
+    until: null,
+    color: PAPER,
+  })
   const walls: Box[] = [
     [15.5, 75, 142, 182.5],
     [161, 75, 107, 162],
@@ -180,34 +210,40 @@ export function build(film: Film) {
     [262, 241.5, 112, 153.5],
   ]
   for (const [i, spot] of walls.entries()) {
-    const part = cut(page, 'block-areas', spot, {
-      ...{ x: 830 + (spot[0] - 15) * 2.75, y: 130 + (spot[1] - 75) * 2.75, scale: 2.75, r: 20 },
+    const [sx, sy, sw, sh] = spot
+    const part = cut(page, 'block-areas', [sx + 1, sy + 1, sw - 2, sh - 2], {
+      ...{ x: 850 + (spot[0] - 15) * 2.8, y: 125 + (spot[1] - 75) * 2.8, scale: 2.8, r: 22 },
     })
     const from = at - 0.15 + i * 0.13
     tl.fromTo(part, { scale: 0 }, { scale: 1, duration: 0.5, ease: 'pop' }, from)
     cue(from + 0.02, 'pop', { note: [69, 57, 67, 60, 74, 60][i], gain: 0.7 })
   }
 
-  // The badges: pale until they are earned.
+  // The badges: along the ones that were earned, and back to see them all.
   at += 3.3
-  page = go(1, 0, at)
-  const kept = words(page, 'Badges, earned once and kept.', 112, { x: 120, y: 150, ...big })
-  rise(film, kept.all, at)
+  page = go(1, 0, at, '#e4e3ea')
+  say(film, page, 'Badges, earned once and kept.', at, { x: 90, y: 160, size: 116, until: null })
+  const board = el(page, '', { x: 0, y: 0, w: 2000, h: 460, transformOrigin: '0% 0%' })
+  const size = 208
   for (let i = 0; i < 15; i++) {
     // The ones that were earned stand in the first row.
     const which = [0, 1, 2, 3, 4, 5, 7, 8, 6, 9, 10, 11, 12, 13, 14][i] ?? 0
     const [c, r] = [which % 3, Math.floor(which / 3)]
-    const place = { x: 72 + (i % 8) * 224, y: 430 + Math.floor(i / 8) * 224 }
-    const holder = el(page, '', { ...place, w: 208, h: 208, r: 38, overflow: 'hidden' })
+    const place = { x: (i % 8) * 224, y: Math.floor(i / 8) * 224 }
+    const holder = el(board, '', { ...place, w: size, h: size, r: 38, overflow: 'hidden' })
     const spot: Box = [15.7 + 122.9 * c, 78.7 + 122.05 * r, 112.8, 111.8]
-    const badge = cut(holder, 'block-badges', spot, { x: 0, y: 0, scale: 208 / 111.8, r: 0 })
-    badge.style.borderRadius = '38px'
+    cut(holder, 'block-badges', spot, { x: 0, y: 0, scale: size / 111.8, r: 0 })
     const earned = i < 8
-    const from = at + (earned ? 0.5 + i * 0.16 : i * 0.03)
+    const from = at + (earned ? i * 0.3 - 0.3 : i * 0.03 - 0.3)
     tl.fromTo(holder, { scale: 0 }, { scale: 1, duration: 0.45, ease: 'pop' }, from)
     if (earned) cue(from, 'pop', { note: 57 + i * 2, gain: 0.8 })
   }
-  review(film, go(1, 0, at + 4), at + 4)
+  const close = 2.1
+  tl.set(board, { x: 90, y: 400, scale: close }, 0)
+  tl.to(board, { x: 1860 - 1776 * close, duration: 2.5, ease: 'sine.inOut' }, at + 0.3)
+  tl.to(board, { x: 72, y: 430, scale: 1, duration: 0.8, ease: 'glide' }, at + 2.95)
+  at += 4.7
+  review(film, go(1, 0, at, '#dbe3f7'), at)
 }
 
 /** The bars of a real chart grow out of its line, one after the other. */
@@ -267,6 +303,7 @@ function review(film: Film, page: HTMLElement, s: number) {
     const letter = cut(page, 'review-open', [16 + 52 * i, 514, 46, 24], {
       ...{ x: 850 + 52 * i * by, y: 40 + (514 - 272) * by + 110, scale: by, r: 0 },
     })
+    onColour(letter)
     tl.fromTo(letter, { opacity: 0 }, { opacity: 1, duration: 0.3 }, FALL + 0.3)
   }
   const number = el(page, '', { x: 112, y: 250, w: 700, fontSize: '360px', fontWeight: '800' })

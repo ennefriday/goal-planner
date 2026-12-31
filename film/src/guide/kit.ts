@@ -228,10 +228,17 @@ export interface Lift {
   from?: string
 }
 
-/** The name of the chapter and the row of tiles step back, or come again. */
-export function heading({ tl, stage }: Film, opacity: number, at: number) {
+/** The name of the chapter and the row of tiles step back, or come again. On a dark ground in another colour. */
+export function heading(
+  { tl, stage }: Film,
+  opacity: number,
+  at: number,
+  color: string | null = null,
+) {
   const head = stage.querySelector('.head')
-  if (head) tl.to(head, { opacity, duration: 0.3, ease: 'none' }, at)
+  if (!head) return
+  tl.to(head, { opacity, duration: 0.3, ease: 'none' }, at)
+  if (color) tl.to(head, { color, duration: 0.3, ease: 'none' }, at)
 }
 
 function direct(
