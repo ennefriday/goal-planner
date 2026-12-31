@@ -243,8 +243,8 @@ function direct(
       const page = el(holder, '', { inset: '0' })
       shot(page, name, { w: wide * scale })
       const { h, at: things } = photo(name)
-      const bar = things['tab:Today']
-      // The bar with the tabs doesn't scroll.
+      const bar = things.sheet ? undefined : things['tab:Today']
+      // The bar with the tabs doesn't scroll. A sheet lies over it.
       if (wide === 390 && bar && h > seen + 1)
         cut(holder, name, [0, bar[1], 390, bar[3]], { y: (seen - bar[3]) * scale, scale, r: 0 })
       const moves = {
