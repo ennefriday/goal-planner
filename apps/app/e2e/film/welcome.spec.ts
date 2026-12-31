@@ -1,0 +1,67 @@
+// biome-ignore-all lint: a tool, not a test. A new account and the welcome, for the films.
+import { signIn, signedOutTest as test } from '../signed-in'
+import { onPhone, ready, settled, shoot, TODAY } from './shoot'
+
+onPhone()
+test.use({ locale: 'en-GB', timezoneId: 'Africa/Lagos' })
+
+const button = (page: any, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' })
+const step = async (page: any, name: string) => {
+  await page.getByRole('heading', { level: 1, name }).waitFor()
+  await page.waitForTimeout(1200)
+  await ready(page)
+}
+
+test('signup', async ({ page }) => {
+  await page.clock.setFixedTime(`${TODAY}T09:00:00+01:00`)
+  await page.goto('/')
+  await step(page, 'Goalwren')
+  await shoot(page, 'signup-start')
+  await button(page, 'Use email').click()
+  await button(page, 'New here? Create an account').click()
+  await page.getByLabel('Email').fill('ada@example.com')
+  await page.getByRole('textbox', { name: 'Password' }).fill('a quiet morning')
+  await page.waitForTimeout(500)
+  await shoot(page, 'signup-email')
+  await button(page, 'Create account').click()
+  await step(page, 'Check your email')
+  await page.getByRole('textbox', { name: 'Code' }).fill('4821')
+  await shoot(page, 'signup-code')
+})
+
+test('welcome', async ({ page, server }) => {
+  const me = server.auth.addUser('ada@example.com', 'a quiet morning')
+  await signIn(page, server, me)
+  await page.clock.setFixedTime(`${TODAY}T09:00:00+01:00`)
+  await page.goto('/')
+  await step(page, 'What do you want more of?')
+  await shoot(page, 'welcome-1-empty')
+  for (const name of ['Health and fitness', 'Education', 'Mental']) await button(page, name).click()
+  await page.waitForTimeout(600)
+  await shoot(page, 'welcome-1-three')
+  await button(page, 'Next').click()
+  await step(page, 'One day I’ll…')
+  await shoot(page, 'welcome-2-empty')
+  await page.getByRole('textbox').fill('run 10 km')
+  await page.waitForTimeout(600)
+  await shoot(page, 'welcome-2-filled')
+  await button(page, 'Next').click()
+  await step(page, 'What small thing gets you there?')
+  await shoot(page, 'welcome-3-choices')
+  await page.getByRole('listitem').getByRole('button', { name: 'Walk around the block' }).click()
+  await page.waitForTimeout(600)
+  await shoot(page, 'welcome-3-chosen')
+  await button(page, 'Next').click()
+  await step(page, 'Start now?')
+  await shoot(page, 'welcome-4-before')
+  await page.getByRole('button', { name: /^Walk around the block/ }).click()
+  await step(page, 'That’s day one.')
+  await page.waitForTimeout(3000)
+  await settled(page)
+  await shoot(page, 'welcome-5-done')
+  await button(page, 'Open today').click()
+  await step(page, 'All done today')
+  await page.waitForTimeout(3000)
+  await shoot(page, 'today-after-welcome')
+})

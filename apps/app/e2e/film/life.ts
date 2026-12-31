@@ -201,7 +201,7 @@ export function life(server: FakeSupabase, me: { id: string }, options: Life = {
   const roll = () => (at = (at * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648
   add(
     'profiles',
-    { news_seen_at: seen, time_zone: 'Africa/Lagos' },
+    { display_name: 'Ada', news_seen_at: seen, time_zone: 'Africa/Lagos' },
     me.id,
     new Date().toISOString(),
   )
@@ -530,7 +530,14 @@ export function life(server: FakeSupabase, me: { id: string }, options: Life = {
 
   add(
     'routines',
-    { name: 'Morning', time: '06:00', starts_on: daysAgo(60), type: 'daily', sort: 0 },
+    {
+      name: 'Morning',
+      goal_id: goals.run,
+      time: '06:00',
+      starts_on: daysAgo(60),
+      type: 'daily',
+      sort: 0,
+    },
     routineId,
   )
   const steps = ['Wake up', 'Drink water', 'Stretch', 'Plan the day']

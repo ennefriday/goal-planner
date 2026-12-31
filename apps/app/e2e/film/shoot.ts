@@ -176,14 +176,15 @@ function hidden(): number {
   return more
 }
 
-export async function tall(page: Page) {
+export async function tall(page: Page, most = Number.POSITIVE_INFINITY) {
   const { width } = page.viewportSize()!
   for (let n = 0; n < 8; n++) {
     await page.waitForTimeout(900)
     await ready(page)
     const more = await page.evaluate(hidden)
-    if (more <= 1) break
-    await page.setViewportSize({ width, height: page.viewportSize()!.height + Math.ceil(more) })
+    const height = page.viewportSize()!.height
+    if (more <= 1 || height >= most) break
+    await page.setViewportSize({ width, height: Math.min(most, height + Math.ceil(more)) })
   }
   await page.evaluate(() => scrollTo(0, 0))
 }
@@ -191,8 +192,8 @@ export async function tall(page: Page) {
 type Shot = {
   /** More places, by the key they get. */
   at?: Record<string, Locator>
-  /** The window as tall as the page. */
-  long?: boolean
+  /** The window as tall as the page, or at most this tall. */
+  long?: boolean | number
   /** Keeps the focus ring where it is. */
   focus?: boolean
   /** Keeps the message at the bottom. */
@@ -202,7 +203,7 @@ type Shot = {
 }
 
 export async function shoot(page: Page, name: string, shot: Shot = {}) {
-  if (shot.long) await tall(page)
+  if (shot.long) await tall(page, shot.long === true ? undefined : shot.long)
   if (!shot.toast) await noToast(page)
   await expect(page.getByText('Syncing', { exact: true })).toHaveCount(0, { timeout: 20_000 })
   if (!shot.focus) await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
