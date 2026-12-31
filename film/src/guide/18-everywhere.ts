@@ -6,6 +6,7 @@ import {
   chapter,
   clamp,
   clear,
+  ground,
   heading,
   INTRO,
   phoneOn,
@@ -14,9 +15,10 @@ import {
   windowOn,
 } from './kit'
 
-export const duration = 38.2
+export const duration = 38.4
 const READ = 'tile:Read 20 minutes'
 const PRAY = 'tile:Pray'
+const PAPER = '#f4f3f8'
 type Box = [x: number, y: number, w: number, h: number]
 const HEAD: Box = [0, 60, 390, 60]
 const DESK_HEAD: Box = [280, 90, 500, 46]
@@ -53,10 +55,9 @@ function carry(
 
 /** Three devices, no connection, two changes at once. */
 export function build(film: Film) {
-  const { tl, cue } = film
+  const { cue } = film
   const box = chapter(film, 18, duration, [900, 600])
-  const ground = el(box, '', { inset: '0', background: '#e4f7ee' })
-  tl.fromTo(ground, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'none' }, INTRO + 0.1)
+  ground(film, box, '#e4f7ee', INTRO + 0.1)
 
   // The same day on three devices.
   let t = INTRO + 0.1
@@ -159,16 +160,19 @@ function iphone(film: Film, box: HTMLElement, phone: ReturnType<typeof phoneOn>,
 /** The change is kept on the device, and goes on when it can. */
 function offline(film: Film, box: HTMLElement, start: number): number {
   const { tl, cue } = film
-  heading(film, 1, start)
+  // Without a connection it is dark.
+  ground(film, box, '#121118', start - 0.15, { from: [960, 1070] })
+  heading(film, 1, start, PAPER)
   const phone = phoneOn(film, box, { x: 130, y: 130, w: 560, at: start })
+  phone.box.style.background = '#302e3c'
   phone.show('today-offline', 0)
   const win = windowOn(film, box, { x: 1040, y: 440, w: 780, at: start + 0.15 })
   win.show('desk-today', 0)
   // The way between the two, with a gap in it.
   const y = 700
   const way = [
-    el(box, '', { x: 690, y: y - 4, w: 110, h: 8, background: '#17161f' }),
-    el(box, '', { x: 930, y: y - 4, w: 110, h: 8, background: '#17161f' }),
+    el(box, '', { x: 690, y: y - 4, w: 110, h: 8, background: PAPER }),
+    el(box, '', { x: 930, y: y - 4, w: 110, h: 8, background: PAPER }),
   ] as const
   tl.fromTo(
     way[0],
@@ -183,7 +187,7 @@ function offline(film: Film, box: HTMLElement, start: number): number {
     start + 0.9,
   )
   const sign = el(box, '', { x: 790, y: y - 75, w: 150, h: 150, r: 40, zIndex: '2' })
-  Object.assign(sign.style, { background: '#17161f', color: '#fff' })
+  Object.assign(sign.style, { background: PAPER, color: '#17161f' })
   const [off, on] = [
     icon(sign, 'wifi-off', 84, { x: 33, y: 33 }),
     icon(sign, 'cloud', 88, { x: 31, y: 31 }),
@@ -191,7 +195,7 @@ function offline(film: Film, box: HTMLElement, start: number): number {
   tl.set(on, { opacity: 0 }, 0)
   tl.fromTo(sign, { scale: 0 }, { scale: 1, duration: 0.4, ease: 'pop' }, start + 1)
   cue(start + 1.05, 'tick', { note: 50 })
-  const top = { x: 790, y: 150, size: 116 }
+  const top = { x: 790, y: 150, size: 116, color: PAPER }
   let t = say(film, box, 'No connection?|Tap anyway.', start + 0.4, { ...top, until: start + 3.3 })
   const TAP = start + 2
   phone.tap(PRAY, TAP)
@@ -204,30 +208,38 @@ function offline(film: Film, box: HTMLElement, start: number): number {
     w: 64,
     h: 64,
     r: 17,
-    background: '#3d2587',
+    background: '#6a57a3',
     zIndex: '3',
   })
   tl.fromTo(wait, { scale: 0, x: -200 }, { scale: 1, x: 0, duration: 0.5, ease: 'out' }, t + 0.2)
   cue(t + 0.5, 'tick', { note: 62 })
   t = say(film, box, 'It’s kept on|your device first,', t, { ...top, until: t + 3 })
-  const ON = t + 0.35
+  const ON = t + 0.1
   tl.set(off, { opacity: 0 }, ON)
   tl.set(on, { opacity: 1 }, ON)
+  // And with it the colour comes back.
+  ground(film, box, '#58ce97', ON, { from: [865, 700] })
+  tl.to(way, { background: '#0e2118', duration: 0.2 }, ON + 0.1)
+  heading(film, 1, ON + 0.1, '#0e2118')
+
   tl.fromTo(sign, { scale: 1 }, { scale: 1.18, duration: 0.12, immediateRender: false }, ON)
   tl.to(
     sign,
-    { scale: 1, background: '#58ce97', color: '#0e2118', duration: 0.35, ease: 'pop' },
+    { scale: 1, background: '#17161f', color: '#58ce97', duration: 0.35, ease: 'pop' },
     ON + 0.12,
   )
   cue(ON, 'pop', { note: NOTE.financial })
   phone.change('today-4', [HEAD], ON + 0.1)
   tl.to(wait, { opacity: 0, duration: 0.05 }, ON + 0.55)
   const [px, py, pw, ph] = win.where(PRAY, ON)
-  carry(film, box, '#3d2587', [744, y], [px + pw / 2, py + ph / 2], ON + 0.5, 1, 190)
+  carry(film, box, '#6a57a3', [744, y], [px + pw / 2, py + ph / 2], ON + 0.5, 1, 190)
   win.change('desk-today-4', [PRAY], ON + 1.48, 'spiritual')
   win.change('desk-today-4', [DESK_HEAD], ON + 1.48)
-  t = say(film, box, 'and syncs by itself|when it can.', t, { ...top, until: t + 3.5 })
+  t = say(film, box, 'and syncs by itself|when it can.', t + 0.6, {
+    ...{ ...top, color: '#0e2118', until: t + 3.9 },
+  })
   clear(film, [phone.box, ...way, sign, win.box], t - 0.4)
+  ground(film, box, '#e4f7ee', t - 0.15, { from: [960, 1070] })
   return t
 }
 
@@ -327,6 +339,7 @@ function both(film: Film, box: HTMLElement, start: number): number {
     return page
   })
   const from = t
+  ground(film, box, '#e0dcec', t - 0.15, { from: [960, 640] })
   t = say(film, box, 'A journal text keeps both.', t, { ...top, until: t + 3.6 })
   const [a, b] = pages as [HTMLElement, HTMLElement]
   tl.to(a, { x: 330, rotate: -5, duration: 0.7, ease: 'glide' }, from + 1.7)
