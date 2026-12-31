@@ -285,13 +285,13 @@ export function life(server: FakeSupabase, me: { id: string }, options: Life = {
     [20, 31],
     [12, 38],
     [6, 40],
-    [2, 45],
+    [2, 53],
   ])
   line(goals.exam, [
     [60, 5],
-    [42, 14],
-    [25, 22],
-    [8, 38],
+    [42, 10],
+    [25, 17],
+    [8, 25],
   ])
   line(goals.house, [
     [112, 14],

@@ -56,14 +56,18 @@ export function chapter(
   n: number,
   duration: number,
   way: [x: number, y: number] = [960, 540],
+  /** When something comes before the opening: the moment and the place that the cover opens from. */
+  first?: { at: number; from: [x: number, y: number]; size: number },
 ): HTMLElement {
   const { tl, W, H, cue, stage } = film
   const [title, area] = CHAPTERS[n - 1] ?? ['', 'health']
-  const box = scene(film, 0, duration + 1)
+  const start = first?.at ?? 0
+  const shown = start + INTRO
+  const box = scene(film, first ? start + 0.6 : 0, duration + 1)
 
   const head = el(stage, '', { inset: '0', zIndex: '5' })
   const name = words(head, title, 34, { x: 150, y: 58, letterSpacing: '-0.02em' })
-  rise(film, name.all, INTRO + 0.1, { each: 0.03 })
+  rise(film, name.all, shown + 0.1, { each: 0.03 })
   const dots = el(head, '', {
     x: W - 72 - CHAPTERS.length * 24,
     y: 66,
@@ -76,13 +80,14 @@ export function chapter(
     const full = el(dot, 'solid')
     if (i < n - 1) full.style.opacity = '1'
     if (i === n - 1) {
-      tl.to(full, { opacity: 1, duration: 0.2, ease: 'none' }, INTRO + 0.35)
-      tl.fromTo(dot, { scale: 1.9 }, { scale: 1, duration: 0.5, ease: 'pop' }, INTRO + 0.35)
+      tl.to(full, { opacity: 1, duration: 0.2, ease: 'none' }, shown + 0.35)
+      tl.fromTo(dot, { scale: 1.9 }, { scale: 1, duration: 0.5, ease: 'pop' }, shown + 0.35)
     }
   }
-  tl.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'none' }, INTRO + 0.1)
+  tl.fromTo(dots, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'none' }, shown + 0.1)
 
-  const cover = el(stage, '', {
+  const cover = first ? door(film, area, start, duration + 1, first.from, first.size) : el(stage)
+  Object.assign(cover.style, {
     ...{ inset: '0', background: 'var(--area)', color: 'var(--on-area)', zIndex: '6' },
   })
   head.classList.add('head')
@@ -94,11 +99,11 @@ export function chapter(
   const big = words(cover, title, long ? 150 : 210, {
     ...{ x: 120, y: long ? 820 : 780, fontWeight: '800', letterSpacing: '-0.055em' },
   })
-  rise(film, number.all, 0.28, { duration: 0.8 })
-  rise(film, big.all, 0.5, { each: 0.09, duration: 0.8 })
-  cue(0.3, 'thud', { gain: 0.6 })
-  cue(0.5, 'pop', { note: NOTE[area] })
-  leave(film, [...number.all, ...big.all], INTRO - 0.42)
+  rise(film, number.all, start + 0.28, { duration: 0.8 })
+  rise(film, big.all, start + 0.5, { each: 0.09, duration: 0.8 })
+  cue(start + 0.3, 'thud', { gain: 0.6 })
+  cue(start + 0.5, 'pop', { note: NOTE[area] })
+  leave(film, [...number.all, ...big.all], shown - 0.42)
   tl.fromTo(
     cover,
     { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
@@ -106,9 +111,9 @@ export function chapter(
       clipPath: `inset(52px ${W - 72 - 56}px ${H - 52 - 56}px 72px round 15px)`,
       ...{ duration: 0.62, ease: 'glide' },
     },
-    INTRO - 0.12,
+    shown - 0.12,
   )
-  cue(INTRO - 0.12, 'whoosh', { long: 0.7, gain: 0.55 })
+  cue(shown - 0.12, 'whoosh', { long: 0.7, gain: 0.55 })
   const small = words(cover, `${n}`, 30, {
     x: 72,
     y: 65,
@@ -116,7 +121,7 @@ export function chapter(
     align: 'center',
     fontWeight: '800',
   })
-  rise(film, small.all, INTRO + 0.36)
+  rise(film, small.all, shown + 0.36)
 
   const next = CHAPTERS[n]
   if (next) {
@@ -202,6 +207,8 @@ export interface Near {
   zoom?: number
   long?: number
   to?: [x: number, y: number]
+  /** In degrees. Straight by itself, also after a `move` that turned it. */
+  turn?: number
 }
 export interface Take {
   x: number
@@ -284,8 +291,8 @@ function direct(
       }
       shot(page, name, { w: wide * scale })
       const { h, at: things } = photo(name)
-      const bar = things['tab:Today']
-      // The bar with the tabs doesn't scroll.
+      const bar = things.sheet ? undefined : things['tab:Today']
+      // The bar with the tabs doesn't scroll. A sheet lies over it.
       if (wide === 390 && bar && h > seen + 1)
         cut(holder, name, [0, bar[1], 390, bar[3]], { y: (seen - bar[3]) * scale, scale, r: 0 })
       const moves = {
@@ -419,7 +426,7 @@ function direct(
       )
       cue(at, 'sweep', { long, gain: 0.4 })
     },
-    near(spot, at, { zoom = 1.6, long = 0.9, to = [960, 560] as [number, number] } = {}) {
+    near(spot, at, { zoom = 1.6, long = 0.9, to = [960, 560], turn = 0 }: Near = {}) {
       header(spot ? 0 : 1, at)
       if (!spot) {
         cameras.push({ at, x: 0, y: 0, zoom: 1 })
@@ -435,7 +442,7 @@ function direct(
         y: to[1] - home[1] - (mid[1] - centre[1]) * zoom,
       }
       cameras.push({ at, ...goal, zoom })
-      tl.to(box, { scale: zoom, ...goal, duration: long, ease: 'glide' }, at)
+      tl.to(box, { scale: zoom, rotate: turn, ...goal, duration: long, ease: 'glide' }, at)
       cue(at, 'sweep', { long, gain: 0.4 })
     },
     where(spot, at) {
@@ -630,5 +637,32 @@ export function caption(
   )
   rise(film, all, at + 0.08, { each: 0.045 })
   tl.to(card, { scale: 0.6, opacity: 0, duration: 0.24, ease: 'power2.in' }, end - 0.28)
+  return end
+}
+
+/**
+ * Something written on the photograph that was shown last appears letter by letter: `spot` holds the words, and `colour` is
+ * what is behind them.
+ */
+export function letters(
+  film: Film,
+  screen: Screen,
+  [x, y, w, h]: [x: number, y: number, w: number, h: number],
+  at: number,
+  letters: number,
+  { each = 0.09, colour = 'var(--bg)' } = {},
+): number {
+  const holder = screen.glass.lastElementChild ?? screen.glass
+  const s = screen.scale
+  const cover = el(holder, '', { x: x * s, y: y * s, w: w * s, h: h * s, background: colour })
+  const caret = el(holder, '', { x: x * s, y: y * s, w: 2 * s, h: h * s, background: 'var(--ink)' })
+  const end = at + letters * each
+  for (let i = 1; i <= letters; i++) {
+    const time = at + (i - 1) * each
+    film.tl.set([cover, caret], { x: (w * s * i) / letters }, time)
+    film.tl.set(cover, { width: w * s * (1 - i / letters) }, time)
+    film.cue(time, 'type', { gain: 0.6 })
+  }
+  film.tl.set(caret, { opacity: 0 }, end + 0.35)
   return end
 }

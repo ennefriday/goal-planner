@@ -26,7 +26,14 @@ export interface Shot {
   flat: number
   /** 0 to 1: one after the other gets smaller until none is left. */
   gone: number
+  /** Another colour for a day than the one it has in the picture of the year. */
+  hue?: (day: number) => Hue | undefined
+  /** Another height, as far as the day is filled in. */
+  high?: (day: number, filled: number) => number | undefined
 }
+/** The number of the day in a column and row of the wide field, and where its middle is. */
+export const dayAt = (column: number, row: number) => row * 25 + column
+export const spotOf = (day: number): Vec3 => [(day % 25) - 12, 0, Math.floor(day / 25) - 7]
 
 export interface Blocks {
   draw: (shot: Shot) => void
@@ -69,18 +76,18 @@ export async function makeBlocks(canvas: HTMLCanvasElement, tall: boolean): Prom
   })
   const numbers = new Float32Array(DAYS * PER_BLOCK)
   return {
-    draw({ look, land, week, lit, today, area, done, flat, gone }) {
+    draw({ look, land, week, lit, today, area, done, flat, gone, hue, high: own }) {
       const camera = cameraFor(look, aspect)
       for (const [i, block] of blocks.entries()) {
         const { x, z, roll } = block
         const wait = Math.hypot(x, z) * 0.028 + roll * 0.16
         const fall = clamp((land * 1.7 - wait) / 0.8)
         const filled = done(i, roll)
-        const high = mix(mix(0.34, block.high, filled), 0.5, flat)
+        const high = own?.(i, filled) ?? mix(mix(0.34, block.high, filled), 0.5, flat)
         let place: Vec3 = [x, (1 - fall) ** 4 * 11, z]
         let size: Vec3 = [0.9, high, 0.9]
         let turn = 0
-        const [solid, pale] = colours.areas[block.area]
+        const [solid, pale] = colours.areas[hue?.(i) ?? block.area]
         let colour = mix3(pale, solid, filled)
         if (week > 0) {
           const t = smooth(week * 1.55 - roll * 0.3 - (x / 25 + 0.5) * 0.25)
