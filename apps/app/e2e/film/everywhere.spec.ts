@@ -17,6 +17,12 @@ test.describe('desk', () => {
       if (name === 'desk-progress') await page.waitForTimeout(2000)
       await shoot(page, name)
     })
+  // A tick on the phone arriving on the computer: the same screen with one fewer and one more.
+  for (const done of [2, 4])
+    test(`desk-today-${done}`, async ({ page, film }) => {
+      await film({ life: { done } })
+      await shoot(page, `desk-today-${done}`)
+    })
   test('desk-today-dark', async ({ page, film }) => {
     await film({ life: { done: 3 }, dark: true })
     await shoot(page, 'desk-today-dark')

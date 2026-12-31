@@ -28,7 +28,11 @@ export const test = app.extend<{ film: (options?: Open) => Promise<void> }>({
       const { path = '/', time = '12:20', day = TODAY, dark } = options
       if (options.life !== false) life(server, me, options.life)
       options.also?.()
-      const kept = { 'goalwren.today.held': 'yes', ...options.kept }
+      const kept = {
+        'goalwren.today.held': 'yes',
+        'goalwren.journal-lock.offered': 'yes',
+        ...options.kept,
+      }
       await page.addInitScript((kept) => {
         // Only the first time: the app's own later choices stay.
         if (sessionStorage.getItem('film')) return
@@ -193,6 +197,8 @@ type Shot = {
   focus?: boolean
   /** Keeps the message at the bottom. */
   toast?: boolean
+  /** Only this part of the screen. The places are then counted from its corner. */
+  only?: Locator
 }
 
 export async function shoot(page: Page, name: string, shot: Shot = {}) {
@@ -212,12 +218,28 @@ export async function shoot(page: Page, name: string, shot: Shot = {}) {
     at[key] = [box.x, box.y, box.width, box.height].map((v) => Math.round(v * 100) / 100)
   }
   mkdirSync(`${OUT}/json`, { recursive: true })
-  await page.screenshot({ path: `${OUT}/${name}.png` })
+  let { width: w, height: h } = size
+  let clip: { x: number; y: number; width: number; height: number } | undefined
+  if (shot.only) {
+    const box = (await shot.only.boundingBox())!
+    // A margin around the part, and nothing outside the window.
+    const x = Math.max(0, box.x - 16)
+    const y = Math.max(0, box.y - 16)
+    clip = {
+      x,
+      y,
+      width: Math.min(w - x, box.width + 32),
+      height: Math.min(h - y, box.height + 32),
+    }
+    ;({ width: w, height: h } = clip)
+    for (const [key, [left = 0, top = 0, wide = 0, high = 0]] of Object.entries(at)) {
+      if (left + wide <= x || top + high <= y || left >= x + w || top >= y + h) delete at[key]
+      else at[key] = [left - x, top - y, wide, high].map((v) => Math.round(v * 100) / 100)
+    }
+  }
+  await page.screenshot({ path: `${OUT}/${name}.png`, ...(clip && { clip }) })
   const scale = await page.evaluate(() => devicePixelRatio)
-  writeFileSync(
-    `${OUT}/json/${name}.json`,
-    JSON.stringify({ w: size.width, h: size.height, scale, at }),
-  )
+  writeFileSync(`${OUT}/json/${name}.json`, JSON.stringify({ w, h, scale, at }))
 }
 
 /** Presses and holds, as a finger does. */
