@@ -60,6 +60,8 @@ const pieces = Array.from({ length: Math.ceil(frames / PIECE) }, (_, i) => ({
   file: `${base}.part${String(i).padStart(3, '0')}.mp4`,
 }))
 const waiting = [...pieces]
+/** How far each camera has come. */
+const seen = new Map()
 async function film({ page, camera }, { a, b, file }) {
   // The moments are blended in full colour. Blended after the conversion, white would turn a little green.
   const exact = 'flags=accurate_rnd+full_chroma_int'
@@ -104,6 +106,14 @@ async function film({ page, camera }, { a, b, file }) {
     ],
     { stdio: ['pipe', 'inherit', 'inherit'] },
   )
+  // Another camera filmed what lies between. Run through it quickly: what was drawn there has to end there, too.
+  await page.evaluate(
+    ([start, stop]) => {
+      for (let time = start; time < stop; time += 0.1) window.film.seek(time)
+    },
+    [seen.get(page) ?? 0, from + a / FPS],
+  )
+  seen.set(page, from + b / FPS)
   for (let frame = a; frame < b; frame++) {
     for (let moment = 0; moment < MOMENTS; moment++) {
       const time = from + (frame + (moment / MOMENTS) * SHUTTER) / FPS
