@@ -84,7 +84,7 @@ export function name(film: Film) {
     },
   )
   const SWAP = on('and') - 0.02
-  leave(film, goalsLine.all, SWAP - 0.3, { each: 0.012 })
+  leave(film, goalsLine.all, SWAP - 0.36, { each: 0.008 })
   rise(film, habitsLine.all, starts(39, 8))
 
   // …a goal, and the habits that come to it.

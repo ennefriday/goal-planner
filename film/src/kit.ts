@@ -250,8 +250,8 @@ export function rise(
 }
 /** And out again, upwards. */
 export function leave({ tl }: Film, all: Element[], at: number, { each = 0.02, up = true } = {}) {
-  tl.to(all, { yPercent: up ? -118 : 118, duration: 0.38, ease: 'power3.in', stagger: each }, at)
-  tl.to(all, { opacity: 0, duration: 0.01, ease: 'none', stagger: each }, at + 0.37)
+  tl.to(all, { yPercent: up ? -118 : 118, duration: 0.3, ease: 'power3.in', stagger: each }, at)
+  tl.to(all, { opacity: 0, duration: 0.01, ease: 'none', stagger: each }, at + 0.29)
 }
 
 export function fill(film: Film, { solid, on, tick, box, area }: Tile, at: number, quiet = false) {
