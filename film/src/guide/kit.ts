@@ -188,6 +188,8 @@ export interface Screen {
   ) => void
   /** Where a spot is in the film, in pixels, before any camera. */
   where: (spot: Spot, at: number) => [x: number, y: number, w: number, h: number]
+  /** Where a spot is seen at that moment, after `near` and `move` have come to rest. For a phone that isn't turned. */
+  seen: (spot: Spot, at: number) => [x: number, y: number, w: number, h: number]
 }
 export interface Near {
   zoom?: number
@@ -202,6 +204,12 @@ export interface Lift {
   from?: string
 }
 
+/** The name of the chapter and the row of tiles step back (0) while something large passes there, and come again (1). */
+export function head({ stage, tl }: Film, opacity: number, at: number) {
+  const line = stage.querySelector('.head')
+  if (line) tl.to(line, { opacity, duration: 0.3, ease: 'none' }, at)
+}
+
 function direct(
   film: Film,
   box: HTMLElement,
@@ -214,11 +222,8 @@ function direct(
   const seen = glass.offsetHeight / scale
   const layers: { name: string; page: HTMLElement; at: number }[] = []
   const scrolls: { at: number; y: number; page: HTMLElement }[] = []
-  /** What is written over the picture steps back while the camera is close. */
-  const header = (opacity: number, at: number) => {
-    const head = film.stage.querySelector('.head')
-    if (head) tl.to(head, { opacity, duration: 0.3, ease: 'none' }, at)
-  }
+  const camera = [{ at: 0, x: 0, y: 0, zoom: 1 }]
+  const header = (opacity: number, at: number) => head(film, opacity, at)
   const layerAt = (at: number) => {
     const layer = layers.filter((one) => one.at <= at + 0.001).at(-1)
     if (!layer) throw new Error(`Nothing is on the screen at ${at}`)
@@ -237,8 +242,8 @@ function direct(
       shot(page, name, { w: wide * scale })
       const { h, at: things } = photo(name)
       const bar = things['tab:Today']
-      // The bar with the tabs doesn't scroll.
-      if (wide === 390 && bar && h > seen + 1)
+      // The bar with the tabs doesn't scroll. A sheet lies over it.
+      if (wide === 390 && bar && !things.sheet && h > seen + 1)
         cut(holder, name, [0, bar[1], 390, bar[3]], { y: (seen - bar[3]) * scale, scale, r: 0 })
       const moves = {
         fade: { opacity: 0 },
@@ -313,6 +318,7 @@ function direct(
     },
     move(at, { x = origin[0], y = origin[1], zoom = 1, turn = 0, long = 0.9 }) {
       header(1, at)
+      camera.push({ at, x: x - origin[0], y: y - origin[1], zoom })
       tl.to(
         box,
         {
@@ -326,6 +332,7 @@ function direct(
     near(spot, at, { zoom = 1.6, long = 0.9, to = [960, 560] as [number, number] } = {}) {
       header(spot ? 0 : 1, at)
       if (!spot) {
+        camera.push({ at, x: 0, y: 0, zoom: 1 })
         tl.to(box, { x: 0, y: 0, scale: 1, rotate: 0, duration: long, ease: 'glide' }, at)
         return
       }
@@ -335,15 +342,12 @@ function direct(
       const mid = [edge + (x + w / 2) * scale, top + (y + h / 2 - scrolled(at)) * scale] as const
       const centre = [box.offsetWidth / 2, box.offsetHeight / 2] as const
       const home = [origin[0] + centre[0], origin[1] + centre[1]] as const
-      tl.to(
-        box,
-        {
-          ...{ scale: zoom, duration: long, ease: 'glide' },
-          x: to[0] - home[0] - (mid[0] - centre[0]) * zoom,
-          y: to[1] - home[1] - (mid[1] - centre[1]) * zoom,
-        },
-        at,
-      )
+      const [dx, dy] = [
+        to[0] - home[0] - (mid[0] - centre[0]) * zoom,
+        to[1] - home[1] - (mid[1] - centre[1]) * zoom,
+      ]
+      camera.push({ at, x: dx, y: dy, zoom })
+      tl.to(box, { scale: zoom, duration: long, ease: 'glide', x: dx, y: dy }, at)
       cue(at, 'sweep', { long, gain: 0.4 })
     },
     where(spot, at) {
@@ -355,6 +359,17 @@ function direct(
         origin[1] + top + (y - scrolled(at)) * scale,
         w * scale,
         h * scale,
+      ]
+    },
+    seen(spot, at) {
+      const [x, y, w, h] = this.where(spot, at)
+      const now = camera.filter((one) => one.at <= at).at(-1) ?? { x: 0, y: 0, zoom: 1 }
+      const [mx, my] = [origin[0] + box.offsetWidth / 2, origin[1] + box.offsetHeight / 2]
+      return [
+        mx + now.x + (x - mx) * now.zoom,
+        my + now.y + (y - my) * now.zoom,
+        w * now.zoom,
+        h * now.zoom,
       ]
     },
   }
@@ -490,4 +505,42 @@ export function caption(
   rise(film, all, at + 0.08, { each: 0.045 })
   tl.to(card, { scale: 0.6, opacity: 0, duration: 0.24, ease: 'power2.in' }, end - 0.28)
   return end
+}
+
+/**
+ * A piece of a photograph travels: out of the phone (`from` is what `seen` says) or from anywhere, to `to`. Both are places
+ * in the film, and the height follows from the width.
+ */
+export function fly(
+  { tl, cue }: Film,
+  parent: Element,
+  name: string,
+  spot: Spot,
+  { from, to, at, long = 0.75 }: { from: number[]; to: number[]; at: number; long?: number },
+  { r = 18, ease = 'glide', turn = 0 }: { r?: number; ease?: string; turn?: number } = {},
+): HTMLElement {
+  const [, , w] = typeof spot === 'string' ? place(name, spot) : spot
+  const [x = 0, y = 0, wide = w] = to
+  const [fx = 0, fy = 0, narrow = w] = from
+  const piece = cut(parent, name, spot, { x, y, scale: wide / w, r })
+  piece.style.transformOrigin = '0 0'
+  tl.fromTo(piece, { opacity: 0 }, { opacity: 1, duration: 0.05, ease: 'none' }, at)
+  tl.fromTo(
+    piece,
+    { x: fx - x, y: fy - y, scale: narrow / wide, rotate: turn },
+    { x: 0, y: 0, scale: 1, rotate: 0, duration: long, ease },
+    at,
+  )
+  cue(at, 'sweep', { long: long * 0.8, gain: 0.35 })
+  return piece
+}
+
+/** The camera is never quite still: everything in `box` floats a little, so that a picture which is being read stays alive. */
+export function float(film: Film, box: HTMLElement) {
+  film.onFrame.push((time) => {
+    const x = Math.sin(time * 0.55) * 9
+    const y = Math.sin(time * 0.41 + 1) * 7
+    const scale = 1.009 + Math.sin(time * 0.7) * 0.009
+    box.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
+  })
 }
