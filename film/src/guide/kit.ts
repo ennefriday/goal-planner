@@ -170,7 +170,10 @@ export interface Screen {
   glass: HTMLElement
   /** How much larger than in the app everything is. */
   scale: number
-  /** Another photograph comes: `push` from the right, `back` from the left, `up` from below. */
+  /**
+   * Another photograph comes: `push` from the right, `back` from the left, `up` from below. With `up`, a sheet rises as in
+   * the app: the page behind it only gets darker.
+   */
   show: (name: string, at: number, how?: How) => void
   /** Down (or up) to `y`, in the app's pixels. */
   scroll: (y: number, at: number, long?: number) => void
@@ -240,7 +243,18 @@ function direct(
 
   return {
     ...{ box, glass, scale },
-    show(name, at, how = 'fade') {
+    show(name, start, way = 'fade') {
+      const sheet = way === 'up' ? photo(name).at.sheet : undefined
+      if (sheet) {
+        const dark = el(glass, '', { inset: '0', background: 'rgb(23 22 31 / 0.5)' })
+        tl.fromTo(dark, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: 'none' }, start)
+        const rising = cut(glass, name, sheet, { scale, r: 0 })
+        rising.style.borderRadius = `${28 * scale}px ${28 * scale}px 0 0`
+        tl.fromTo(rising, { y: (seen - sheet[1]) * scale }, { y: 0, duration: 0.45 }, start)
+        tl.to([dark, rising], { opacity: 0, duration: 0.01 }, start + 0.5)
+        cue(start, 'sweep', { long: 0.35, gain: 0.45 })
+      }
+      const [at, how] = sheet ? [start + 0.45, 'cut' as How] : [start, way]
       const holder = el(glass, '', { inset: '0', overflow: 'hidden', background: 'var(--bg)' })
       const page = el(holder, '', { inset: '0' })
       shot(page, name, { w: wide * scale })
@@ -269,7 +283,7 @@ function direct(
         )
       if (how === 'push' || how === 'back' || how === 'up')
         cue(at, 'sweep', { long: 0.35, gain: 0.45 })
-      layers.push({ name, page, at })
+      layers.push({ name, page, at: start })
       layers.sort((a, b) => a.at - b.at)
     },
     scroll(y, at, long = 0.9) {
@@ -560,12 +574,19 @@ export function card(
     glyph,
     ring = false,
     size = kind ? h * 0.28 : h * 0.34,
-  }: { kind?: string; name: string; glyph?: IconName; ring?: boolean; size?: number },
+    small = h * 0.17,
+  }: {
+    kind?: string
+    name: string
+    glyph?: IconName
+    ring?: boolean
+    size?: number
+    small?: number
+  },
 ): Tile {
   const box = el(parent, 'tile', { x, y, w, h, r: Math.min(h * 0.2, 40) })
   box.dataset.area = area
   const pad = Math.min(h * 0.18, 40)
-  const small = h * 0.17
   const face = (layer: HTMLElement) => {
     const lead = kind ? small * 1.15 : size
     if (glyph) icon(layer, glyph, lead, { x: pad, y: kind ? pad : (h - lead) / 2 })

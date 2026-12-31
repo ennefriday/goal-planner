@@ -108,14 +108,14 @@ export function build(film: Film) {
   }
   t = HOME + 0.2
   phone.move(t, { x: 190, y: 120, zoom: 1.05 })
-  const right = { x: 1050, y: 400, size: 160 }
+  const right = { x: 1090, y: 400, size: 152 }
   s = say(film, box, 'Cards,|or a list.', t + 0.2, { ...right, until: t + 2.8 })
   phone.tap([345, 178, 32, 32], t + 1.1)
   phone.show('goals-list', t + 1.25)
   t = say(film, box, 'Search,|filter, sort.', s, { ...right, until: s + 2.6 })
   phone.tap([302, 178, 32, 32], s + 0.45)
-  phone.show('goals-filter', s + 0.6)
-  phone.near([24, 380, 342, 340], s + 1, { zoom: 1.35, to: [540, 560] })
+  phone.show('goals-filter', s + 0.6, 'up')
+  phone.near([24, 380, 342, 340], s + 1, { zoom: 1.35, to: [600, 560] })
 
   // One card becomes its page, and the camera goes down it.
   phone.show('goals-cards-long', t - 0.2)
@@ -173,7 +173,7 @@ export function build(film: Film) {
   tl.to(page, { y: -(336 - top) * u - 1700, duration: 0.5, ease: 'power2.in' }, s - 0.4)
 
   // Its colour, and everything else it can do.
-  phone.show('goal-colour', s - 0.3)
+  phone.show('goal-colour', s - 0.3, 'up')
   phone.near([0, 552, 390, 292], s - 0.28, { zoom: 1.6, to: [1424, 560], long: 0.8 })
   t = say(film, box, 'A colour|of its own,|if you like.', s, { ...left, y: 320, until: s + 3.2 })
   phone.tap('choice:Violet', s + 1.35)
@@ -181,7 +181,7 @@ export function build(film: Film) {
   cue(s + 1.55, 'pop', { note: 57 })
   phone.near([16, 60, 358, 340], s + 1.55, { zoom: 1.6, to: [1424, 560], long: 0.8 })
 
-  phone.show('goal-menu', t - 0.15)
+  phone.show('goal-menu', t - 0.15, 'up')
   phone.near([16, 404, 358, 416], t - 0.25, { zoom: 1.4, to: [610, 555], long: 0.8 })
   const says = [
     ['Put on hold', 'Its habits can pause too.'],
