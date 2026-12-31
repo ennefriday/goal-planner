@@ -219,18 +219,21 @@ export async function build(film: Film) {
 
   // Both of them in the real app.
   const both = LEAVE + 0.3
-  const goals = phoneOn(film, box, { x: 130, y: 150, w: 500, at: both })
+  const paper = el(box, '', { inset: '0', background: 'var(--area-tint)', opacity: '0' })
+  paper.dataset.area = 'health'
+  tl.to(paper, { opacity: 1, duration: 0.5, ease: 'none' }, both)
+  const goals = phoneOn(film, box, { x: 70, y: 120, w: 590, at: both })
   goals.show('goals-cards-long', 0)
-  const days = phoneOn(film, box, { x: 1290, y: 150, w: 500, at: both + 2 })
+  const days = phoneOn(film, box, { x: 1260, y: 120, w: 590, at: both + 1.85 })
   days.show('today-0', 0)
-  const mid = { x: 640, y: 420, w: 640, align: 'center', size: 150 }
+  const mid = { x: 660, y: 330, w: 600, align: 'center', size: 226, lineHeight: '0.98' }
   let s = say(film, box, 'Your|goals', both + 0.5, { ...mid, until: both + 2.2 })
-  s = say(film, box, 'and your|days.', s, { ...mid, until: s + 2.1 })
-  s = say(film, box, 'In one|place.', s, { ...mid, until: s + 2 })
+  s = say(film, box, 'and|your|days.', s, { ...mid, y: 220, until: s + 2.1 })
+  s = say(film, box, 'In one|place.', s, { ...mid, size: 192, until: s + 2 })
 
   // And it begins.
   days.near('tile:Read 20 minutes', s - 0.35, { zoom: 2.5, to: [960, 460], long: 1.1 })
-  tl.to(goals.box, { x: -900, duration: 0.8, ease: 'power2.in' }, s - 0.4)
+  tl.to(goals.box, { x: -1000, duration: 0.8, ease: 'power2.in' }, s - 0.4)
   caption(film, box, 'It begins with one tap.', s + 0.5, { until: duration + 1 })
   days.tap('tile:Read 20 minutes', s + 1.9)
   days.change('today-3', ['tile:Read 20 minutes'], s + 1.9, 'education')
