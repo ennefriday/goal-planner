@@ -94,7 +94,7 @@ export function today(film: Film) {
 
   // The colour leaves the phone and becomes a wall. In its middle the words stay.
   const BURST = on('day', 4) - 0.06
-  leave(film, tapWords.all, on('and', 1) - 0.12)
+  leave(film, tapWords.all, on('and', 1) - 0.26)
   const watch = words(box, pick('And watch|your day', 'And watch|your day'), big, look)
   rise(film, watch.all, [on('watch'), on('watch') + 0.12, on('your', 1), on('day', 4)])
   const u = pick(240, 270)
