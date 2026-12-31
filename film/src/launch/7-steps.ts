@@ -84,8 +84,8 @@ export function steps(film: Film) {
       GO + 0.1 + i * 0.09,
     )
     // It nods when it is named, and is full when it is done.
-    tl.to(one.box, { y: pick(-26, 0), duration: 0.2, ease: 'power2.out' }, at)
-    tl.to(one.box, { y: 0, duration: 0.3 }, done)
+    tl.to(one.box, { y: pick(-26, 0), x: pick(0, 26), duration: 0.2, ease: 'power2.out' }, at)
+    tl.to(one.box, { y: 0, x: 0, duration: 0.3 }, done)
     fill(film, one, done)
     // They fall into the year that grows below.
     tl.to(
