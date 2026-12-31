@@ -8,12 +8,12 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 })
 const page = await browser.newPage({ viewport: { width: W, height: H } })
-page.on('console', (m) => m.type() === 'error' && console.log('!', m.text()))
+page.on('console', (m) => ['error', 'log'].includes(m.type()) && console.log('!', m.text()))
 page.on('pageerror', (e) => {
   console.log('!!', e.message)
   process.exit(1)
 })
-await page.goto(`http://localhost:5199/?film=${film}&shape=${shape}`)
+await page.goto(`http://localhost:${process.env.PORT ?? 5199}/?film=${film}&shape=${shape}`)
 await page.waitForFunction(() => window.film, null, { timeout: 60000 })
 const shots = []
 for (const time of times) {

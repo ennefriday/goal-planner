@@ -2,6 +2,7 @@
 import {
   type Area,
   between,
+  chance,
   clamp,
   door,
   el,
@@ -11,6 +12,7 @@ import {
   leave,
   NOTE,
   rise,
+  type Size,
   scene,
   tap as touch,
   words,
@@ -159,14 +161,17 @@ export function say(
 }
 
 type Spot = string | [x: number, y: number, w: number, h: number]
-type How = 'fade' | 'push' | 'back' | 'up' | 'cut'
+type How = 'fade' | 'push' | 'back' | 'up' | 'sheet' | 'cut'
 
 export interface Screen {
   box: HTMLElement
   glass: HTMLElement
   /** How much larger than in the app everything is. */
   scale: number
-  /** Another photograph comes: `push` from the right, `back` from the left, `up` from below. */
+  /**
+   * Another photograph comes: `push` from the right, `back` from the left, `up` from below. With `sheet` only its sheet
+   * comes from below, and the page behind it darkens.
+   */
   show: (name: string, at: number, how?: How) => void
   /** Down (or up) to `y`, in the app's pixels. */
   scroll: (y: number, at: number, long?: number) => void
@@ -174,6 +179,10 @@ export interface Screen {
   tap: (spot: Spot, at: number) => void
   /** Only these pieces change to how they are on another photograph. With a pop when `area` is given. */
   change: (after: string, spots: Spot[], at: number, area?: Area) => void
+  /** Text of another photograph is written, from left to right, with a cursor. */
+  write: (after: string, spot: Spot, at: number, long: number) => void
+  /** A piece leaves the screen for good and flies to `x`, `y` in the film, where it is `by` times as large as in the app. */
+  take: (parent: Element, spot: Spot, at: number, to: Take) => HTMLElement
   /** Lifts a piece out of the screen, nearer to the eye, and puts it back. */
   lift: (spot: Spot, at: number, until: number, more?: Lift) => HTMLElement
   /**
@@ -194,12 +203,28 @@ export interface Near {
   long?: number
   to?: [x: number, y: number]
 }
+export interface Take {
+  x: number
+  y: number
+  by: number
+  long?: number
+  r?: number
+  from?: string
+  /** For a piece that is white on white. */
+  shadow?: boolean
+}
 export interface Lift {
   by?: number
   dx?: number
   dy?: number
   r?: number
   from?: string
+}
+
+/** The name of the chapter and the row of tiles step back, or come again. */
+export function heading({ tl, stage }: Film, opacity: number, at: number) {
+  const head = stage.querySelector('.head')
+  if (head) tl.to(head, { opacity, duration: 0.3, ease: 'none' }, at)
 }
 
 function direct(
@@ -215,10 +240,11 @@ function direct(
   const layers: { name: string; page: HTMLElement; at: number }[] = []
   const scrolls: { at: number; y: number; page: HTMLElement }[] = []
   /** What is written over the picture steps back while the camera is close. */
-  const header = (opacity: number, at: number) => {
-    const head = film.stage.querySelector('.head')
-    if (head) tl.to(head, { opacity, duration: 0.3, ease: 'none' }, at)
-  }
+  const header = (opacity: number, at: number) => heading(film, opacity, at)
+  const edge = (box.offsetWidth - glass.offsetWidth) / 2
+  const lid = box.offsetHeight - glass.offsetHeight - edge
+  /** Where the camera is from which moment on, for what leaves the screen. */
+  const cameras = [{ at: Number.NEGATIVE_INFINITY, x: 0, y: 0, zoom: 1 }]
   const layerAt = (at: number) => {
     const layer = layers.filter((one) => one.at <= at + 0.001).at(-1)
     if (!layer) throw new Error(`Nothing is on the screen at ${at}`)
@@ -234,6 +260,28 @@ function direct(
     show(name, at, how = 'fade') {
       const holder = el(glass, '', { inset: '0', overflow: 'hidden', background: 'var(--bg)' })
       const page = el(holder, '', { inset: '0' })
+      if (how === 'sheet') {
+        const [, top, , high] = place(name, 'sheet')
+        shot(page, name, { w: wide * scale })
+        const cover = el(holder, '', { ...{ x: 0, y: top * scale, w: wide * scale } })
+        cover.style.height = `${high * scale}px`
+        const before = layers.at(-1)
+        if (before)
+          shot(el(cover, '', { inset: '0', overflow: 'hidden' }), before.name, {
+            w: wide * scale,
+            y: -top * scale,
+          })
+        el(cover, '', { inset: '0', background: '#17161f', opacity: '0.5' })
+        const sheet = cut(holder, name, [0, top, wide, high], { scale, r: 0 })
+        sheet.style.borderRadius = `${24 * scale}px ${24 * scale}px 0 0`
+        tl.fromTo(holder, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none' }, at)
+        tl.fromTo(sheet, { yPercent: 100 }, { yPercent: 0, duration: 0.5 }, at + 0.04)
+        tl.set(cover, { opacity: 0 }, at + 0.6)
+        cue(at, 'sweep', { long: 0.35, gain: 0.45 })
+        layers.push({ name, page, at })
+        layers.sort((a, b) => a.at - b.at)
+        return
+      }
       shot(page, name, { w: wide * scale })
       const { h, at: things } = photo(name)
       const bar = things['tab:Today']
@@ -242,6 +290,7 @@ function direct(
         cut(holder, name, [0, bar[1], 390, bar[3]], { y: (seen - bar[3]) * scale, scale, r: 0 })
       const moves = {
         fade: { opacity: 0 },
+        sheet: {},
         push: { xPercent: 100 },
         back: { xPercent: -100 },
         up: { yPercent: 100 },
@@ -290,13 +339,59 @@ function direct(
       }
       if (area) cue(at + 0.02, 'pop', { note: NOTE[area] })
     },
+    write(after, spot, at, long) {
+      const { page } = layerAt(at)
+      const [x, y, w, h] = boxOf(spot, at, after)
+      const plate = el(page, '', {
+        // On a phone the whole line, so that nothing of an empty field's own words is left.
+        ...{ x: x * scale, y: y * scale, w: (wide === 390 ? wide - 16 - x : w) * scale },
+        ...{ h: h * scale, background: 'var(--bg)', opacity: '0' },
+      })
+      const text = cut(plate, after, [x, y, w, h], { x: 0, y: 0, scale, r: 0 })
+      const cursor = el(plate, '', {
+        ...{ x: 0, y: 0, w: 2 * scale, h: h * scale, r: scale, background: 'var(--ink)' },
+      })
+      const ease = `steps(${Math.max(4, Math.round(w / 9))})`
+      tl.to(plate, { opacity: 1, duration: 0.01, ease: 'none' }, at)
+      tl.fromTo(
+        text,
+        { clipPath: 'inset(0% 100% 0% 0%)' },
+        { clipPath: 'inset(0% 0% 0% 0%)', duration: long, ease },
+        at,
+      )
+      tl.fromTo(cursor, { x: 0 }, { x: w * scale, duration: long, ease }, at)
+      tl.to(cursor, { opacity: 0, duration: 0.01, ease: 'none' }, at + long + 0.12)
+      for (let i = 0; i * 0.17 < long; i++)
+        cue(at + i * 0.17 + chance(i + at) * 0.05, 'type', { gain: 0.5 })
+    },
+    take(parent, spot, at, { x, y, by, long = 0.75, r = 18, from, shadow }) {
+      const name = from ?? layerAt(at).name
+      const [left, top, w, h] = boxOf(spot, at, name)
+      const {
+        x: dx,
+        y: dy,
+        zoom,
+      } = cameras.filter((one) => one.at <= at).at(-1) ?? { x: 0, y: 0, zoom: 1 }
+      const [cx, cy] = [box.offsetWidth / 2, box.offsetHeight / 2]
+      const fromX = origin[0] + dx + cx + (edge + left * scale - cx) * zoom
+      const fromY = origin[1] + dy + cy + (lid + (top - scrolled(at)) * scale - cy) * zoom
+      const piece = cut(parent, name, [left, top, w, h], { x, y, scale: by, r })
+      if (shadow) piece.style.boxShadow = '0 30px 70px rgb(23 22 31 / 0.2)'
+      tl.fromTo(piece, { opacity: 0 }, { opacity: 1, duration: 0.05, ease: 'none' }, at)
+      tl.fromTo(
+        piece,
+        { x: fromX - x, y: fromY - y, scale: (scale * zoom) / by, transformOrigin: '0% 0%' },
+        { x: 0, y: 0, scale: 1, duration: long, ease: 'glide' },
+        at,
+      )
+      cue(at, 'whoosh', { long, gain: 0.4 })
+      return piece
+    },
     lift(spot, at, until, { by = 1.25, dx = 0, dy = 0, r = 18, from } = {}) {
       const name = from ?? layerAt(at).name
       const [x, y, w, h] = boxOf(spot, at, name)
-      const edge = (box.offsetWidth - glass.offsetWidth) / 2
-      const top = box.offsetHeight - glass.offsetHeight - edge
       const piece = cut(box, name, [x, y, w, h], {
-        ...{ x: edge + x * scale, y: top + (y - scrolled(at)) * scale, scale, r },
+        ...{ x: edge + x * scale, y: lid + (y - scrolled(at)) * scale, scale, r },
       })
       piece.style.boxShadow = '0 30px 70px rgb(23 22 31 / 0.24)'
       tl.fromTo(piece, { opacity: 0 }, { opacity: 1, duration: 0.05, ease: 'none' }, at)
@@ -313,6 +408,7 @@ function direct(
     },
     move(at, { x = origin[0], y = origin[1], zoom = 1, turn = 0, long = 0.9 }) {
       header(1, at)
+      cameras.push({ at, x: x - origin[0], y: y - origin[1], zoom })
       tl.to(
         box,
         {
@@ -326,33 +422,27 @@ function direct(
     near(spot, at, { zoom = 1.6, long = 0.9, to = [960, 560] as [number, number] } = {}) {
       header(spot ? 0 : 1, at)
       if (!spot) {
+        cameras.push({ at, x: 0, y: 0, zoom: 1 })
         tl.to(box, { x: 0, y: 0, scale: 1, rotate: 0, duration: long, ease: 'glide' }, at)
         return
       }
       const [x, y, w, h] = boxOf(spot, at)
-      const edge = (box.offsetWidth - glass.offsetWidth) / 2
-      const top = box.offsetHeight - glass.offsetHeight - edge
-      const mid = [edge + (x + w / 2) * scale, top + (y + h / 2 - scrolled(at)) * scale] as const
+      const mid = [edge + (x + w / 2) * scale, lid + (y + h / 2 - scrolled(at)) * scale] as const
       const centre = [box.offsetWidth / 2, box.offsetHeight / 2] as const
       const home = [origin[0] + centre[0], origin[1] + centre[1]] as const
-      tl.to(
-        box,
-        {
-          ...{ scale: zoom, duration: long, ease: 'glide' },
-          x: to[0] - home[0] - (mid[0] - centre[0]) * zoom,
-          y: to[1] - home[1] - (mid[1] - centre[1]) * zoom,
-        },
-        at,
-      )
+      const goal = {
+        x: to[0] - home[0] - (mid[0] - centre[0]) * zoom,
+        y: to[1] - home[1] - (mid[1] - centre[1]) * zoom,
+      }
+      cameras.push({ at, ...goal, zoom })
+      tl.to(box, { scale: zoom, ...goal, duration: long, ease: 'glide' }, at)
       cue(at, 'sweep', { long, gain: 0.4 })
     },
     where(spot, at) {
       const [x, y, w, h] = boxOf(spot, at)
-      const edge = (box.offsetWidth - glass.offsetWidth) / 2
-      const top = box.offsetHeight - glass.offsetHeight - edge
       return [
         origin[0] + edge + x * scale,
-        origin[1] + top + (y - scrolled(at)) * scale,
+        origin[1] + lid + (y - scrolled(at)) * scale,
         w * scale,
         h * scale,
       ]
@@ -407,6 +497,57 @@ export function windowOn(
 export function clear({ tl, H, cue }: Film, targets: Element[], at: number) {
   tl.to(targets, { y: H, rotate: 4, duration: 0.5, ease: 'power2.in', stagger: 0.05 }, at)
   cue(at, 'whoosh', { long: 0.6, gain: 0.45 })
+}
+
+/** Letters that are typed. Gives the box, and the moment at which the last one stands. */
+export function typed(
+  film: Film,
+  parent: Element,
+  text: string,
+  at: number,
+  {
+    long = text.length * 0.07,
+    size = 96,
+    ...look
+  }: Look & Size & { long?: number; size?: number } = {},
+): { box: HTMLElement; end: number } {
+  const box = el(parent, '', { fontSize: `${size}px`, whiteSpace: 'pre', ...look })
+  const [shown, cursor] = [el(box, '', {}, 'span'), el(box, '', {}, 'span')]
+  for (const part of [shown, cursor]) part.style.position = 'relative'
+  Object.assign(cursor.style, {
+    ...{ display: 'inline-block', width: '0.055em', height: '0.86em', marginLeft: '0.05em' },
+    ...{ background: 'currentColor', borderRadius: '0.03em', verticalAlign: '-0.1em' },
+  })
+  const time = (i: number) => at + (i / text.length) * long
+  film.onFrame.push((now) => {
+    shown.textContent = text.slice(0, Math.floor(clamp((now - at) / long) * text.length + 0.001))
+    const writes = now > at && now < at + long
+    cursor.style.opacity =
+      now >= at - 0.4 && (writes || Math.floor(now / 0.45) % 2 === 0) ? '1' : '0'
+  })
+  for (let i = 0; i < text.length; i += 2) film.cue(time(i), 'type', { gain: 0.55 })
+  return { box, end: at + long }
+}
+
+/** A full picture shrinks to a place, such as a tile, and is gone there. */
+export function shrink(
+  { tl, W, H, cue }: Film,
+  picture: Element,
+  at: number,
+  [x, y, w, h]: [x: number, y: number, w: number, h: number],
+  { r = 20, long = 0.6 } = {},
+) {
+  tl.fromTo(
+    picture,
+    { clipPath: 'inset(0px 0px 0px 0px round 0px)' },
+    {
+      clipPath: `inset(${y}px ${W - x - w}px ${H - y - h}px ${x}px round ${r}px)`,
+      ...{ duration: long, ease: 'glide', immediateRender: false },
+    },
+    at,
+  )
+  tl.to(picture, { opacity: 0, duration: 0.12, ease: 'none' }, at + long - 0.02)
+  cue(at, 'whoosh', { long, gain: 0.5 })
 }
 
 /** A short word with a line to what it is about. `side` is where the word stands. */
