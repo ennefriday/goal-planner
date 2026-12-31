@@ -198,6 +198,8 @@ export interface Near {
   zoom?: number
   long?: number
   to?: [x: number, y: number]
+  /** In degrees. Straight by itself, also after a `move` that turned it. */
+  turn?: number
 }
 export interface Lift {
   by?: number
@@ -328,7 +330,7 @@ function direct(
       )
       cue(at, 'sweep', { long, gain: 0.4 })
     },
-    near(spot, at, { zoom = 1.6, long = 0.9, to = [960, 560] as [number, number] } = {}) {
+    near(spot, at, { zoom = 1.6, long = 0.9, to = [960, 560], turn = 0 }: Near = {}) {
       header(spot ? 0 : 1, at)
       if (!spot) {
         tl.to(box, { x: 0, y: 0, scale: 1, rotate: 0, duration: long, ease: 'glide' }, at)
@@ -343,7 +345,7 @@ function direct(
       tl.to(
         box,
         {
-          ...{ scale: zoom, duration: long, ease: 'glide' },
+          ...{ scale: zoom, rotate: turn, duration: long, ease: 'glide' },
           x: to[0] - home[0] - (mid[0] - centre[0]) * zoom,
           y: to[1] - home[1] - (mid[1] - centre[1]) * zoom,
         },
@@ -494,5 +496,32 @@ export function caption(
   )
   rise(film, all, at + 0.08, { each: 0.045 })
   tl.to(card, { scale: 0.6, opacity: 0, duration: 0.24, ease: 'power2.in' }, end - 0.28)
+  return end
+}
+
+/**
+ * Something written on the photograph that was shown last appears letter by letter: `spot` holds the words, and `colour` is
+ * what is behind them.
+ */
+export function typed(
+  film: Film,
+  screen: Screen,
+  [x, y, w, h]: [x: number, y: number, w: number, h: number],
+  at: number,
+  letters: number,
+  { each = 0.09, colour = 'var(--bg)' } = {},
+): number {
+  const holder = screen.glass.lastElementChild ?? screen.glass
+  const s = screen.scale
+  const cover = el(holder, '', { x: x * s, y: y * s, w: w * s, h: h * s, background: colour })
+  const caret = el(holder, '', { x: x * s, y: y * s, w: 2 * s, h: h * s, background: 'var(--ink)' })
+  const end = at + letters * each
+  for (let i = 1; i <= letters; i++) {
+    const time = at + (i - 1) * each
+    film.tl.set([cover, caret], { x: (w * s * i) / letters }, time)
+    film.tl.set(cover, { width: w * s * (1 - i / letters) }, time)
+    film.cue(time, 'type', { gain: 0.6 })
+  }
+  film.tl.set(caret, { opacity: 0 }, end + 0.35)
   return end
 }
