@@ -89,6 +89,7 @@ export function chapter(
   })
   head.classList.add('head')
   cover.dataset.area = area
+  cover.classList.add('badge')
   const number = words(cover, `${n}`, 620, {
     ...{ x: 108, y: 200, fontWeight: '800', letterSpacing: '-0.07em' },
   })
@@ -215,6 +216,12 @@ export interface Lift {
 export function head({ stage, tl }: Film, opacity: number, at: number) {
   const line = stage.querySelector('.head')
   if (line) tl.to(line, { opacity, duration: 0.3, ease: 'none' }, at)
+}
+
+/** So does the small tile with the number, for pictures that need all the room. */
+export function badge({ stage, tl }: Film, opacity: number, at: number) {
+  const tile = stage.querySelector('.badge')
+  if (tile) tl.to(tile, { opacity, duration: 0.3, ease: 'none' }, at)
 }
 
 function direct(
@@ -589,9 +596,9 @@ export function card(
     small?: number
   },
 ): Tile {
-  const box = el(parent, 'tile', { x, y, w, h, r: Math.min(h * 0.2, 40) })
+  const box = el(parent, 'tile', { x, y, w, h, r: Math.min(h * 0.2, Math.max(40, h * 0.13)) })
   box.dataset.area = area
-  const pad = Math.min(h * 0.18, 40)
+  const pad = Math.min(h * 0.18, Math.max(40, h * 0.12))
   const face = (layer: HTMLElement) => {
     const lead = kind ? small * 1.15 : size
     if (glyph) icon(layer, glyph, lead, { x: pad, y: kind ? pad : (h - lead) / 2 })
@@ -618,6 +625,8 @@ export function card(
   const tick = icon(on, 'check', round * 1.15, { x: w - pad - round * 1.08, y: top - round * 0.07 })
   tick.style.strokeWidth = '3'
   if (!ring) tick.style.display = 'none'
+  // Sharp at every size, however near the camera goes.
+  for (const word of box.querySelectorAll('b')) word.style.willChange = 'auto'
   return { box, solid, on, tick, area, size: h, mid: [x + w / 2, y + h / 2] }
 }
 
@@ -681,4 +690,100 @@ export function link(
   Object.assign(line.style, { background: colour, transformOrigin: '0 50%' })
   tl.fromTo(line, { scaleX: 0, rotate }, { scaleX: 1, rotate, duration: long, ease }, at)
   return line
+}
+
+const DARK: Partial<Record<Area, string>> = {
+  ...{ health: '#4d2626', education: '#504121', relationships: '#40162e', others: '#32303a' },
+  ...{ mental: '#203c4c', spiritual: '#1d1635', personal: '#10232b', financial: '#244239' },
+}
+/** A card as it is in the dark. */
+export function night<T extends { box: HTMLElement; area: Area }>(one: T): T {
+  one.box.style.setProperty('--area-tint', DARK[one.area] ?? '#1e1d27')
+  one.box.style.color = '#f4f3f8'
+  return one
+}
+
+/**
+ * A new ground covers the picture, and everything that was there: from one side, or out of a place. What comes on it has to
+ * be made after it.
+ */
+export function ground(
+  { tl, cue, W, H }: Film,
+  parent: Element,
+  colour: string | Area,
+  at: number,
+  from: 'left' | 'right' | 'up' | 'down' | readonly [number, number, number, number] = 'up',
+  long = 0.6,
+): HTMLElement {
+  const box = el(parent, '', { x: -40, y: -40, w: W + 80, h: H + 80 })
+  if (/^[a-z]+$/.test(colour)) {
+    box.dataset.area = colour
+    box.style.background = 'var(--area)'
+  } else box.style.background = colour
+  const [w, h] = [W + 80, H + 80]
+  // Four different numbers: the browser would shorten equal ones, and then nothing fits together.
+  const shut =
+    typeof from !== 'string'
+      ? `${from[1] + 40}px ${w - from[0] - from[2] - 39}px ${h - from[1] - from[3] - 38}px ${from[0] + 40}px round 48px`
+      : {
+          left: `1px ${w}px 2px 0px round 0px`,
+          right: `1px 0px 2px ${w}px round 0px`,
+          up: `${h}px 1px 0px 2px round 0px`,
+          down: `0px 1px ${h}px 2px round 0px`,
+        }[from]
+  tl.fromTo(box, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: 'none' }, at)
+  tl.fromTo(
+    box,
+    { clipPath: `inset(${shut})` },
+    { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: long, ease: 'swoop' },
+    at,
+  )
+  cue(at, 'whoosh', { long, gain: 0.5 })
+  return box
+}
+
+/** A link with corners, and a small tile that runs along it to show what flows. Gives its lines. */
+export function route(
+  film: Film,
+  parent: Element,
+  points: (readonly [number, number])[],
+  at: number,
+  { long = 0.6, thick = 8, colour = '#fff', tile = 0, area = 'health' as Area } = {},
+): HTMLElement[] {
+  const { tl } = film
+  const lengths = points.slice(1).map(([x, y], i) => {
+    const [a = 0, b = 0] = points[i] ?? []
+    return Math.hypot(x - a, y - b)
+  })
+  const all = lengths.reduce((sum, one) => sum + one, 0)
+  const runner = el(parent, '', { x: -tile / 2, y: -tile / 2, w: tile, h: tile, r: tile * 0.28 })
+  runner.dataset.area = area
+  Object.assign(runner.style, { background: 'var(--area)', zIndex: '2' })
+  const [x0 = 0, y0 = 0] = points[0] ?? []
+  tl.fromTo(runner, { opacity: 0 }, { opacity: 1, duration: 0.01, ease: 'none' }, at)
+  tl.fromTo(runner, { x: x0, y: y0 }, { x: x0, y: y0, duration: 0.01 }, at)
+  let start = at + 0.01
+  const lines = lengths.map((one, i) => {
+    const from = points[i] ?? ([0, 0] as const)
+    const to = points[i + 1] ?? from
+    const share = (long * one) / all
+    const line = link(film, parent, from, to, start, { long: share, thick, colour, ease: 'none' })
+    tl.to(runner, { x: to[0], y: to[1], duration: share, ease: 'none' }, start)
+    start += share
+    return line
+  })
+  tl.to(runner, { opacity: 0, duration: 0.08, ease: 'none' }, start)
+  return lines
+}
+
+/** Something drawn becomes full of colour, or pale again, at any size it is shown in. */
+export function light(
+  { tl, cue }: Film,
+  { solid, on }: Pick<Tile, 'solid' | 'on'>,
+  at: number,
+  note?: number,
+  opacity = 1,
+) {
+  tl.to([solid, on], { opacity, duration: 0.2, ease: 'none' }, at)
+  if (note) cue(at, 'pop', { note })
 }
