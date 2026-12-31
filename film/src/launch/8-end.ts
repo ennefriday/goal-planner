@@ -6,7 +6,7 @@ const LOGO = ['#f4614e', '#ff9d8f', '#6a57a3', '#3d2587']
 
 /** From up close to above the year, and then only the name and the way to it. */
 export async function end(film: Film, duration: number) {
-  const { tl, W, H, pick, cue } = film
+  const { W, H, pick, cue } = film
   const START = on('One', 3) - 0.12
   const box = scene(film, START, duration + 1)
   const canvas = el(box, '', { inset: '0' }, 'canvas') as HTMLCanvasElement
@@ -46,7 +46,12 @@ export async function end(film: Film, duration: number) {
   leave(film, line.all, OUT + 0.05)
 
   // The end stays long enough to be read twice.
-  const LAND = OUT + 0.42
+  outro(film, box, OUT + 0.42)
+}
+
+/** The logo, the name and the way to it. Both films end with it. */
+export function outro(film: Film, box: HTMLElement, LAND: number) {
+  const { tl, W, H, pick, cue } = film
   const side = pick(118, 150)
   const gap = side * 0.2
   const markSize = side * 2 + gap
