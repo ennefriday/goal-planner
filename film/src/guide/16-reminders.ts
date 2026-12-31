@@ -1,8 +1,8 @@
 import { door, el, type Film, icon, NOTE, tap, words } from '../kit'
 import { cut } from '../photo'
-import { between, chapter, clamp, clear, heading, INTRO, phoneOn, say } from './kit'
+import { between, chapter, clamp, clear, ground, heading, INTRO, phoneOn, say } from './kit'
 
-export const duration = 48.7
+export const duration = 49.3
 const SKY = '#e2f3fa'
 
 interface Notice {
@@ -46,8 +46,7 @@ function notice(parent: Element, { x, y, title, text, by = 1, w = 1060, buttons 
 export function build(film: Film) {
   const { tl, cue, W } = film
   const box = chapter(film, 16, duration, [1080, 546])
-  const ground = el(box, '', { inset: '0', background: SKY })
-  tl.fromTo(ground, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'none' }, INTRO + 0.1)
+  ground(film, box, SKY, INTRO + 0.1)
 
   // One line from morning to evening. The sun goes over it, and what is due falls into place.
   const LINE = 800
@@ -72,12 +71,11 @@ export function build(film: Film) {
     ],
     ['10:00', 'A task', 'Buy running shoes', 'It’s time.', true],
     ['12:00', 'A habit', 'Pray', 'It’s time.', true],
-    // What comes at the same minute comes as one.
     [
       '20:00',
-      'Open habits, and the check-in',
-      '2 habits still open',
-      'Read and Walk. How was today?',
+      'The check-in, and habits without a time',
+      'How was today?',
+      'One tap on a face is enough.',
     ],
     ['Sunday', 'A look back at the week', 'Your week', 'Take a short look back.'],
   ]
@@ -85,7 +83,7 @@ export function build(film: Film) {
   const HOLD = 1.4
   const world = el(day, '', { x: 0, y: 0, w: STEP * events.length, h: 1080 })
   tl.set(world, { x: STEP }, 0)
-  const start = s - 0.55
+  const start = s + 0.02
   for (const [i, [time, kind, title, text, done]] of events.entries()) {
     const at = start + i * HOLD
     const mid = W / 2 + i * STEP
@@ -125,7 +123,7 @@ export function build(film: Film) {
     const t = clamp((time - start) / (end - start - 0.3))
     const up = Math.sin(Math.PI * t) ** 0.42
     lamp.style.transform = `translate(${60 + t * 1800}px, ${LINE + 60 - up * 630}px)`
-    lamp.style.opacity = time > start + 0.55 && time < end ? '1' : '0'
+    lamp.style.opacity = time > start && time < end ? '1' : '0'
     const night = between(time, dusk, dusk + 0.4)
     sun.style.opacity = `${1 - night}`
     moon.style.opacity = `${night}`
@@ -286,7 +284,7 @@ function quiet(film: Film, box: HTMLElement, s: number): number {
 /** Everything has a switch, and the bell keeps what is new. */
 function own(film: Film, _box: HTMLElement, s: number): number {
   const { tl, cue } = film
-  const box = door(film, null, s - 0.05, 90, [960, 1000])
+  const box = door(film, 'mental', s - 0.05, 90, [960, 1000])
   heading(film, 1, s + 0.3)
   const phone = phoneOn(film, box, { x: 1130, y: 120, w: 600, at: s + 0.15 })
   phone.show('notifications-long', 0)
@@ -298,6 +296,7 @@ function own(film: Film, _box: HTMLElement, s: number): number {
     phone.lift(`tick:${key}`, s + 1.2 + i * 0.6, s + 1.95 + i * 0.6, { by: 1.3, dx: -90, r: 14 })
   phone.show('bell-dot', t - 0.25)
   phone.near('button:News', t - 0.2, { zoom: 1.5, to: [1590, 330] })
+  ground(film, box, SKY, t + 0.55, { from: [1590, 330] })
   // It rings once, as the dot appears.
   const plate = el(phone.glass, '', {
     ...{ x: 342 * phone.scale, y: 24 * phone.scale, w: 42 * phone.scale, h: 46 * phone.scale },
@@ -318,7 +317,7 @@ function own(film: Film, _box: HTMLElement, s: number): number {
   cue(t + 0.75, 'shine')
   phone.tap('button:News', t + 1.9)
   tl.set(plate, { opacity: 0 }, t + 2.1)
-  t = say(film, box, 'The bell|keeps what|is new.', t + 0.2, { ...left, size: 122, until: t + 4.7 })
+  t = say(film, box, 'The bell|keeps what|is new.', t + 0.2, { ...left, size: 114, until: t + 4.7 })
   phone.show('news-long', t - 2.6, 'push')
   phone.move(t - 2.55, { x: 1130, y: 120, zoom: 1, long: 0.7 })
   phone.scroll(136, t - 1.6, 1)

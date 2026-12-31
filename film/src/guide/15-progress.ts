@@ -231,8 +231,8 @@ export function build(film: Film) {
     const [c, r] = [which % 3, Math.floor(which / 3)]
     const place = { x: (i % 8) * 224, y: Math.floor(i / 8) * 224 }
     const holder = el(board, '', { ...place, w: size, h: size, r: 38, overflow: 'hidden' })
-    const spot: Box = [15.7 + 122.9 * c, 78.7 + 122.05 * r, 112.8, 111.8]
-    cut(holder, 'block-badges', spot, { x: 0, y: 0, scale: size / 111.8, r: 0 })
+    const spot: Box = [16.7 + 122.9 * c, 79.7 + 122.05 * r, 110.8, 110]
+    cut(holder, 'block-badges', spot, { x: 0, y: 0, scale: size / 110, r: 0 })
     const earned = i < 8
     const from = at + (earned ? i * 0.3 - 0.3 : i * 0.03 - 0.3)
     tl.fromTo(holder, { scale: 0 }, { scale: 1, duration: 0.45, ease: 'pop' }, from)
