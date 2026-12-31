@@ -72,7 +72,13 @@ export function build(film: Film) {
     ],
     ['10:00', 'A task', 'Buy running shoes', 'It’s time.', true],
     ['12:00', 'A habit', 'Pray', 'It’s time.', true],
-    ['20:00', 'The evening check-in', 'How was today?', 'One tap on a face is enough.'],
+    // What comes at the same minute comes as one.
+    [
+      '20:00',
+      'Open habits, and the check-in',
+      '2 habits still open',
+      'Read and Walk. How was today?',
+    ],
     ['Sunday', 'A look back at the week', 'Your week', 'Take a short look back.'],
   ]
   const STEP = 1040
