@@ -1,98 +1,81 @@
 import { chance, door, el, type Film, icon, NOTE, rise, tap, words } from '../kit'
 import { cut } from '../photo'
-import { caption, chapter, heading, INTRO, phoneOn, say, typed } from './kit'
+import { caption, chapter, ground, heading, INTRO, phoneOn, say, typed } from './kit'
 
-export const duration = 52.4
+export const duration = 48.9
 type Box = [x: number, y: number, w: number, h: number]
+const TINT = '#e0dcec'
 
 /** Written at once, kept by itself, found again, and nobody else reads it. */
 export function build(film: Film) {
   const { tl, cue, W } = film
   const box = chapter(film, 13, duration, [230, 292])
 
-  // An empty page. The camera follows the pen.
-  const phone = phoneOn(film, box, { x: 640, y: 150, w: 640, at: INTRO - 0.05 })
-  phone.show('journal-new-empty', 0)
-  const page = (y: number): Box => [16, y, 358, 60]
-  const near = { zoom: 1.9, to: [1290, 520] as [number, number] }
-  phone.near(page(150), INTRO + 0.95, near)
-  const left = { x: 76, y: 380, size: 128 }
-  let s = say(film, box, 'Open it,|and write.', INTRO + 1.1, { ...left, until: 7 })
-  const DONE = 'journal-writing'
-  phone.write(DONE, [16, 131, 170, 31], 4.1, 0.8)
-  phone.write(DONE, [16, 172, 145, 29], 5.1, 0.7)
-  phone.near(page(215), 5.7, near)
-  phone.write(DONE, [16, 213, 354, 26], 6, 1.2)
-  phone.write(DONE, [16, 240, 320, 26], 7.25, 1.1)
-
-  /** A mark beside the words, on a dark tile. */
-  const mark = (name: 'check' | 'wifi-off', at: number, until: number) => {
-    const sign = el(box, '', { x: 80, y: 210, w: 130, h: 130, r: 32, background: '#17161f' })
-    icon(sign, name, 74, { x: 28, y: 28, color: '#fff' })
-    tl.fromTo(sign, { scale: 0, rotate: -14 }, { scale: 1, rotate: 0, ease: 'pop' }, at)
-    tl.to(sign, { scale: 0, duration: 0.25, ease: 'power2.in' }, until - 0.35)
-    cue(at, name === 'check' ? 'pop' : 'tick', { note: name === 'check' ? 72 : 50 })
-  }
-  mark('check', s + 0.35, s + 2.5)
-  s = say(film, box, 'It saves|itself.', s, { ...left, until: s + 2.5 })
-  mark('wifi-off', s + 0.2, s + 2.8)
-  phone.near(page(330), s - 0.6, near)
-  phone.write(DONE, [16, 284, 191, 34], s, 0.75)
-  phone.write(DONE, [16, 332, 184, 34], s + 0.95, 0.65)
-  phone.write(DONE, [16, 381, 187, 34], s + 1.8, 0.75)
-  s = say(film, box, 'Also without|a connection.', s, { ...left, size: 98, until: s + 2.8 })
-
-  // The small bar over the keyboard, each of its keys once.
-  phone.near(page(400), s - 0.3, near)
+  // The page is the picture: what is written stands as large as the screen, set as the app sets it.
+  const violet = ground(film, box, TINT, INTRO + 0.05)
+  heading(film, 0, INTRO + 0.9)
+  const pen = writing(film, box)
   const bar = cut(box, 'journal-new-empty', [0, 792, 390, 52], {
-    x: 716,
-    y: 927,
-    scale: 2.943,
-    r: 0,
+    x: 453,
+    y: 918,
+    scale: 2.6,
+    r: 16,
   })
-  bar.style.boxShadow = '0 -3px 0 #e4e3ea'
-  tl.fromTo(bar, { y: 240 }, { y: 0, duration: 0.5 }, s - 0.2)
-  const kinds: [text: string, x: number][] = [
-    ['Headings', 267],
-    ['Checklists', 26],
-    ['Lists', 75],
-    ['Quotes', 314],
-  ]
-  for (const [i, [text, x]] of kinds.entries()) {
-    const at = s + 0.25 + i * 0.58
-    say(film, box, text, at, { x: 76, y: 250 + i * 138, size: 112, until: s + 4.1 })
-    tap(film, bar, x * 2.943, 78, at + 0.05, 130)
-    cue(at + 0.08, 'pop', { note: 57 + i * 5, gain: 0.7 })
+  tl.fromTo(bar, { y: 260 }, { y: 0, duration: 0.5 }, INTRO + 0.35)
+  /** One of the keys over the keyboard. */
+  const press = (x: number, at: number) => {
+    tap(film, bar, x * 2.6, 68, at, 130)
+    cue(at + 0.03, 'pop', { note: 60, gain: 0.6 })
   }
-  phone.change(DONE, [[16, 431, 358, 54]], s + 2.2)
-  s += 4.1
-  tl.to(bar, { y: 240, duration: 0.4, ease: 'power2.in' }, s - 0.5)
+  const over = { y: 50, size: 70 }
+  let s = caption(film, box, 'Open it, and write.', INTRO + 0.75, { ...over, until: 6 })
+  pen.line('Before the race', 'title', 3.5, 0.85)
+  press(267, 4.75)
+  pen.line('Where I started', 'heading', 4.9, 0.75)
+  pen.camera(-400, 5.5)
+  s = caption(film, box, 'It saves itself.', s, { ...over, until: s + 2.6 })
+  pen.line('Three months ago I could not reach the corner.', 'first', 6, 1.25)
+  pen.line('This morning I ran past the river and back.', 'second', 7.35, 1.05)
+  s = caption(film, box, 'Also without a connection.', s, { ...over, until: s + 3 })
+  pen.camera(-1040, s - 3.1)
+  press(26, s - 2.8)
+  pen.check('Sleep before eleven', 0, s - 2.6, true)
+  pen.check('Lay out my shoes', 1, s - 1.75, true)
+  pen.check('Eat something light', 2, s - 0.95, false)
+  const from = s
+  pen.camera(-1330, s - 0.05)
+  s = caption(film, box, 'Headings, checklists, lists, quotes.', s, { ...over, until: s + 3.4 })
+  for (const [i, x] of [267, 26, 75, 314].entries()) press(x, from + 0.45 + i * 0.4)
+  pen.quote('Slow is still forward.', from + 1.75, 0.9)
+  tl.to(bar, { y: 260, duration: 0.35, ease: 'power2.in' }, s - 0.4)
 
-  // What an entry can carry leaves the phone, one thing after the other.
-  phone.move(s - 0.3, { x: 1180, y: 105, zoom: 0.94 })
-  say(film, box, 'Add what|you like.', s, { x: 120, y: 380, size: 150, until: s + 1.9 })
-  phone.tap([16, 84, 200, 30], s + 0.7)
-  phone.show('journal-writing', s + 0.9, 'cut')
-  phone.show('journal-details', s + 0.95, 'sheet')
-  const parts: [text: string, spot: Box][] = [
-    ['Your mood.', [24, 190, 342, 80]],
-    ['A few tags.', [24, 330, 342, 98]],
-    ['The goal|it’s about.', [16, 644, 358, 58]],
-    ['A daily note,|or a reflection.', [24, 571, 342, 52]],
+  // The page shrinks into the phone, and what an entry can carry flies out of its sheet.
+  const phone = phoneOn(film, box, { x: 690, y: 96, w: 540, at: s - 0.25 })
+  phone.show('journal-writing', 0)
+  const lid = el(phone.glass, '', { inset: '0', background: 'var(--bg)' })
+  box.append(pen.paper)
+  pen.land(phone.where([0, 0, 1, 1], s), phone.scale, s - 0.25)
+  tl.to([lid, pen.paper], { opacity: 0, duration: 0.12, ease: 'none' }, s + 0.6)
+  phone.tap([16, 84, 200, 30], s + 0.85)
+  phone.show('journal-details', s + 1, 'sheet')
+  const parts: [text: string, spot: Box, x: number, y: number][] = [
+    ['Your mood.', [24, 190, 342, 80], 60, 250],
+    ['A few tags.', [12, 330, 354, 98], 1272, 250],
+    ['The goal|it’s about.', [12, 644, 354, 58], 60, 620],
+    ['A daily note,|or a reflection.', [24, 571, 342, 52], 1272, 620],
   ]
-  for (const [i, [text, spot]] of parts.entries()) {
-    const at = s + 1.85 + i * 1.6
-    const until = at + (i === 3 ? 2.1 : 1.6)
-    const y = text.includes('|') ? 270 : 340
-    say(film, box, text, at, { x: 120, y, size: 132, until })
-    const piece = phone.take(box, spot, at - 0.05, { x: 120, y: 590, by: 2.55, shadow: true })
-    tl.to(piece, { x: -1100, rotate: -5, duration: 0.4, ease: 'power2.in' }, until - 0.42)
-  }
-  s += 1.85 + 4 * 1.6 + 0.5
+  const first = s + 1.55
+  s = first + 4 * 0.95 + 1.5
+  const flown = parts.map(([text, spot, x, y], i) => {
+    const at = first + i * 0.95
+    say(film, box, text, at + 0.1, { x, y, size: 80, until: s })
+    const high = text.includes('|') ? 190 : 105
+    return phone.take(box, spot, at, { x, y: y + high, by: 588 / spot[2] })
+  })
+  tl.to(flown, { scale: 0.3, opacity: 0, duration: 0.3, ease: 'power2.in' }, s - 0.4)
 
   // Two texts of one page.
-  phone.show('journal-two-versions-sheet', s - 0.35, 'push')
-  phone.move(s - 0.35, { x: 640, y: 110, zoom: 1, long: 0.7 })
+  phone.show('journal-two-versions-sheet', s - 0.25, 'push')
   const top = { x: 0, y: 105, w: W, align: 'center', size: 116 }
   const two = [268, 510].map((y, i) =>
     phone.take(box, [24, y, 342, 224], s + 0.4, {
@@ -115,10 +98,10 @@ export function build(film: Film) {
   cue(t + 1.75, 'pop', { note: NOTE.spiritual + 12 })
   t = say(film, box, 'Both texts are kept. You choose.', t, { ...top, until: t + 3 })
   tl.to(keep, { y: 250, duration: 0.35, ease: 'power2.in' }, t - 0.4)
-  heading(film, 0, s + 0.3)
 
   // Every entry and every check-in, as one wall that moves.
   s = t - 0.3
+  tl.to(violet, { opacity: 0, duration: 0.4, ease: 'none' }, s)
   const LONG = 'journal-long'
   const wall: Box[][] = [
     [
@@ -287,4 +270,104 @@ function finish(
   }
   phone.show('journal-long', OPEN + 1.2)
   cue(OPEN + 1.25, 'shine', { gain: 0.8 })
+}
+
+/** How the app sets a page: size, weight and where its lines begin, all in the app's own pixels. */
+const LINES = {
+  title: [24, 700, 133.6],
+  heading: [20, 700, 175],
+  first: [18, 500, 214.7],
+  second: [18, 500, 241.7],
+} as const
+
+/** A page on which somebody writes, 4.6 times as large as in the app. */
+function writing(film: Film, box: HTMLElement) {
+  const { tl, cue } = film
+  const S = 4.6
+  const START = [72, -290] as const
+  const paper = el(box, '', { x: START[0], y: START[1], w: 390 * S, h: 844 * S })
+  paper.style.transformOrigin = '0% 0%'
+  const put = (
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+    weight: number,
+    at: number,
+    long: number,
+  ) =>
+    typed(film, paper, text, at, {
+      ...{
+        x: x * S,
+        y: y * S,
+        size: size * S,
+        long,
+        fontWeight: `${weight}`,
+        letterSpacing: '-0.015em',
+      },
+      stay: false,
+    }).box
+  const upper: HTMLElement[] = []
+  return {
+    paper,
+    line(text: string, kind: keyof typeof LINES, at: number, long: number) {
+      const [size, weight, y] = LINES[kind]
+      upper.push(put(text, 16, y, size, weight, at, long))
+    },
+    check(text: string, n: number, at: number, done: boolean) {
+      const y = 288 + n * 48.3
+      const row = el(paper, '', { x: 0, y: 0 })
+      upper.push(row)
+      const square = el(row, '', { x: 16 * S, y: y * S, w: 24 * S, h: 24 * S, r: 7 * S })
+      square.style.border = `${2 * S}px solid #7d7b8c`
+      tl.fromTo(square, { scale: 0 }, { scale: 1, duration: 0.3, ease: 'pop' }, at)
+      const line = put(text, 54, y + 5.8, 18, 500, at + 0.1, 0.45)
+      row.append(line)
+      if (!done) return
+      const full = el(row, '', { x: 16 * S, y: y * S, w: 24 * S, h: 24 * S, r: 7 * S })
+      Object.assign(full.style, { background: '#17161f', color: '#fff' })
+      icon(full, 'check', 18 * S, { x: 3 * S, y: 3 * S, strokeWidth: '3' })
+      const strike = el(row, '', {
+        x: 54 * S,
+        y: (y + 15.3) * S,
+        h: 1.2 * S,
+        background: '#5d5b6b',
+      })
+      strike.style.width = `${(n ? 129 : 150) * S}px`
+      tl.fromTo(full, { scale: 0 }, { scale: 1, duration: 0.3, ease: 'pop' }, at + 0.66)
+      tl.fromTo(
+        strike,
+        { scaleX: 0, transformOrigin: '0% 50%' },
+        { scaleX: 1, duration: 0.22, ease: 'none' },
+        at + 0.68,
+      )
+      tl.to(line, { color: '#5d5b6b', duration: 0.1 }, at + 0.7)
+      cue(at + 0.68, 'pop', { note: 64 + n * 5, gain: 0.7 })
+    },
+    quote(text: string, at: number, long: number) {
+      const block = el(paper, '', { x: 16 * S, y: 432 * S, w: 358 * S, h: 51 * S, r: 14 * S })
+      block.style.background = '#fff'
+      tl.fromTo(
+        block,
+        { scaleX: 0, transformOrigin: '0% 50%' },
+        { scaleX: 1, duration: 0.4, ease: 'glide' },
+        at - 0.3,
+      )
+      put(text, 32.3, 447.4, 18, 500, at, long)
+    },
+    camera(y: number, at: number) {
+      tl.to(paper, { y: y - START[1], duration: 0.8, ease: 'glide' }, at)
+      // What would lie under the words at the top steps back.
+      const gone = y < -1300 ? 5 : y < -1000 ? 4 : 0
+      if (gone) tl.to(upper.slice(0, gone), { opacity: 0, duration: 0.35 }, at)
+      cue(at, 'sweep', { long: 0.7, gain: 0.3 })
+    },
+    /** The whole page lands on a screen whose corner is at `x`, `y`. */
+    land([x, y]: readonly number[], scale: number, at: number) {
+      tl.to(upper, { opacity: 1, duration: 0.3 }, at)
+      const to = { x: (x ?? 0) - START[0], y: (y ?? 0) - START[1], scale: scale / S }
+      tl.to(paper, { ...to, duration: 0.85, ease: 'glide' }, at)
+      cue(at, 'whoosh', { long: 0.8, gain: 0.45 })
+    },
+  }
 }

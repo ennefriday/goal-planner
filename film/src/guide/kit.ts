@@ -506,7 +506,7 @@ export function clear({ tl, H, cue }: Film, targets: Element[], at: number) {
   cue(at, 'whoosh', { long: 0.6, gain: 0.45 })
 }
 
-/** Letters that are typed. Gives the box, and the moment at which the last one stands. */
+/** Letters that are typed. Gives the box, and the moment at which the last one stands. The cursor goes on blinking if it may `stay`. */
 export function typed(
   film: Film,
   parent: Element,
@@ -515,8 +515,9 @@ export function typed(
   {
     long = text.length * 0.07,
     size = 96,
+    stay = true,
     ...look
-  }: Look & Size & { long?: number; size?: number } = {},
+  }: Look & Size & { long?: number; size?: number; stay?: boolean } = {},
 ): { box: HTMLElement; end: number } {
   const box = el(parent, '', { fontSize: `${size}px`, whiteSpace: 'pre', ...look })
   const [shown, cursor] = [el(box, '', {}, 'span'), el(box, '', {}, 'span')]
@@ -529,11 +530,44 @@ export function typed(
   film.onFrame.push((now) => {
     shown.textContent = text.slice(0, Math.floor(clamp((now - at) / long) * text.length + 0.001))
     const writes = now > at && now < at + long
+    if (!stay && now > at + long + 0.1) {
+      cursor.style.opacity = '0'
+      return
+    }
     cursor.style.opacity =
       now >= at - 0.4 && (writes || Math.floor(now / 0.45) % 2 === 0) ? '1' : '0'
   })
   for (let i = 0; i < text.length; i += 2) film.cue(time(i), 'type', { gain: 0.55 })
   return { box, end: at + long }
+}
+
+/**
+ * Another colour behind everything in `parent`. It opens from a place, or comes softly without one, and goes at `until`. A later
+ * one lies over the earlier ones.
+ */
+export function ground(
+  { tl, W, H, cue }: Film,
+  parent: Element,
+  colour: string,
+  at: number,
+  { from, until }: { from?: [x: number, y: number]; until?: number } = {},
+): HTMLElement {
+  const node = el(parent, 'ground', { inset: '0', background: colour })
+  const last = [...parent.children].filter((one) => one !== node && one.matches('.ground')).at(-1)
+  if (last) last.after(node)
+  else parent.prepend(node)
+  if (from) {
+    const [x, y] = from
+    tl.fromTo(
+      node,
+      { clipPath: `inset(${y}px ${W - x}px ${H - y}px ${x}px round 60px)` },
+      { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: 0.6, ease: 'glide' },
+      at,
+    )
+    cue(at, 'whoosh', { long: 0.55, gain: 0.45 })
+  } else tl.fromTo(node, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: 'none' }, at)
+  if (until !== undefined) tl.to(node, { opacity: 0, duration: 0.35, ease: 'none' }, until)
+  return node
 }
 
 /** A full picture shrinks to a place, such as a tile, and is gone there. */

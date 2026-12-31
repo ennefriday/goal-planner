@@ -1,6 +1,6 @@
 import { el, type Film, icon, NOTE, tap, words } from '../kit'
 import { cut, photo, place } from '../photo'
-import { caption, chapter, heading, INTRO, note, phoneOn, say, windowOn } from './kit'
+import { caption, chapter, ground, heading, INTRO, note, phoneOn, say, windowOn } from './kit'
 
 export const duration = 39
 const MONTH = 'calendar-month'
@@ -11,14 +11,19 @@ export function build(film: Film) {
   const box = chapter(film, 14, duration, [330, 560])
 
   // The month builds itself out of the real days.
+  const pink = ground(film, box, '#f5dce8', INTRO + 0.05)
+
   const by = 2.75
   const [gx, gy] = [790, 190]
   const grid = el(box, '', { x: gx, y: gy, transformOrigin: '0% 0%' })
   const days = Object.keys(photo(MONTH).at)
     .filter((key) => /December/.test(key))
     .map((key) => ({ key, n: Number(/(\d+) December/.exec(key)?.[1]), spot: place(MONTH, key) }))
-  const letters = cut(grid, MONTH, [8, 202, 374, 20], { x: 0, y: -28 * by, scale: by, r: 0 })
+  const letters = el(grid, '', { y: -25 * by, w: 374 * by, h: 20 * by, color: '#5d5b6b' })
+  for (const [i, day] of [...'MTWTFSS'].entries())
+    words(letters, day, 40, { x: i * 54 * by, w: 50 * by, align: 'center', letterSpacing: '0' })
   tl.fromTo(letters, { opacity: 0 }, { opacity: 1, duration: 0.3 }, INTRO + 0.5)
+
   const others: HTMLElement[] = [letters]
   for (const { key, n, spot } of days) {
     const [x, y, w, h] = spot
@@ -43,6 +48,7 @@ export function build(film: Film) {
   let t = s
   s = say(film, box, 'The darker,|the more|was done.', t, { ...left, size: 128, until: t + 3.4 })
   const legend = cut(box, MONTH, [172, 522, 212, 24], { x: 116, y: 790, scale: 2.9, r: 0 })
+  legend.style.mixBlendMode = 'multiply'
   tl.fromTo(legend, { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.5 }, t + 0.7)
   tl.to(legend, { opacity: 0, x: -60, duration: 0.3 }, s - 0.4)
 
@@ -99,6 +105,8 @@ export function build(film: Film) {
   box.append(grid)
   tl.set([lid, grid], { opacity: 0 }, t + 0.8)
   heading(film, 1, t)
+  tl.to(pink, { opacity: 0, duration: 0.4, ease: 'none' }, t + 0.1)
+
   s = say(film, box, 'Tap a day|to see what|it holds.', t + 0.3, { ...left, until: t + 3.6 })
   phone.tap([116, 462, 50, 54], t + 1.5)
   phone.show('calendar-day', t + 1.65)
@@ -123,10 +131,19 @@ function computer(film: Film, box: HTMLElement, phone: ReturnType<typeof phoneOn
   const { tl, cue, H } = film
   let s = start
   phone.move(s - 0.35, { x: 170, y: 120, long: 0.7 })
+  heading(film, 0, s - 0.35)
   phone.scroll(0, s - 0.35, 0.5)
   phone.tap([200, 86, 174, 48], s + 0.5)
   phone.show('calendar-week', s + 0.62)
-  say(film, box, 'Or a week.', s, { x: 860, y: 400, size: 170, until: s + 2.9 })
+  ground(film, box, '#c2256e', s + 0.52, { from: [560, 285] })
+
+  say(film, box, 'Or a week.', s + 0.55, {
+    x: 860,
+    y: 400,
+    size: 170,
+    color: '#fff',
+    until: s + 2.9,
+  })
   s += 2.6
 
   // The seven days grow into seven columns.
