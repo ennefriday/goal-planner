@@ -53,7 +53,12 @@ export async function build(film: Film) {
     icon(on, 'check', 44, { x: 20, y: 20, strokeWidth: '3' })
     return (at: number) => {
       tl.to([solid, on], { opacity: 1, duration: 0.16, ease: 'none' }, at)
-      tl.fromTo(mark, { scale: 1.25 }, { scale: 1, duration: 0.45, ease: 'pop' }, at)
+      tl.fromTo(
+        mark,
+        { scale: 1.25 },
+        { scale: 1, duration: 0.45, ease: 'pop', immediateRender: false },
+        at,
+      )
     }
   })
   tl.set(row, { opacity: 0 }, 0)
