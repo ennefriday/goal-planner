@@ -71,7 +71,7 @@ export function build(film: Film) {
     tl.fromTo(box, { y: 30 - c * 20 }, { y: -30 + c * 16, duration: 6, ease: 'none' }, INTRO)
   }
   caption(film, box, 'One search for everything.', INTRO + 0.9, {
-    ...{ size: 100, y: 440, until: TYPE - 0.15 },
+    ...{ size: 100, y: 440, until: TYPE - 0.38 },
   })
   const field = el(box, '', { x: 460, y: 430, w: 1000, h: 200, r: 52, background: '#17161f' })
   field.style.color = '#fff'

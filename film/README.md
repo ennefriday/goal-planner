@@ -27,7 +27,7 @@ export ASSETS=/path/to/assets
 FILM=$ASSETS/footage pnpm --filter @goalwren/app exec playwright test e2e/film    # takes the photographs, see its first lines
 
 pnpm dev                                                  # http://localhost:5199/?film=launch&shape=wide&play=0
-node still.mjs launch wide sheet.png 3.2 12 28.9          # single moments, side by side
+node still.mjs launch wide sheet.png 3.2 12 28.9          # single moments, side by side. PORT=5203 for another server
 node render.mjs launch wide out                           # every frame. --quick for a small one
 ./finish.sh launch wide out $ASSETS/vo/voice.wav          # adds the sound
 ```

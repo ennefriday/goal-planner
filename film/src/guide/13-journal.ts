@@ -101,7 +101,20 @@ export function build(film: Film) {
   )
   tl.to(phone.box, { y: 1100, duration: 0.5, ease: 'power2.in' }, s + 0.4)
   let t = say(film, box, 'Changed on two devices?', s + 0.85, { ...top, until: s + 3.3 })
+  const keep = cut(box, 'journal-two-versions-sheet', 'button:Keep both', {
+    ...{ x: 560, y: 905, scale: 2.34, r: 14 },
+  })
+  tl.fromTo(keep, { y: 250 }, { y: 0, duration: 0.5 }, t + 0.3)
+  tap(film, keep, 400, 61, t + 1.7, 130)
+  tl.fromTo(
+    keep,
+    { scale: 1 },
+    { scale: 0.95, duration: 0.08, immediateRender: false, yoyo: true, repeat: 1 },
+    t + 1.7,
+  )
+  cue(t + 1.75, 'pop', { note: NOTE.spiritual + 12 })
   t = say(film, box, 'Both texts are kept. You choose.', t, { ...top, until: t + 3 })
+  tl.to(keep, { y: 250, duration: 0.35, ease: 'power2.in' }, t - 0.4)
   heading(film, 0, s + 0.3)
 
   // Every entry and every check-in, as one wall that moves.
