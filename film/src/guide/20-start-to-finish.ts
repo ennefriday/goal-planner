@@ -135,17 +135,38 @@ export async function build(film: Film) {
   const plan = door(film, null, PLAN, PLAN + 7.5, [1400, 480], 300)
   clock(plan, '7:00', PLAN + 0.35, PLAN + 3.6)
   say(film, plan, 'Choose what|matters.', PLAN + 0.45, { ...said, until: PLAN + 3.6 })
-  const two = phoneOn(film, plan, { x: 1190, y: 110, w: 560, at: PLAN + 0.25 })
-  two.show('morning-open', 0)
-  two.near([0, 349, 390, 495], PLAN + 0.8, { zoom: 1.32, to: [1450, 560], long: 0.8 })
+  /** A piece of a real page, large, on whatever colour is there. */
+  const piece = (
+    parent: Element,
+    photo: string,
+    [px, py, w, h]: [number, number, number, number],
+    [x, y, by]: [number, number, number],
+    at: number,
+  ) => {
+    const card = el(parent, '', { x, y, w: w * by, h: h * by })
+    cut(card, photo, [px, py, w, h], { x: 0, y: 0, scale: by, r: 22 })
+    tl.fromTo(card, { y: H, rotate: 6 }, { y: 0, rotate: 0, duration: 0.7 }, at)
+    return card
+  }
+  const by2 = 2.06
+  const two = piece(plan, 'morning-open', [0, 349, 390, 495], [1010, 30, by2], PLAN + 0.3)
+  two.style.boxShadow = '0 30px 70px rgb(23 22 31 / 0.16)'
+  two.style.borderRadius = '46px'
+  const chosen = (spot: [number, number, number, number], at: number) => {
+    const [sx, sy] = spot
+    const change = cut(two, 'morning-chosen', spot, {
+      ...{ x: sx * by2, y: (sy - 349) * by2, scale: by2, r: 0 },
+    })
+    tl.fromTo(change, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: 'none' }, at)
+  }
   for (const [i, y] of [549, 605].entries()) {
     const at = PLAN + 1.75 + i * 0.6
-    two.tap([16, y, 60, 56], at)
-    two.change('morning-chosen', [[16, y, 358, 56]], at)
+    tap(film, two, 36 * by2, (y + 28 - 349) * by2, at, 100)
+    chosen([16, y, 358, 56], at)
     cue(at + 0.02, 'tick', { note: 72 + i * 4, gain: 1 })
   }
-  two.change('morning-chosen', [[16, 730, 358, 34]], PLAN + 2.35)
-  two.move(PLAN + 3.3, { y: 1300, turn: 8, long: 0.6 })
+  chosen([16, 730, 358, 34], PLAN + 2.35)
+  tl.to(two, { y: 1300, rotate: 8, duration: 0.6, ease: 'power2.in' }, PLAN + 3.2)
 
   /** A real tile, pale. A tap fills it, and its colour then fills everything. Gives the place of the tap. */
   const [bx, by, big] = [1010, 230, 4.35]
@@ -213,12 +234,17 @@ export async function build(film: Film) {
   const evening = door(film, 'financial', t, t + 5, middle, 500)
   clock(evening, '21:00', t + 0.35, t + 4)
   say(film, evening, 'How was it?|One tap.', t + 0.45, { ...said, until: t + 4 })
-  const four = phoneOn(film, evening, { x: 1190, y: 110, w: 560, at: t + 0.3 })
-  four.show('evening-card', 0)
-  four.near('card:Check-in', t + 0.8, { zoom: 1.42, to: [1440, 520] })
-  four.tap([232, 188, 60, 68], t + 2)
-  four.show('evening-face', t + 2.15)
-  four.near('card:Check-in', t + 2.2, { zoom: 1.42, to: [1440, 560] })
+  const ask = piece(evening, 'evening-card', [16, 132, 358, 140], [880, 320, 2.6], t + 0.35)
+  tap(film, ask, (262 - 16) * 2.6, (222 - 132) * 2.6, t + 1.8, 110)
+  const told = cut(evening, 'evening-face', [16, 132, 358, 423], {
+    x: 960,
+    y: 70,
+    scale: 2.2,
+    r: 22,
+  })
+  tl.fromTo(told, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'none' }, t + 1.95)
+  tl.fromTo(told, { scale: 0.8 }, { scale: 1, duration: 0.45, ease: 'pop' }, t + 1.95)
+  tl.to(ask, { opacity: 0, duration: 0.12, ease: 'none' }, t + 1.95)
   cue(t + 2.17, 'pop', { note: 72 })
 
   // A few lines.
