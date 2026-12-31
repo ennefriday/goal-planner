@@ -2,7 +2,7 @@ import type { IconName } from '../icons'
 import { type Area, door, el, type Film, icon, NOTE, rise, tap, tile, words } from '../kit'
 import { cut } from '../photo'
 
-import { chapter, clear, count, ground, heading, INTRO, phoneOn, say, windowOn } from './kit'
+import { behind, chapter, clear, count, heading, INTRO, phoneOn, say, windowOn } from './kit'
 
 export const duration = 39.6
 const DARK = '#121118'
@@ -230,7 +230,7 @@ function things(film: Film, s: number): number {
 
   // Everything in two files: the app's own button, and what comes out of it.
   tl.to(phone.box, { y: 1700, duration: 0.45, ease: 'power2.in' }, t - 0.4)
-  ground(film, box, '#3d2587', t - 0.25, { from: [1470, 500] })
+  behind(film, box, '#3d2587', t - 0.25, { from: [1470, 500] })
   heading(film, 1, t - 0.1, '#fff')
   const PRESS = t + 1.15
   const plate = el(box, '', { x: 390, y: 325, w: 1140, h: 440, r: 60, background: '#fff' })
@@ -259,7 +259,7 @@ function things(film: Film, s: number): number {
   tl.to([plate, ...sheets], { y: 1000, duration: 0.4, ease: 'power2.in', stagger: 0.04 }, t - 0.45)
 
   // And if it ends, all of it goes.
-  ground(film, box, TINT, t - 0.2, { from: [960, 1070] })
+  behind(film, box, TINT, t - 0.2, { from: [960, 1070] })
   heading(film, 0, t - 0.1, '#17161f')
   const last = phoneOn(film, box, { x: 1180, y: 120, w: 580, at: t - 0.15 })
   last.show('settings-account', 0)

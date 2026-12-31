@@ -2,11 +2,11 @@ import type { IconName } from '../icons'
 import { el, type Film, icon, NOTE, rise, words } from '../kit'
 import { cut } from '../photo'
 import {
+  behind,
   caption,
   chapter,
   clamp,
   clear,
-  ground,
   heading,
   INTRO,
   phoneOn,
@@ -57,7 +57,7 @@ function carry(
 export function build(film: Film) {
   const { cue } = film
   const box = chapter(film, 18, duration, [900, 600])
-  ground(film, box, '#e4f7ee', INTRO + 0.1)
+  behind(film, box, '#e4f7ee', INTRO + 0.1)
 
   // The same day on three devices.
   let t = INTRO + 0.1
@@ -161,7 +161,7 @@ function iphone(film: Film, box: HTMLElement, phone: ReturnType<typeof phoneOn>,
 function offline(film: Film, box: HTMLElement, start: number): number {
   const { tl, cue } = film
   // Without a connection it is dark.
-  ground(film, box, '#121118', start - 0.15, { from: [960, 1070] })
+  behind(film, box, '#121118', start - 0.15, { from: [960, 1070] })
   heading(film, 1, start, PAPER)
   const phone = phoneOn(film, box, { x: 130, y: 130, w: 560, at: start })
   phone.box.style.background = '#302e3c'
@@ -218,7 +218,7 @@ function offline(film: Film, box: HTMLElement, start: number): number {
   tl.set(off, { opacity: 0 }, ON)
   tl.set(on, { opacity: 1 }, ON)
   // And with it the colour comes back.
-  ground(film, box, '#58ce97', ON, { from: [865, 700] })
+  behind(film, box, '#58ce97', ON, { from: [865, 700] })
   tl.to(way, { background: '#0e2118', duration: 0.2 }, ON + 0.1)
   heading(film, 1, ON + 0.1, '#0e2118')
 
@@ -239,7 +239,7 @@ function offline(film: Film, box: HTMLElement, start: number): number {
     ...{ ...top, color: '#0e2118', until: t + 3.9 },
   })
   clear(film, [phone.box, ...way, sign, win.box], t - 0.4)
-  ground(film, box, '#e4f7ee', t - 0.15, { from: [960, 1070] })
+  behind(film, box, '#e4f7ee', t - 0.15, { from: [960, 1070] })
   return t
 }
 
@@ -339,7 +339,7 @@ function both(film: Film, box: HTMLElement, start: number): number {
     return page
   })
   const from = t
-  ground(film, box, '#e0dcec', t - 0.15, { from: [960, 640] })
+  behind(film, box, '#e0dcec', t - 0.15, { from: [960, 640] })
   t = say(film, box, 'A journal text keeps both.', t, { ...top, until: t + 3.6 })
   const [a, b] = pages as [HTMLElement, HTMLElement]
   tl.to(a, { x: 330, rotate: -5, duration: 0.7, ease: 'glide' }, from + 1.7)

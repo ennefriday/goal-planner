@@ -1,6 +1,6 @@
 import { el, type Film, icon, NOTE, tap, words } from '../kit'
 import { cut, photo, place } from '../photo'
-import { caption, chapter, ground, heading, INTRO, note, phoneOn, say, windowOn } from './kit'
+import { behind, caption, chapter, heading, INTRO, note, phoneOn, say, windowOn } from './kit'
 
 export const duration = 39
 const MONTH = 'calendar-month'
@@ -11,7 +11,7 @@ export function build(film: Film) {
   const box = chapter(film, 14, duration, [330, 560])
 
   // The month builds itself out of the real days.
-  const pink = ground(film, box, '#f5dce8', INTRO + 0.05)
+  const pink = behind(film, box, '#f5dce8', INTRO + 0.05)
 
   const by = 2.75
   const [gx, gy] = [790, 190]
@@ -135,7 +135,7 @@ function computer(film: Film, box: HTMLElement, phone: ReturnType<typeof phoneOn
   phone.scroll(0, s - 0.35, 0.5)
   phone.tap([200, 86, 174, 48], s + 0.5)
   phone.show('calendar-week', s + 0.62)
-  ground(film, box, '#c2256e', s + 0.52, { from: [560, 285] })
+  behind(film, box, '#c2256e', s + 0.52, { from: [560, 285] })
 
   say(film, box, 'Or a week.', s + 0.55, {
     x: 860,

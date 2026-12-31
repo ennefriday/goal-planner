@@ -1,6 +1,6 @@
 import { chance, door, el, type Film, icon, NOTE, rise, tap, words } from '../kit'
 import { cut } from '../photo'
-import { caption, chapter, ground, heading, INTRO, phoneOn, say, typed } from './kit'
+import { behind, caption, chapter, heading, INTRO, phoneOn, say, typed } from './kit'
 
 export const duration = 48.9
 type Box = [x: number, y: number, w: number, h: number]
@@ -12,7 +12,7 @@ export function build(film: Film) {
   const box = chapter(film, 13, duration, [230, 292])
 
   // The page is the picture: what is written stands as large as the screen, set as the app sets it.
-  const violet = ground(film, box, TINT, INTRO + 0.05)
+  const violet = behind(film, box, TINT, INTRO + 0.05)
   heading(film, 0, INTRO + 0.9)
   const pen = writing(film, box)
   const bar = cut(box, 'journal-new-empty', [0, 792, 390, 52], {

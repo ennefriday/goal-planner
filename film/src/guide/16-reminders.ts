@@ -1,6 +1,6 @@
 import { door, el, type Film, icon, NOTE, tap, words } from '../kit'
 import { cut } from '../photo'
-import { between, chapter, clamp, clear, ground, heading, INTRO, phoneOn, say } from './kit'
+import { behind, between, chapter, clamp, clear, heading, INTRO, phoneOn, say } from './kit'
 
 export const duration = 49.3
 const SKY = '#e2f3fa'
@@ -46,7 +46,7 @@ function notice(parent: Element, { x, y, title, text, by = 1, w = 1060, buttons 
 export function build(film: Film) {
   const { tl, cue, W } = film
   const box = chapter(film, 16, duration, [1080, 546])
-  ground(film, box, SKY, INTRO + 0.1)
+  behind(film, box, SKY, INTRO + 0.1)
 
   // One line from morning to evening. The sun goes over it, and what is due falls into place.
   const LINE = 800
@@ -296,7 +296,7 @@ function own(film: Film, _box: HTMLElement, s: number): number {
     phone.lift(`tick:${key}`, s + 1.2 + i * 0.6, s + 1.95 + i * 0.6, { by: 1.3, dx: -90, r: 14 })
   phone.show('bell-dot', t - 0.25)
   phone.near('button:News', t - 0.2, { zoom: 1.5, to: [1590, 330] })
-  ground(film, box, SKY, t + 0.55, { from: [1590, 330] })
+  behind(film, box, SKY, t + 0.55, { from: [1590, 330] })
   // It rings once, as the dot appears.
   const plate = el(phone.glass, '', {
     ...{ x: 342 * phone.scale, y: 24 * phone.scale, w: 42 * phone.scale, h: 46 * phone.scale },

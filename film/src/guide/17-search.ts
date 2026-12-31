@@ -1,7 +1,7 @@
 import type { IconName } from '../icons'
 import { type Area, door, el, type Film, icon, NOTE, rise, tile, words } from '../kit'
 import { cut, place } from '../photo'
-import { caption, chapter, ground, heading, INTRO, phoneOn, say, typed, windowOn } from './kit'
+import { behind, caption, chapter, heading, INTRO, phoneOn, say, typed, windowOn } from './kit'
 
 export const duration = 40
 const key = (text: string) => `button:${text}`
@@ -96,7 +96,7 @@ export function build(film: Film) {
   let s = FOUND + 1.5
   tl.to(field, { y: -700, duration: 0.5, ease: 'power2.in' }, s - 0.3)
   tl.to(wall, { opacity: 0, duration: 0.35, ease: 'none' }, s - 0.1)
-  ground(film, box, '#d8e4e6', s - 0.3)
+  behind(film, box, '#d8e4e6', s - 0.3)
   const phone = phoneOn(film, box, { x: 1040, y: 130, w: 640, at: s - 0.2 })
   phone.show('search-results', 0)
   heading(film, 0, s + 0.6)
