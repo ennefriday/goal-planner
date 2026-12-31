@@ -12,6 +12,7 @@ decay = lambda t, long: np.exp(-t / long)
 
 def soft(x, start=.002, end=.01):
     a, b = int(start * RATE), int(end * RATE)
+    a, b = min(a, len(x) // 2), min(b, len(x) // 2)  # A very short sound has short edges.
     x[:a] *= np.linspace(0, 1, a); x[-b:] *= np.linspace(1, 0, b)
     return x
 
