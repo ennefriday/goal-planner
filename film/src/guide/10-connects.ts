@@ -157,7 +157,7 @@ export function build(film: Film) {
   function sum(from: number): number {
     ground(film, box, '#fff6df', from, 'right')
     const strip = el(box, '', { inset: '0' })
-    const s = say(film, box, 'Pass my exam.|How far is it?', from + 0.45, {
+    const s = say(film, box, 'Finish my course.|How far is it?', from + 0.45, {
       ...{ x: 110, y: 270, size: 250, until: from + 2.3 },
     })
     const start = s - 0.35
@@ -334,7 +334,7 @@ export function build(film: Film) {
   function ending(from: number) {
     ground(film, box, NIGHT, from - 0.1, 'down')
     const places: [string, string, Box][] = [
-      ['Goal', 'Pass my exam', [80, 250, 1760, 220]],
+      ['Goal', 'Finish my course', [80, 250, 1760, 220]],
       ['Milestone', 'Mathematics', [80, 540, 850, 220]],
       ['Milestone', 'Physics', [990, 540, 850, 220]],
       ['Task', 'Past questions', [80, 830, 850, 220]],
