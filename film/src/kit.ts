@@ -322,18 +322,24 @@ export function door(
     box.style.color = 'var(--on-area)'
   }
   const s = size / 2
+  // Written out for both movements: a browser shortens a place in the middle, and then the numbers no longer match.
+  const tile = `inset(${y - s}px ${W - x - s}px ${H - y - s}px ${x - s}px round ${size * 0.14}px)`
   tl.fromTo(
     box,
     { clipPath: `inset(${y}px ${W - x}px ${H - y}px ${x}px round ${size * 0.14}px)` },
     {
-      clipPath: `inset(${y - s}px ${W - x - s}px ${H - y - s}px ${x - s}px round ${size * 0.14}px)`,
+      clipPath: tile,
       ...{ duration: 0.14, ease: 'power2.out' },
     },
     at,
   )
-  tl.to(
+  tl.fromTo(
     box,
-    { clipPath: 'inset(0px 0px 0px 0px round 0px)', duration: 0.42, ease: 'swoop' },
+    { clipPath: tile },
+    {
+      clipPath: 'inset(0px 0px 0px 0px round 0px)',
+      ...{ duration: 0.42, ease: 'swoop', immediateRender: false },
+    },
     at + 0.1,
   )
   cue(at, 'whoosh', { long: 0.45, gain: 0.55, pan: (x / W - 0.5) * 1.2 })

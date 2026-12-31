@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const NAMES =
-  'check plus flame heart-pulse graduation-cap briefcase store wallet users brain user shapes bell lock book-open wifi-off wifi cloud arrow-down flag target calendar-days calendar-check repeat list-checks search smile smartphone laptop monitor milestone route star trash-2 download shield moon sun mouse-pointer-click clock footprints droplets pen-line sparkles chart-column circle-help link x chevron-right undo-2 timer pause archive copy circle-check globe keyboard palette fingerprint-pattern tag heading list text-quote folder leaf map corner-down-left mouse-pointer-2 house'.split(
+  'check plus flame heart-pulse graduation-cap briefcase store wallet users brain user shapes bell lock book-open wifi-off wifi cloud arrow-down flag target calendar-days calendar-check repeat list-checks search smile smartphone laptop monitor milestone route star trash-2 download shield moon sun mouse-pointer-click clock footprints droplets pen-line sparkles chart-column circle-help link x chevron-right undo-2 timer pause archive copy circle-check globe keyboard palette fingerprint-pattern tag heading list text-quote folder leaf map corner-down-left mouse-pointer-2 house sprout file-text rotate-ccw'.split(
     ' ',
   )
 const icons = {}
