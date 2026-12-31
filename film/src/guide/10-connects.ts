@@ -227,9 +227,10 @@ export function build(film: Film) {
     const [a, b] = [from.getBoundingClientRect(), target.getBoundingClientRect()]
     const flying = words(box, ['60', '0', '50'][i] ?? '', 92, { x: a.left, y: a.top, ...look })
     const at = (ends[i] ?? 0) - 0.55
+    flying.box.style.transformOrigin = '0 0'
     tl.fromTo(flying.box, { opacity: 0 }, { opacity: 1, duration: 0.01 }, at)
     const move = { x: b.left - a.left, y: b.top - a.top + 20, scale: 1.5, duration: 0.5 }
-    tl.to(flying.box, { ...move, transformOrigin: '0 0', ease: 'power2.in' }, at)
+    tl.to(flying.box, { ...move, ease: 'power2.in' }, at)
     tl.to(flying.box, { opacity: 0, duration: 0.05, ease: 'none' }, at + 0.47)
     cue(at + 0.5, 'pop', { note: [67, 69, 71][i], gain: 0.8 })
   }
