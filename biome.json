@@ -15,7 +15,8 @@
       "!**/pnpm-lock.yaml",
       "!**/routeTree.gen.ts",
       "!apps/app/android",
-      "!apps/app/src-tauri"
+      "!apps/app/src-tauri",
+      "!film/src/icons.ts"
     ]
   },
   "formatter": {

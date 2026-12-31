@@ -1,0 +1,5 @@
+{
+  "extends": "../packages/ui/tsconfig.json",
+  "compilerOptions": { "types": ["vite/client"], "lib": ["ESNext", "DOM", "DOM.Iterable"] },
+  "include": ["src"]
+}

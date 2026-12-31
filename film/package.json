@@ -1,0 +1,12 @@
+{
+  "name": "goalwren-film",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5199 --strictPort",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "gsap": "3.15.0"
+  }
+}
