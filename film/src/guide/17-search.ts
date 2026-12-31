@@ -1,14 +1,14 @@
 import type { IconName } from '../icons'
 import { type Area, door, el, type Film, icon, NOTE, rise, tile, words } from '../kit'
 import { cut, place } from '../photo'
-import { caption, chapter, heading, INTRO, phoneOn, say, typed, windowOn } from './kit'
+import { caption, chapter, ground, heading, INTRO, phoneOn, say, typed, windowOn } from './kit'
 
 export const duration = 40
 const key = (text: string) => `button:${text}`
 
 /** One search for everything, on the phone and with two keys. And what it never looks into. */
 export function build(film: Film) {
-  const { tl, cue } = film
+  const { tl, cue, W } = film
   const box = chapter(film, 17, duration, [1733, 625])
 
   // Everything there is, as one wall. What is typed leaves only what fits.
@@ -96,6 +96,7 @@ export function build(film: Film) {
   let s = FOUND + 1.5
   tl.to(field, { y: -700, duration: 0.5, ease: 'power2.in' }, s - 0.3)
   tl.to(wall, { opacity: 0, duration: 0.35, ease: 'none' }, s - 0.1)
+  ground(film, box, '#d8e4e6', s - 0.3)
   const phone = phoneOn(film, box, { x: 1040, y: 130, w: 640, at: s - 0.2 })
   phone.show('search-results', 0)
   heading(film, 0, s + 0.6)
@@ -127,36 +128,39 @@ export function build(film: Film) {
   }
   s += 0.75 + 4 * 1.15 + 0.1
 
-  // A letter is missing, and it doesn't matter.
-  phone.show('search-typo', s)
-  const FIELD = [56, 8, 326, 48] as const
-  phone.near([56, 8, 320, 180], s - 0.15, { zoom: 1.75, to: [1300, 470], long: 0.7 })
-  const blank = el(phone.glass, '', { inset: '0', background: '#fff' })
-  blank.style.top = `${72 * phone.scale}px`
-  tl.set(blank, { opacity: 0 }, 0)
-  tl.set(blank, { opacity: 1 }, s)
-  tl.set(blank, { opacity: 0 }, s + 1.75)
-  const empty = el(phone.glass, '', {
-    ...{ x: 56 * phone.scale, y: 10 * phone.scale, w: 326 * phone.scale, h: 44 * phone.scale },
-    background: '#fff',
-  })
-  tl.set(empty, { opacity: 0 }, 0)
-  tl.set(empty, { opacity: 1 }, s)
-  tl.set(empty, { opacity: 0 }, s + 0.41)
+  // A letter is missing, and it doesn't matter. The field and what it finds fill the picture.
+  tl.to(phone.box, { y: 1700, duration: 0.5, ease: 'power2.in' }, s - 0.35)
 
-  phone.write('search-typo', [FIELD[0], 14, 135, 36], s + 0.4, 1.2)
-  const wrong = s
-  s = say(film, box, 'One letter|short?', s + 0.1, { x: 120, y: 380, size: 122, until: s + 2.5 })
-  phone.lift(key('Buy running shoesRun 10 km'), wrong + 2, wrong + 4.7, { by: 1.12, r: 16 })
-  cue(wrong + 2, 'pop', { note: 76 })
-  s = say(film, box, 'It finds it|anyway.', s, { x: 120, y: 380, size: 122, until: s + 2.4 })
+  const top = { x: 0, y: 130, w: W, align: 'center', size: 130 }
+  const wide = el(box, '', { x: 260, y: 350, w: 1400, h: 190, r: 52, background: '#17161f' })
+  wide.style.color = '#fff'
+  icon(wide, 'search', 96, { x: 56, y: 47 })
+  tl.fromTo(wide, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, ease: 'pop' }, s)
+  const { box: wrong, end } = typed(film, wide, 'runing shoes', s + 0.4, {
+    ...{ x: 196, y: 43, size: 100, long: 1.1, fontWeight: '700' },
+  })
+  s = say(film, box, 'One letter short?', s + 0.1, { ...top, until: s + 2.4 })
+  const hit = cut(box, 'search-typo', key('Buy running shoesRun 10 km'), {
+    ...{ x: 268, y: 600, scale: 3.7, r: 16 },
+  })
+  tl.fromTo(hit, { y: -240, scale: 0.7, opacity: 0 }, { y: 0, scale: 1, opacity: 1 }, end + 0.25)
+  box.append(wide)
+  cue(end + 0.35, 'pop', { note: 76 })
+  s = say(film, box, 'It finds it anyway.', s, { ...top, until: s + 2.6 })
   // And from the empty search something new begins.
-  phone.show('search-empty', s - 0.1)
-  phone.near([0, 60, 390, 200], s - 0.15, { zoom: 1.75, to: [1300, 520], long: 0.6 })
-  const before = s
-  s = say(film, box, 'Or add|something|new.', s + 0.1, { x: 120, y: 330, size: 122, until: s + 3 })
-  for (const [i, text] of ['Add a task', 'Add a habit', 'New entry'].entries())
-    phone.lift(key(text), before + 0.7 + i * 0.5, before + 1.4 + i * 0.5, { by: 1.12, r: 16 })
+  tl.to(hit, { y: 600, duration: 0.4, ease: 'power2.in' }, s - 0.45)
+  tl.to(wrong, { opacity: 0, duration: 0.15 }, s - 0.3)
+  const empty = words(wide, 'Search or add', 100, { x: 196, y: 43, letterSpacing: '-0.035em' })
+  tl.fromTo(empty.box, { opacity: 0 }, { opacity: 0.6, duration: 0.2, ease: 'none' }, s - 0.1)
+  const rows = ['Add a task', 'Add a habit', 'New entry'].map((text, i) => {
+    const row = cut(box, 'search-empty', key(text), { x: 474, y: 578 + i * 150, scale: 2.6, r: 16 })
+    const at = s + 0.35 + i * 0.32
+    tl.fromTo(row, { y: 700, rotate: 4 }, { y: 0, rotate: 0, duration: 0.55 }, at)
+    cue(at + 0.25, 'pop', { note: 60 + i * 4, gain: 0.7 })
+    return row
+  })
+  s = say(film, box, 'Or add something new.', s + 0.1, { ...top, until: s + 3 })
+  tl.to([...rows, wide], { y: 900, duration: 0.4, ease: 'power2.in', stagger: 0.03 }, s - 0.4)
   keys(film, box, s)
 }
 
@@ -257,6 +261,7 @@ function keys(film: Film, before: HTMLElement, s: number) {
 function never(film: Film, s: number) {
   const { tl, cue } = film
   const box = door(film, null, s - 0.25, 90, [960, 640])
+  box.style.background = '#edecef'
   heading(film, 1, s + 0.2)
   const kinds: [name: string, area: Area, glyph: IconName][] = [
     ['Goals', 'career', 'flag'],
