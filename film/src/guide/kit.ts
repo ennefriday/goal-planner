@@ -1,4 +1,6 @@
 /** What the chapters of the long film have in common. Times are counted from the start of each chapter. */
+
+import type { IconName } from '../icons'
 import {
   type Area,
   between,
@@ -7,11 +9,13 @@ import {
   el,
   type Film,
   phone as frame,
+  icon,
   type Look,
   leave,
   NOTE,
   rise,
   scene,
+  type Tile,
   tap as touch,
   words,
 } from '../kit'
@@ -543,4 +547,112 @@ export function float(film: Film, box: HTMLElement) {
     const scale = 1.009 + Math.sin(time * 0.7) * 0.009
     box.style.transform = `translate(${x}px, ${y}px) scale(${scale})`
   })
+}
+
+/** A goal, plan, milestone, task or habit as an idea: a drawn card. With `ring` it can be done, by `fill` of the kit. */
+export function card(
+  parent: Element,
+  area: Area,
+  { x, y, w, h }: { x: number; y: number; w: number; h: number },
+  {
+    kind,
+    name,
+    glyph,
+    ring = false,
+    size = kind ? h * 0.28 : h * 0.34,
+  }: { kind?: string; name: string; glyph?: IconName; ring?: boolean; size?: number },
+): Tile {
+  const box = el(parent, 'tile', { x, y, w, h, r: Math.min(h * 0.2, 40) })
+  box.dataset.area = area
+  const pad = Math.min(h * 0.18, 40)
+  const small = h * 0.17
+  const face = (layer: HTMLElement) => {
+    const lead = kind ? small * 1.15 : size
+    if (glyph) icon(layer, glyph, lead, { x: pad, y: kind ? pad : (h - lead) / 2 })
+    if (kind) {
+      const at = { x: pad + (glyph ? lead * 1.35 : 0), y: pad + small * 0.06 }
+      words(layer, kind, small, { ...at, letterSpacing: '-0.02em' })
+    }
+    const at = kind ? { x: pad, y: h - pad - size * 1.02 } : { x: pad, y: (h - size) / 2 }
+    if (!kind && glyph) at.x += lead * 1.4
+    words(layer, name, size, { ...at, letterSpacing: '-0.035em', fontWeight: '800' })
+  }
+  const off = el(box, '', { inset: '0' })
+  face(off)
+  const solid = el(box, 'solid')
+  const on = el(box, 'on')
+  face(on)
+  const round = kind ? small * 1.35 : size * 1.05
+  const top = kind ? pad * 0.9 : (h - round) / 2
+  if (ring)
+    el(off, '', {
+      ...{ x: w - pad - round, y: top, w: round, h: round, r: round },
+      border: `${Math.max(3, round * 0.08)}px solid currentColor`,
+    })
+  const tick = icon(on, 'check', round * 1.15, { x: w - pad - round * 1.08, y: top - round * 0.07 })
+  tick.style.strokeWidth = '3'
+  if (!ring) tick.style.display = 'none'
+  return { box, solid, on, tick, area, size: h, mid: [x + w / 2, y + h / 2] }
+}
+
+/** A milestone as the app draws it: a circle that fills from below, and a full one with a tick once it is reached. */
+export function mark(
+  { tl }: Film,
+  parent: Element,
+  [x, y]: [x: number, y: number],
+  r: number,
+  area: Area,
+) {
+  const line = Math.min(r * 0.13, 24)
+  const box = el(parent, '', { x: x - r, y: y - r, w: r * 2, h: r * 2, r })
+  box.dataset.area = area
+  Object.assign(box.style, { background: 'var(--bg)', overflow: 'hidden' })
+  const level = el(box, '', { inset: '0', background: 'var(--area)' })
+  tl.set(level, { yPercent: 100 }, 0)
+  el(box, '', { inset: '0', borderRadius: '50%', border: `${line}px solid var(--ink)` })
+  const full = el(box, '', { inset: '0', background: 'var(--area)', color: 'var(--on-area)' })
+  full.style.opacity = '0'
+  const tick = icon(full, 'check', r * 1.15, { x: r * 0.425, y: r * 0.45 })
+  tick.style.strokeWidth = '3'
+  return {
+    box,
+    /** `part` of it, from 0 to 1, is done. */
+    fill: (part: number, at: number, long = 0.6) => {
+      tl.to(level, { yPercent: 100 - part * 100, duration: long, ease: 'glide' }, at)
+    },
+    done: (at: number) => {
+      tl.to(full, { opacity: 1, duration: 0.14, ease: 'none' }, at)
+      tl.fromTo(tick, { scale: 0.3 }, { scale: 1, duration: 0.45, ease: 'pop' }, at)
+    },
+    undo: (at: number) => {
+      tl.to(full, { opacity: 0, duration: 0.2, ease: 'none' }, at)
+    },
+  }
+}
+
+/** Something lands: from small to its size, with a note. */
+export function pop(film: Film, target: Element, at: number, note?: number, turn = 0) {
+  film.tl.fromTo(
+    target,
+    { scale: 0, rotate: turn },
+    { scale: 1, rotate: 0, duration: 0.55, ease: 'pop' },
+    at,
+  )
+  if (note) film.cue(at + 0.04, 'pop', { note, gain: 0.8 })
+}
+
+/** A line that draws itself from one place to another. */
+export function link(
+  { tl }: Film,
+  parent: Element,
+  [x1, y1]: readonly [number, number],
+  [x2, y2]: readonly [number, number],
+  at: number,
+  { long = 0.45, thick = 6, colour = 'var(--ink)', ease = 'power2.inOut' } = {},
+): HTMLElement {
+  const [w, rotate] = [Math.hypot(x2 - x1, y2 - y1), (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI]
+  const line = el(parent, '', { x: x1, y: y1 - thick / 2, w, h: thick, r: thick / 2 })
+  Object.assign(line.style, { background: colour, transformOrigin: '0 50%' })
+  tl.fromTo(line, { scaleX: 0, rotate }, { scaleX: 1, rotate, duration: long, ease }, at)
+  return line
 }
