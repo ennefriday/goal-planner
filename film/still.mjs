@@ -13,7 +13,7 @@ page.on('pageerror', (e) => {
   console.log('!!', e.message)
   process.exit(1)
 })
-await page.goto(`http://localhost:5199/?film=${film}&shape=${shape}`)
+await page.goto(`http://localhost:${process.env.PORT ?? 5199}/?film=${film}&shape=${shape}`)
 await page.waitForFunction(() => window.film, null, { timeout: 60000 })
 const shots = []
 for (const time of times) {
